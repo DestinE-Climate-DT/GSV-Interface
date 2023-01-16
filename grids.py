@@ -59,6 +59,13 @@ class LonLatGrid(Grid):
             values=values)
         return interp(target_points)
 
+    def interp2healpix(self, values, target_points):
+        """
+        This will be probably not needed as input data
+        will be HealPix
+        """
+raise NotImplementedError("Interpolation features are not supported")
+
 
 @dataclass
 class HealpixGrid(Grid):
@@ -70,11 +77,20 @@ class HealpixGrid(Grid):
         raise NotImplementedError("Reading HealPix gridded data is not supported")
 
     def get_values(self, msgid):
+        raise NotImplementedError("Reading HealPix gridded data is not supported")
         values = ecc.codes_get_array(msgid, "values")
         return values
 
-    def interp2lonlat(ni, nj, values):
+    def interp2lonlat(self, values, target_points):
         """
         Experimental approach on how to convert from
-        Healpix to """
+        Healpix to lonlat
+        """
         raise NotImplementedError("Interpolation from HealPix grid is not supported")
+
+    def interp2healpix(self, values, target_points):
+        """
+        Experimental approach on how to convert from
+        HealPix to another HealPix
+        """
+
