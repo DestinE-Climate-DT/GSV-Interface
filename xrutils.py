@@ -4,6 +4,22 @@ import numpy as np
 import xarray as xr
 import eccodes as ecc
 
+from grids import Grid, LonLatGrid
+
+
+def get_input_grid(msgid: int) -> Grid:
+    grid_type = ecc.codes_get(msgid, "gridType")
+
+    if grid_type == "regular_ll":
+        ni = ecc.codes_get(msgid, "Ni")
+        nj = ecc.codes_get(msgid, "Nj")
+        grid = LonLatGrid(ni, nj)
+    
+    else:
+        raise NotImplementedError("Only reading from regular lon/lat grid is supported")
+
+    return grid
+
 
 def get_datetime(date: str, time: str):
     dt = datetime(
@@ -26,33 +42,31 @@ def create_2d_array(message):
     param = ecc.codes_get(msgid, "param")
     short_name = ecc.codes_get(msgid, "shortName")
 
+    # Get input grid definition
+    grid = get_input_grid(msgid)
+
     # Get values
-    values = ecc.codes_get_array(msgid, "values")
+    values = grid.get_values(msgid)
 
-    # Get dimensions
-    ni = ecc.codes_get_array(msgid, "Ni")[0]  # lon
-    nj = ecc.codes_get_array(msgid, "Nj")[0]  # lat
+    # Get spatial coordinates and dims
+    spatial_coords = grid.get_coordinates(msgid)
+    dims = grid.get_dims()
 
-    # Get coordinates
-    longitudes = ecc.codes_get_array(msgid, "longitudes")
-    latitudes = ecc.codes_get_array(msgid, "latitudes")
+    # Get time coordinate
     date_str = f"{ecc.codes_get(msgid, 'date'):08d}"
     time_str = f"{ecc.codes_get(msgid, 'time'):04d}"
     datetime = get_datetime(date_str, time_str)
-    level = ecc.codes_get(msgid, 'levelist')
 
-    # Reshape
-    values = values.reshape(ni, nj, 1, 1, order='F')
-    longitudes = longitudes.reshape(ni, nj, order='F')[:,0]
-    latitudes = latitudes.reshape(ni, nj, order='F')[0,:]
+    # Get vertical level
+    level = ecc.codes_get(msgid, 'levelist')
 
     # Create 2D xarray.DataArray
     coords = {
-    "lon": longitudes,
-    "lat": latitudes,
-    "level": [level],
-    "datetime": [datetime]
+        **spatial_coords,
+        "level": [level],
+        "datetime": [datetime]
 }
+    dims.extend(["level", "time"])
 
     da = xr.DataArray(data=values, dims=["lon", "lat", "level", "datetime"], coords=coords, name=short_name)    
 
