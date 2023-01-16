@@ -57,6 +57,8 @@ request = {
 
 
 ## Usage example:
+As GitLab cannot be accessed from MN4, you must previously clone the repository and scp it to MN4. Once logged into MN4, cd to the `gsv_interface` directory (or prepend it to PYTHONPATH).
+
 The basic API syntax to request data from FDB :
 ```
 from gsv_retriever import GSVRetriever
@@ -81,7 +83,7 @@ gsv = GSVRetriever()
 ds = gsv.request_data(request)
 print(gsv.ds)
 ```
-This should return as `ds` the `xarray.Dataset` with the requested variables (`param`) as `xarray.DataArray`s, and the correspondig timesteps.
+This should return as `ds` the `xarray.Dataset` with the requested variables (`param`) as `xarray.DataArray`s, and the correspondig timesteps. This example can be found as a script in `script.py`
 
 The print output should be something similar to:
 ```
