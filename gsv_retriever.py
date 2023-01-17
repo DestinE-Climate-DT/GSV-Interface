@@ -40,12 +40,21 @@ class GSVRetriever:
 
     def _add_message(self, da):
         name = da.name
+        level = da.level.values[0]
         if name in self.data_variables:
-            old_da = self.data_variables[name]
-            new_da = xr.concat([old_da, da], dim='datetime')
-            self.data_variables[da.name] = new_da
+            level_dict = self.data_variables[name]
+
+            if level in level_dict:
+                old_da = level_dict[level]
+                new_da = xr.concat([old_da, da], dim='datetime')
+                level_dict[level] = new_da
+            else:
+                level_dict[level] = da
+
         else:
-            self.data_variables[name] = da
+            self.data_variables[name] = {
+                level: da
+            }
 
     def _decode_messages(self):
         iterator = MessageIterator(self.datareader)
@@ -57,7 +66,8 @@ class GSVRetriever:
     def _create_dataset(self):
         self.ds = xr.Dataset()
 
-        for name, da in self.data_variables.items():
+        for name, level_dict in self.data_variables.items():
+            da = xr.concat(list(level_dict.values()), dim="level")
             self.ds[name] = da
         
     def request_data(self, request):
