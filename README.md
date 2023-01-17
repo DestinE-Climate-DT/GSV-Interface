@@ -79,14 +79,15 @@ This should return as `ds` the `xarray.Dataset` with the requested variables (`p
 The print output should be something similar to:
 ```
 <xarray.Dataset>
-Dimensions:   (lon: 1440, lat: 721, level: 1, datetime: 24)
+Dimensions:   (lon: 1440, lat: 721, level: 2, datetime: 24)
 Coordinates:
   * lon       (lon) float64 0.0 0.25 0.5 0.75 1.0 ... 359.0 359.2 359.5 359.8
   * lat       (lat) float64 90.0 89.75 89.5 89.25 ... -89.25 -89.5 -89.75 -90.0
-  * level     (level) int64 1
+  * level     (level) int64 1 2
   * datetime  (datetime) datetime64[ns] 1979-01-01 ... 1979-01-06T18:00:00
 Data variables:
-    u         (lon, lat, level, datetime) float64 -0.001221 ... -0.001709
-    v         (lon, lat, level, datetime) float64 -0.0008545 ... -0.001572
+    u         (lon, lat, level, datetime) float64 -0.001221 ... -0.001251
+    v         (lon, lat, level, datetime) float64 -0.0008545 ... 0.0005493
+
 
 ```
