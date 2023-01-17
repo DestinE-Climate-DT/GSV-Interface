@@ -27,6 +27,20 @@ class LonLatGrid(Grid):
     longitudes: T.Optional[np.array] = None
     latitudes: T.Optional[np.array] = None
     dims: T.ClassVar[T.List[str]] = ["lon", "lat"]
+    ATTRIBUTES: T.ClassVar[T.List[str]] = [
+        "Nx",
+        "iDirectionIncrementInDegrees",
+        "iScansNegatively",
+        "longitudeOfFirstGridPointInDegrees",
+        "longitudeOfLastGridPointInDegrees",
+        "Ny",
+        "jDirectionIncrementInDegrees",
+        "jPointsAreConsecutive",
+        "jScansPositively",
+        "latitudeOfFirstGridPointInDegrees",
+        "latitudeOfLastGridPointInDegrees",
+    ]
+
 
 
     def read_coordinates(self, msgid: int):

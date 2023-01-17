@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import List, Dict, Any
 
 import numpy as np
 import xarray as xr
@@ -6,6 +7,39 @@ import eccodes as ecc
 
 from grids import Grid, LonLatGrid
 
+
+grib_attributes = [
+    "param",
+    "shortName",
+    "units",
+    "name",
+    "cfName",
+    "cfVarName",
+    "dataType",
+    "missingValue",
+    "numberOfPoints",
+    "totalNumber",
+    "typeOfLevel",
+    "NV",
+    "stepUnits",
+    "stepType",
+    "gridType",
+    "gridDefinitionDescription"
+]
+
+
+def read_GRIB_attributes(msgid: int, attributes: List[str]) -> Dict[str, Any]:
+    """
+    """
+    attrs = {}
+    for key in attributes:
+        try:
+            value = ecc.codes_get(msgid, key)
+            attrs[f"GRIB_{key}"] = value
+        except:
+            pass
+
+    return attrs
 
 def get_input_grid(msgid: int) -> Grid:
     """
@@ -67,8 +101,9 @@ def create_2d_array(message: bytes):
     # Get vertical level
     level = ecc.codes_get(msgid, 'levelist')
 
-    # Read attributes
-    param = ecc.codes_get(msgid, "param")
+    # Append grid-specific GRIB attributes
+    grib_attributes.extend(grid.ATTRIBUTES)
+    
 
     # Create 2D xarray.DataArray
     coords = {
@@ -77,9 +112,8 @@ def create_2d_array(message: bytes):
         "datetime": [datetime]
 }
     dims.extend(["level", "time"])
-    attrs = {
-        "GRIBId": param
-    }
+    attrs = read_GRIB_attributes(msgid, grib_attributes)
+
 
     da = xr.DataArray(data=values, dims=["lon", "lat", "level", "datetime"], coords=coords, name=short_name ,attrs=attrs)    
 
