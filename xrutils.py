@@ -99,7 +99,7 @@ def create_2d_array(message: bytes):
     datetime = get_datetime(date_str, time_str)
 
     # Get vertical level
-    level = ecc.codes_get(msgid, 'levelist')
+    level = ecc.codes_get(msgid, 'level')
 
     # Append grid-specific GRIB attributes
     grib_attributes.extend(grid.ATTRIBUTES)
