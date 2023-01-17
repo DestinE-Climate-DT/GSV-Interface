@@ -58,7 +58,7 @@ from gsv_retriever import GSVRetriever
 request = {
         "domain": "g",
         "levtype": "pl",
-        "levelist": "1",
+        "levelist": ["1", "2"],
         "date": ["19790101", "19790102", "19790103", "19790104", "19790105", "19790106"],
         "time":  ["0000", "0600", "1200", "1800"],
         "step": "0",
