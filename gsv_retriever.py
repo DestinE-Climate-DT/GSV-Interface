@@ -33,7 +33,7 @@ class GSVRetriever:
     def _retrieve(self) -> BinaryIO:
         """
         Read from FDB and return a file-like object
-        that can be used to acess messages"""
+        that can be used to access messages"""
         import pyfdb
         fdb = pyfdb.FDB()
         return fdb.retrieve(self.request)
