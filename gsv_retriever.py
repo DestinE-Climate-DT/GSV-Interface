@@ -1,17 +1,19 @@
+from typing import Dict, Any
+
 import xarray as xr
 
 from message_iterator import MessageIterator
 from xrutils import create_2d_array
 
 
-def count_requested_fields(request, field):
+def count_requested_fields(request: Dict[str, Any], field: str) -> int:
     if isinstance(request[field], list):
         return len(request[field])
 
     return 1
 
 
-def check_request(request):
+def check_request(request: Dict[str, Any]):
     """
     Set of checks on to assert quality
     of MARS request
@@ -25,18 +27,12 @@ class GSVRetriever:
     def __init__(self):
         self.data_variables = {}
 
-    def count_requested_fields(request, field):
-        if isinstance(request[field], list):
-            return len(request[field])
-
-        return 1
-
     def _retrieve(self):
         import pyfdb
         fdb = pyfdb.FDB()
         return fdb.retrieve(self.request)
 
-    def _add_message(self, da):
+    def _add_message(self, da: xr.DataArray):
         name = da.name
         level = da.level.values[0]
         if name in self.data_variables:
@@ -68,7 +64,7 @@ class GSVRetriever:
             da = xr.concat(list(level_dict.values()), dim="level")
             self.ds[name] = da
         
-    def request_data(self, request):
+    def request_data(self, request: Dict[str, Any]) -> xr.Dataset:
         check_request(request)
         self.request = request
         self.datareader = self._retrieve()

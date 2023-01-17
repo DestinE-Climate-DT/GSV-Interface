@@ -11,10 +11,11 @@ import eccodes as ecc
 class Grid(ABC):
 
     @abstractmethod
-    def get_coordinates(self):
+    def read_coordinates(self):
         pass
 
-    def get_values(self):
+    @abstractmethod
+    def read_values(self):
         pass
 
 
@@ -27,10 +28,12 @@ class LonLatGrid(Grid):
     latitudes: T.Optional[np.array] = None
     dims: T.ClassVar[T.List[str]] = ["lon", "lat"]
 
-    def get_dims(self):
-        return self.dims
 
-    def get_coordinates(self, msgid):
+    def read_coordinates(self, msgid: int):
+        """
+        Read the longitude and latitude coordinates
+        from the ecCodes handle msgid.
+        """
         # Read arrays
         longitudes = ecc.codes_get_array(msgid, "longitudes")
         latitudes = ecc.codes_get_array(msgid, "latitudes")
@@ -41,7 +44,11 @@ class LonLatGrid(Grid):
 
         return {"lon": self.longitudes, "lat":self.latitudes}
 
-    def get_values(self, msgid):
+    def read_values(self, msgid: int):
+        """
+        Read the data values from the ecCodes handle msgid
+        and reshape to match the LonLat grid
+        """
         # Read array
         values = ecc.codes_get_array(msgid, "values")
 
@@ -51,7 +58,7 @@ class LonLatGrid(Grid):
 
     def interp2lonlat(self, values, target_points):
         """
-        Just placeholder 
+        Just placeholder, not implemented
         """
         raise NotImplementedError("Interpolation features are not supported")
         interp = interpolate.RegularGridInterpolator(
@@ -62,7 +69,7 @@ class LonLatGrid(Grid):
     def interp2healpix(self, values, target_points):
         """
         This will be probably not needed as input data
-        will be HealPix
+        will be in HealPix
         """
         raise NotImplementedError("Interpolation features are not supported")
 
@@ -73,10 +80,17 @@ class HealpixGrid(Grid):
     Nside: int
     dims: T.ClassVar[T.List[str]] = ["ncells"]
 
-    def get_coordinates(self):
+    def read_coordinates(self):
+        """
+        Read the HealPix coordinates from the ecCodes handle msgid.
+        """
         raise NotImplementedError("Reading HealPix gridded data is not supported")
 
-    def get_values(self, msgid):
+    def read_values(self, msgid: int):
+        """
+        Read the data values from the ecCodes handle msgid
+        and reshape to match the HealPix grid
+        """
         raise NotImplementedError("Reading HealPix gridded data is not supported")
         values = ecc.codes_get_array(msgid, "values")
         return values

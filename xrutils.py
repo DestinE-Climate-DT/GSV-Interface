@@ -8,6 +8,10 @@ from grids import Grid, LonLatGrid
 
 
 def get_input_grid(msgid: int) -> Grid:
+    """
+    Read from the ecCodes handle msgid to obtain
+    the grid specifications if the message
+    """
     grid_type = ecc.codes_get(msgid, "gridType")
 
     if grid_type == "regular_ll":
@@ -21,7 +25,11 @@ def get_input_grid(msgid: int) -> Grid:
     return grid
 
 
-def get_datetime(date: str, time: str):
+def get_datetime(date: str, time: str) -> datetime:
+    """
+    Convert a formatted date and time pair to
+    a Python datetime object
+    """
     dt = datetime(
         year=int(date[0:4]), month=int(date[4:6]), day=int(date[6:8]),
         hour=int(time[0:2]), minute=int(time[2:4]), second=0
@@ -30,7 +38,7 @@ def get_datetime(date: str, time: str):
     return dt
 
 
-def create_2d_array(message):
+def create_2d_array(message: bytes):
     """
     Create a 2D xarray.DataArray with the information
     contained in the GRIB message
@@ -39,18 +47,17 @@ def create_2d_array(message):
     msgid = ecc.codes_new_from_message(message)
 
     # Get parameter number
-    param = ecc.codes_get(msgid, "param")
     short_name = ecc.codes_get(msgid, "shortName")
 
     # Get input grid definition
     grid = get_input_grid(msgid)
 
     # Get values
-    values = grid.get_values(msgid)
+    values = grid.read_values(msgid)
 
     # Get spatial coordinates and dims
-    spatial_coords = grid.get_coordinates(msgid)
-    dims = grid.get_dims()
+    spatial_coords = grid.read_coordinates(msgid)
+    dims = grid.dims
 
     # Get time coordinate
     date_str = f"{ecc.codes_get(msgid, 'date'):08d}"
@@ -60,6 +67,9 @@ def create_2d_array(message):
     # Get vertical level
     level = ecc.codes_get(msgid, 'levelist')
 
+    # Read attributes
+    param = ecc.codes_get(msgid, "param")
+
     # Create 2D xarray.DataArray
     coords = {
         **spatial_coords,
@@ -67,8 +77,11 @@ def create_2d_array(message):
         "datetime": [datetime]
 }
     dims.extend(["level", "time"])
+    attrs = {
+        "GRIBId": param
+    }
 
-    da = xr.DataArray(data=values, dims=["lon", "lat", "level", "datetime"], coords=coords, name=short_name)    
+    da = xr.DataArray(data=values, dims=["lon", "lat", "level", "datetime"], coords=coords, name=short_name ,attrs=attrs)    
 
     # Release handle
     ecc.codes_release(msgid)
