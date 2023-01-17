@@ -64,7 +64,7 @@ class LonLatGrid(Grid):
         This will be probably not needed as input data
         will be HealPix
         """
-raise NotImplementedError("Interpolation features are not supported")
+        raise NotImplementedError("Interpolation features are not supported")
 
 
 @dataclass
