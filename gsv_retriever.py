@@ -1,4 +1,4 @@
-from typing import Dict, Any
+from typing import Dict, Any, BinaryIO
 
 import xarray as xr
 
@@ -6,7 +6,12 @@ from message_iterator import MessageIterator
 from xrutils import create_2d_array
 
 
-def count_requested_fields(request: Dict[str, Any], field: str) -> int:
+def count_requested_valuess(request: Dict[str, Any], field: str) -> int:
+    """
+    NOT USED
+    Count the number of requested values for a particular
+    MARS field in the request
+    """
     if isinstance(request[field], list):
         return len(request[field])
 
@@ -27,12 +32,20 @@ class GSVRetriever:
     def __init__(self):
         self.data_variables = {}
 
-    def _retrieve(self):
+    def _retrieve(self) -> BinaryIO:
+        """
+        Read from FDB and return a file-like object
+        that can be used to acess messages"""
         import pyfdb
         fdb = pyfdb.FDB()
         return fdb.retrieve(self.request)
 
-    def _add_message(self, da: xr.DataArray):
+    def _add_array(self, da: xr.DataArray):
+        """
+        Add a given DataArray to the data_variables
+        dictionary in the corresponding variable
+        and vertical level
+        """
         name = da.name
         level = da.level.values[0]
         if name in self.data_variables:
@@ -51,13 +64,22 @@ class GSVRetriever:
             }
 
     def _decode_messages(self):
+        """
+        Iterate over all messages, convert them to 
+        xarray DataArrays and add them to the data_variables
+        dictionary
+        """
         iterator = MessageIterator(self.datareader)
 
         for message in iterator:
             da = create_2d_array(message)
-            self._add_message(da)
+            self._add_array(da)
 
     def _create_dataset(self):
+        """
+        Create a xarray Dataset using the DataArrays in the
+        data_variables dictionary
+        """
         self.ds = xr.Dataset()
 
         for name, level_dict in self.data_variables.items():
@@ -65,6 +87,10 @@ class GSVRetriever:
             self.ds[name] = da
         
     def request_data(self, request: Dict[str, Any]) -> xr.Dataset:
+        """
+        Use the GSV Interface to request data from FDB and retrieve
+        it as a xarray Dataset
+        """
         check_request(request)
         self.request = request
         self.datareader = self._retrieve()

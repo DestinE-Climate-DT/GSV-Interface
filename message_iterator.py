@@ -53,7 +53,7 @@ class MessageIterator():
             return next(self)
 
 
-    def _read_total_length(self):
+    def _read_total_length(self) -> int:
         """
         Read the total lenght of a GRIB message looking for specific locations
         on the bytes stream.
