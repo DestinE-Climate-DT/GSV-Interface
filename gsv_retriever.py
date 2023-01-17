@@ -17,9 +17,7 @@ def check_request(request):
     of MARS request
     """
     # Check only one level is requeested
-    n_levels = count_requested_fields(request, "levelist")
-    if n_levels > 1:
-        raise NotImplementedError("3D MARS requests are not supported")
+    pass
 
 
 class GSVRetriever:

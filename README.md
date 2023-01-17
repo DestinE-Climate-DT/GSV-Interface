@@ -21,22 +21,16 @@ The current approach can be summarized in three steps:
 
 A Python installation with all the needed dependencies can be found in Marenostrum4 at: /apps/PYTHON/3.10.2/GCC/bin/python
 
-All dependencies (ecCodes and FDB included) can be loaded with the following commands:
-
+All dependencies (ecCodes and FDB5 included) can be loaded sourcing a bash script
 ```
-module purge
-module load mkl gcc/8.1.0 openmpi/4.0.2 python/3.10.2 hdf5/1.10.1-ts netcdf/4.6.1 eccodes/2.22.1-gcc-openmpi cmake/3.23.2 lapack/3.8.0 ecbuild/3.7.0 openblas/0.3.6 eckit/1.20.2 metkit/1.9.2 fdb/5.10.8 multio
+source load_modules.sh
 ```
+This will load the modules and also configure FDB5 to work with the data prepared for testing purposes.
 
-## Configuration of FDB5
+## Data in FDB5
 In order to retrieve data from FDB, some data must be written in a FDB database. For testing purposes a small GRIB file have been written into an FDB. All the data and config files are located in `/gpfs/scratch/dese28/dese28006/fdb-example`.
 
-To correctly set up FD5, an environment variable must be set up (after loading FDB):
-```
-export FDB5_CONFIG_FILE=/gpfs/scratch/dese28/dese28006/fdb-example/config.yaml
-```
-
-This will indicate FDB to use the database created for this purposes. The data existing in that database corresponds to the following mars request:
+The data existing in that database corresponds to the following mars request:
 ```
 request = {
         "domain": "g",
@@ -52,9 +46,6 @@ request = {
         "expver": "0001"
 }
 ```
-
-**Note:** Currently, the tool does not support MARS requests with more than one "levelist" field, so this full MARS request will cause an error. Use instead only one of the levels mentioned above.
-
 
 ## Usage example:
 As GitLab cannot be accessed from MN4, you must previously clone the repository and scp it to MN4. Once logged into MN4, cd to the `gsv_interface` directory (or prepend it to PYTHONPATH).
