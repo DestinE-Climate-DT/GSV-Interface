@@ -20,10 +20,8 @@ def count_requested_valuess(request: Dict[str, Any], field: str) -> int:
 
 def check_request(request: Dict[str, Any]):
     """
-    Set of checks on to assert quality
-    of MARS request
+    Placeholder for future checks on MARS requests
     """
-    # Check only one level is requeested
     pass
 
 
