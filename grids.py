@@ -6,6 +6,8 @@ import typing as T
 import numpy as np
 import eccodes as ecc
 
+from interpolate import lonlat2lonlat
+
 
 @dataclass
 class Grid(ABC):
@@ -26,7 +28,7 @@ class LonLatGrid(Grid):
     nj: int
     longitudes: T.Optional[np.array] = None
     latitudes: T.Optional[np.array] = None
-    dims: T.ClassVar[T.List[str]] = ["lon", "lat"]
+    dims: T.ClassVar[T.List[str]] = ["level", "datetime", "lat", "lon"]
     ATTRIBUTES: T.ClassVar[T.List[str]] = [
         "Nx",
         "iDirectionIncrementInDegrees",
@@ -41,6 +43,11 @@ class LonLatGrid(Grid):
         "latitudeOfLastGridPointInDegrees",
     ]
 
+    def compute_coordinates(self):
+        self.longitudes = np.linspace(0.0, 360.0, self.ni, endpoint=False)
+        self.latitudes = np.linspace(90.0, -90.0, self.nj)
+
+        return {"lon": self.longitudes, "lat":self.latitudes}
 
 
     def read_coordinates(self, msgid: int):
@@ -67,18 +74,33 @@ class LonLatGrid(Grid):
         values = ecc.codes_get_array(msgid, "values")
 
         # Reshape array
-        values = values.reshape(self.ni, self.nj, 1, 1, order='F')
+        values = values.reshape(self.ni, self.nj, order='F')
         return values
 
-    def interp2lonlat(self, values, target_points):
+    def reshape_for_xarray(self, values):
+        """
+        Reshape the default values matrix to fit into the
+        xarray DataArray shape.
+        
+        Input values matrix is expected to have shape (Ni x Nj)
+        while output matrix is expected to have shape (1, 1, Nj, Ni)
+        """
+        values = values.transpose()
+        return values.reshape(1, 1, self.nj, self.ni)
+
+    def interp2lonlat(self, values, target_lon, target_lat):
         """
         Just placeholder, not implemented
         """
-        raise NotImplementedError("Interpolation features are not supported")
-        interp = interpolate.RegularGridInterpolator(
-            points=(self.longitudes, self.latitudes),
-            values=values)
-        return interp(target_points)
+        # Revert coordinates in lat
+        values = np.flip(values, axis=1)
+        source_lon = self.longitudes
+        source_lat = np.flip(self.latitudes)
+        interpolated_values = lonlat2lonlat(
+            values=values, source_lon=source_lon, source_lat=source_lat,
+            target_lon=target_lon, target_lat=target_lat
+        )
+        return interpolated_values
 
     def interp2healpix(self, values, target_points):
         """

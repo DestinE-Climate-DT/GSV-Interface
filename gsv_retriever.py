@@ -1,4 +1,5 @@
 from typing import Dict, Any, BinaryIO
+import yaml
 
 import xarray as xr
 
@@ -29,6 +30,18 @@ class GSVRetriever:
 
     def __init__(self):
         self.data_variables = {}
+        self.config_path = "config.yaml"
+
+        self.read_config()
+
+    def read_config(self):
+        with open(self.config_path, 'r') as f:
+            txt = f.read()
+            config = yaml.safe_load(txt)
+
+        self.request = config["request"]
+        self.interpolate = config["interpolate"]
+
 
     def _retrieve(self) -> BinaryIO:
         """
@@ -70,7 +83,7 @@ class GSVRetriever:
         iterator = MessageIterator(self.datareader)
 
         for message in iterator:
-            da = create_2d_array(message)
+            da = create_2d_array(message, self.interpolate)
             self._add_array(da)
 
     def _create_dataset(self):

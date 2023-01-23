@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import List, Dict, Any
+from typing import List, Dict, Tuple, Any
 
 import numpy as np
 import xarray as xr
@@ -30,6 +30,7 @@ grib_attributes = [
 
 def read_GRIB_attributes(msgid: int, attributes: List[str]) -> Dict[str, Any]:
     """
+    Read the listed GRIB attributes from the ecCodes handle msgid.
     """
     attrs = {}
     for key in attributes:
@@ -40,6 +41,7 @@ def read_GRIB_attributes(msgid: int, attributes: List[str]) -> Dict[str, Any]:
             pass
 
     return attrs
+
 
 def get_input_grid(msgid: int) -> Grid:
     """
@@ -71,8 +73,29 @@ def get_datetime(date: str, time: str) -> datetime:
 
     return dt
 
+def compute_interpolation(values: np.ndarray, source_grid: Grid, interpolate: Dict) -> Tuple[Any]:
+    """
+    **Experimental**
+    
+    Compute the interpolation of the values form the source_grid
+    to the output_grid defined in interpolate.
+    """
+    if interpolate["output_grid"] == "lonlat":
+        ni, nj = interpolate["resolution"]
+        output_grid = LonLatGrid(ni, nj)
+        spatial_coords = output_grid.compute_coordinates()
+        values = source_grid.interp2lonlat(values, output_grid.longitudes, output_grid.latitudes)
 
-def create_2d_array(message: bytes):
+        return values, output_grid, spatial_coords
+
+    elif interpolate["output_grid"] == "healpix":
+        raise NotImplementedError("HealPix grid is not supported")
+
+    else:
+        raise ValueError("Output grid not recognized")
+
+
+def create_2d_array(message: bytes, interpolate):
     """
     Create a 2D xarray.DataArray with the information
     contained in the GRIB message
@@ -80,7 +103,7 @@ def create_2d_array(message: bytes):
     # Create ecCodes msgid
     msgid = ecc.codes_new_from_message(message)
 
-    # Get parameter number
+    # Get variable name
     short_name = ecc.codes_get(msgid, "shortName")
 
     # Get input grid definition
@@ -91,7 +114,16 @@ def create_2d_array(message: bytes):
 
     # Get spatial coordinates and dims
     spatial_coords = grid.read_coordinates(msgid)
-    dims = grid.dims
+
+    # Read all GRIB attributes
+    grib_attributes.extend(grid.ATTRIBUTES)
+    attrs = read_GRIB_attributes(msgid, grib_attributes)
+
+    # Interpolate if necessary
+    if interpolate["output_grid"] is not None:
+        values, grid, spatial_coords = compute_interpolation(
+            values=values, source_grid=grid, interpolate=interpolate
+        )
 
     # Get time coordinate
     date_str = f"{ecc.codes_get(msgid, 'date'):08d}"
@@ -99,23 +131,19 @@ def create_2d_array(message: bytes):
     datetime = get_datetime(date_str, time_str)
 
     # Get vertical level
-    level = ecc.codes_get(msgid, 'level')
+    level = ecc.codes_get(msgid, 'level')    
 
-    # Append grid-specific GRIB attributes
-    grib_attributes.extend(grid.ATTRIBUTES)
-    
-
-    # Create 2D xarray.DataArray
+    # Create Xarray Metadata
     coords = {
         **spatial_coords,
         "level": [level],
         "datetime": [datetime]
-}
-    dims.extend(["level", "time"])
-    attrs = read_GRIB_attributes(msgid, grib_attributes)
+    }
+    dims = grid.dims
 
-
-    da = xr.DataArray(data=values, dims=["lon", "lat", "level", "datetime"], coords=coords, name=short_name ,attrs=attrs)    
+    # Reshape values for xarray
+    values = grid.reshape_for_xarray(values)
+    da = xr.DataArray(data=values, dims=dims, coords=coords, name=short_name ,attrs=attrs)    
 
     # Release handle
     ecc.codes_release(msgid)
