@@ -45,7 +45,7 @@ class GSVRetriever:
         and vertical level
         """
         name = da.name
-        level = da.height.values[0]
+        level = da.level.values[0]
         if name in self.data_variables:
             level_dict = self.data_variables[name]
 
@@ -81,7 +81,7 @@ class GSVRetriever:
         self.ds = xr.Dataset()
 
         for name, level_dict in self.data_variables.items():
-            da = xr.concat(list(level_dict.values()), dim="height")
+            da = xr.concat(list(level_dict.values()), dim="level")
             self.ds[name] = da
         
     def request_data(self, request: Dict[str, Any]) -> xr.Dataset:
