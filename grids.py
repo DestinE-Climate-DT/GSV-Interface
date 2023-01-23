@@ -42,7 +42,6 @@ class LonLatGrid(Grid):
     ]
 
 
-
     def read_coordinates(self, msgid: int):
         """
         Read the longitude and latitude coordinates
@@ -62,19 +61,24 @@ class LonLatGrid(Grid):
         """
         Read the data values from the ecCodes handle msgid
         and reshape to match the LonLat grid
+
+        For convenience, values is reshaped to an array of
+        shape (1, 1, Nj, Ni). This makes plotting features
+        in xarray easier.
         """
         # Read array
         values = ecc.codes_get_array(msgid, "values")
 
         # Reshape array
-        values = values.reshape(self.ni, self.nj, 1, 1, order='F')
+        values = values.reshape(1, 1, self.nj, self.ni, order='C')
         return values
 
     def interp2lonlat(self, values, target_points):
         """
         Just placeholder, not implemented
         """
-        raise NotImplementedError("Interpolation features are not supported")
+        source_lon = self.longitudes
+        source_lat = self.latitudes
         interp = interpolate.RegularGridInterpolator(
             points=(self.longitudes, self.latitudes),
             values=values)

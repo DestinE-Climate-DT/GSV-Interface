@@ -108,14 +108,14 @@ def create_2d_array(message: bytes):
     # Create 2D xarray.DataArray
     coords = {
         **spatial_coords,
-        "level": [level],
-        "datetime": [datetime]
+        "height": [level],
+        "time": [datetime]
 }
-    dims.extend(["level", "time"])
+    dims.extend(["height", "time"])
     attrs = read_GRIB_attributes(msgid, grib_attributes)
 
 
-    da = xr.DataArray(data=values, dims=["lon", "lat", "level", "datetime"], coords=coords, name=short_name ,attrs=attrs)    
+    da = xr.DataArray(data=values, dims=["height", "time", "lat", "lon"], coords=coords, name=short_name ,attrs=attrs)    
 
     # Release handle
     ecc.codes_release(msgid)
