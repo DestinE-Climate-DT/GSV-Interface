@@ -44,6 +44,10 @@ class LonLatGrid(Grid):
     ]
 
     def compute_coordinates(self):
+        """
+        Compute the longitudes and latitudes coordinates based
+        on the resoluition parameters ni and nj
+        """
         self.longitudes = np.linspace(0.0, 360.0, self.ni, endpoint=False)
         self.latitudes = np.linspace(90.0, -90.0, self.nj)
 
