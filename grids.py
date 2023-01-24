@@ -20,6 +20,14 @@ class Grid(ABC):
     def read_values(self):
         pass
 
+    @abstractmethod
+    def reshape_for_xarray(self, values):
+        pass
+
+    @abstractmethod
+    def interp2lonlat(self, values, target_lon, target_lat):
+        pass
+
 
 @dataclass
 class LonLatGrid(Grid):
@@ -28,7 +36,7 @@ class LonLatGrid(Grid):
     nj: int
     longitudes: T.Optional[np.array] = None
     latitudes: T.Optional[np.array] = None
-    dims: T.ClassVar[T.List[str]] = ["level", "datetime", "lat", "lon"]
+    dims: T.ClassVar[T.List[str]] = ["height", "time", "lat", "lon"]
     ATTRIBUTES: T.ClassVar[T.List[str]] = [
         "Nx",
         "iDirectionIncrementInDegrees",
@@ -52,7 +60,6 @@ class LonLatGrid(Grid):
         self.latitudes = np.linspace(90.0, -90.0, self.nj)
 
         return {"lon": self.longitudes, "lat":self.latitudes}
-
 
     def read_coordinates(self, msgid: int):
         """
@@ -106,13 +113,6 @@ class LonLatGrid(Grid):
         )
         return interpolated_values
 
-    def interp2healpix(self, values, target_points):
-        """
-        This will be probably not needed as input data
-        will be in HealPix
-        """
-        raise NotImplementedError("Interpolation features are not supported")
-
 
 @dataclass
 class HealpixGrid(Grid):
@@ -135,16 +135,12 @@ class HealpixGrid(Grid):
         values = ecc.codes_get_array(msgid, "values")
         return values
 
+    def reshape_for_xarray(self, values):
+        raise NotImplementedError("HealPix grid is not supported")
+
     def interp2lonlat(self, values, target_points):
         """
         Experimental approach on how to convert from
         Healpix to lonlat
         """
         raise NotImplementedError("Interpolation from HealPix grid is not supported")
-
-    def interp2healpix(self, values, target_points):
-        """
-        Experimental approach on how to convert from
-        HealPix to another HealPix
-        """
-

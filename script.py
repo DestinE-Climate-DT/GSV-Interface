@@ -1,4 +1,5 @@
 from gsv_retriever import GSVRetriever
+import matplotlib.pyplot as plt
 
 
 request = {
@@ -14,14 +15,17 @@ request = {
         "stream": "oper",
         "expver": "0001"
 }
+interpolate = (720, 361)
 
 
 def main():
     gsv = GSVRetriever()
     ds = gsv.request_data(request)
 
-    print(gsv.ds)
-
+    print(ds)
+    ds.u.plot()
+    plt.show()
+    
 
 if __name__ == '__main__':
     main()

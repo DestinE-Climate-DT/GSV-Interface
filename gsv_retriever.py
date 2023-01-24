@@ -1,4 +1,4 @@
-from typing import Dict, Any, BinaryIO
+from typing import Dict, Tuple, Any, BinaryIO, Optional, Union
 import yaml
 
 import xarray as xr
@@ -7,41 +7,22 @@ from message_iterator import MessageIterator
 from xrutils import create_2d_array
 
 
-def count_requested_valuess(request: Dict[str, Any], field: str) -> int:
-    """
-    NOT USED
-    Count the number of requested values for a particular
-    MARS field in the request
-    """
-    if isinstance(request[field], list):
-        return len(request[field])
-
-    return 1
-
-
-def check_request(request: Dict[str, Any]):
+def check_request(request: Dict[str, Any], interpolate: Union[Tuple[int], None]):
     """
     Placeholder for future checks on MARS requests
     """
-    pass
+    if interpolate is not None:
+        assert isinstance(interpolate, tuple)
+        assert len(interpolate) == 2
+        ni, nj = interpolate
+        assert isinstance(ni, int) and isinstance(nj, int)
+        assert ni > 0 and nj > 0 
 
 
 class GSVRetriever:
 
     def __init__(self):
         self.data_variables = {}
-        self.config_path = "config.yaml"
-
-        self.read_config()
-
-    def read_config(self):
-        with open(self.config_path, 'r') as f:
-            txt = f.read()
-            config = yaml.safe_load(txt)
-
-        self.request = config["request"]
-        self.interpolate = config["interpolate"]
-
 
     def _retrieve(self) -> BinaryIO:
         """
@@ -58,13 +39,13 @@ class GSVRetriever:
         and vertical level
         """
         name = da.name
-        level = da.level.values[0]
+        level = da.height.values[0]
         if name in self.data_variables:
             level_dict = self.data_variables[name]
 
             if level in level_dict:
                 old_da = level_dict[level]
-                new_da = xr.concat([old_da, da], dim='datetime')
+                new_da = xr.concat([old_da, da], dim='time')
                 level_dict[level] = new_da
             else:
                 level_dict[level] = da
@@ -94,16 +75,18 @@ class GSVRetriever:
         self.ds = xr.Dataset()
 
         for name, level_dict in self.data_variables.items():
-            da = xr.concat(list(level_dict.values()), dim="level")
+            da = xr.concat(list(level_dict.values()), dim="height")
             self.ds[name] = da
         
-    def request_data(self, request: Dict[str, Any]) -> xr.Dataset:
+    def request_data(self, request: Dict[str, Any],
+                     interpolate: Optional[Tuple[int]] = None) -> xr.Dataset:
         """
         Use the GSV Interface to request data from FDB and retrieve
         it as a xarray Dataset
         """
-        check_request(request)
+        check_request(request, interpolate)
         self.request = request
+        self.interpolate = interpolate
         self.datareader = self._retrieve()
         self._decode_messages()
         self._create_dataset()
