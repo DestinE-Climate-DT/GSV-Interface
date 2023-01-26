@@ -1,5 +1,4 @@
 from typing import Dict, Tuple, Any, BinaryIO, Optional, Union
-import yaml
 
 import xarray as xr
 

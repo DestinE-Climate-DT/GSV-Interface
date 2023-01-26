@@ -20,10 +20,10 @@ interpolate = (720, 361)
 
 def main():
     gsv = GSVRetriever()
-    ds = gsv.request_data(request)
+    ds = gsv.request_data(request, interpolate)
 
     print(ds)
-    ds.u.plot()
+    ds.u.isel(time=0, height=0).plot()
     plt.show()
     
 
