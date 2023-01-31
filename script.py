@@ -1,5 +1,6 @@
-from gsv_retriever import GSVRetriever
 import matplotlib.pyplot as plt
+
+from gsv_retriever import GSVRetriever
 
 
 request = {
@@ -19,8 +20,9 @@ interpolate = (720, 361)
 
 
 def main():
-    gsv = GSVRetriever()
-    ds = gsv.request_data(request, interpolate)
+    gsv = GSVRetriever(request)
+    gsv = GSVRetriever.from_yaml("request.yaml")
+    ds = gsv.request_data()
 
     print(ds)
     ds.u.isel(time=0, height=0).plot()
