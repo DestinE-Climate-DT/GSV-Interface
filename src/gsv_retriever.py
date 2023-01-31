@@ -4,24 +4,24 @@ import xarray as xr
 
 from message_iterator import MessageIterator
 from xrutils import create_2d_array
-
-
-def check_request(request: Dict[str, Any], interpolate: Union[Tuple[int], None]):
-    """
-    Placeholder for future checks on MARS requests
-    """
-    if interpolate is not None:
-        assert isinstance(interpolate, tuple)
-        assert len(interpolate) == 2
-        ni, nj = interpolate
-        assert isinstance(ni, int) and isinstance(nj, int)
-        assert ni > 0 and nj > 0 
+import requests
 
 
 class GSVRetriever:
 
-    def __init__(self):
+    def __init__(self, request):
         self.data_variables = {}
+        self.request = request
+
+        # Check request
+        self._check_request()
+
+    def _check_request(self):
+        """
+        Perform several checks to ensure
+        request syntax is correct
+        """
+        requests.check_request(self.request)
 
     def _retrieve(self) -> BinaryIO:
         """
@@ -77,17 +77,20 @@ class GSVRetriever:
             da = xr.concat(list(level_dict.values()), dim="height")
             self.ds[name] = da
         
-    def request_data(self, request: Dict[str, Any],
-                     interpolate: Optional[Tuple[int]] = None) -> xr.Dataset:
+    def request_data(self, interpolate: Optional[Tuple[int]] = None) -> xr.Dataset:
         """
         Use the GSV Interface to request data from FDB and retrieve
         it as a xarray Dataset
         """
-        check_request(request, interpolate)
-        self.request = request
         self.interpolate = interpolate
         self.datareader = self._retrieve()
         self._decode_messages()
         self._create_dataset()
         
         return self.ds
+
+    @classmethod
+    def from_yaml(cls, path):
+
+        request = requests.load_yaml(path)
+        return cls(request)
