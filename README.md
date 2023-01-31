@@ -122,8 +122,7 @@ ds = gsv.request_data()
 print(gsv.ds)
 ```
 
-
-The `script.py` file contians a working example, very similar to the example above. 
+The `script.py` file contians a working example, very similar to the example above. A sample `request.yaml` can be found at the root of the repository.
 
 ## Regridding data to regular lon lat
 **Disclaimer**: The interpolation features are still under development and most part of the implementation is expected to change in the comming releases. Don't rely on this feature for building your own code.
