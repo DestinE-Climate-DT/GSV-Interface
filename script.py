@@ -16,13 +16,14 @@ request = {
         "stream": "oper",
         "expver": "0001"
 }
+
 interpolate = (720, 361)
 
 
 def main():
-    gsv = GSVRetriever(request)
-    gsv = GSVRetriever.from_yaml("request.yaml")
-    ds = gsv.request_data()
+    # gsv = GSVRetriever(request)  # Uncomment to request from dict
+    gsv = GSVRetriever.from_yaml("request.yaml")  # Uncomment to request from YAML
+    ds = gsv.request_data(interpolate)
 
     print(ds)
     ds.u.isel(time=0, height=0).plot()
