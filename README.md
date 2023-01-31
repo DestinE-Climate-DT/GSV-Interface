@@ -64,7 +64,9 @@ request = {
 ## Usage example:
 As BSC GitLab cannot be accessed from MN4 nor Lumi, you must previously clone the repository and scp it to one of the HPCs. Once logged into it. cd to the `gsv_interface` directory and load the modules as mentioned above.
 
-The basic API syntax to request data from FDB is:
+To request GSV data, a `GSVRetriever` must be initialized with a request. The request is just a Python dict with the MARS keys to request. Requested values must be either strings or lists of strings. Once initialized, the `GSVRetriever.request_data()` will manage the FDB request and will return the data in an `xarray.Dataset` obejct.
+
+As an example:
 ```
 from gsv_retriever import GSVRetriever
 
@@ -84,11 +86,11 @@ request = {
 }
 
 
-gsv = GSVRetriever()
-ds = gsv.request_data(request)
+gsv = GSVRetriever(request)
+ds = gsv.request_data()
 print(gsv.ds)
 ```
-This should return as `ds` the `xarray.Dataset` with the requested variables (`param`) as `xarray.DataArray`s, and the correspondig timesteps. This example can be found as a script in `script.py`
+This should return as `ds` the `xarray.Dataset` with the requested variables (in this case `u` and `v`) as `xarray.DataArray`s.
 
 The print output should be something similar to:
 ```
@@ -106,9 +108,26 @@ Data variables:
 
 ```
 
+### Loading from YAML
+Instead of writing a Python dict, it is also possible to initialize the `GSVRetriever` from YAML file.
+
+```
+import yaml
+
+from gsv_retriever import GSVRetriever
+
+
+gsv = GSVRetriever.from_yaml("request.yaml")
+ds = gsv.request_data()
+print(gsv.ds)
+```
+
+
 The `script.py` file contians a working example, very similar to the example above. 
 
 ## Regridding data to regular lon lat
+**Disclaimer**: The interpolation features are still under development and most part of the implementation is expected to change in the comming releases. Don't rely on this feature for building your own code.
+
 Data can be requested in a different grid than the one stored in FDB.
 The interface will compute the interpolation to the target grid and output the result as a dataest.
 
@@ -130,8 +149,8 @@ request = {
 }
 interpolate = (360, 181)
 
-gsv = GSVRetriever()
-ds = gsv.request_data(request, interpolate)
+gsv = GSVRetriever(request)
+ds = gsv.request_data(interpolate)
 ```
 
 **Note:** At the moment, only reading GRIB data in regular lon/lat is supported. The interpolation also works only for regular lon/lat grids as target grids. This will be extended to reading from Healpix grid (which is the grid in which GSV is going to be stored at FDB) and interpolating it to regular lon/lat (and also HealPix, if needed).
