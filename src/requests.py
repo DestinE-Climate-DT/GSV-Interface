@@ -1,6 +1,7 @@
 from typing import Dict
 import yaml
 
+from exceptions import MissingKeyError, InvalidKeyError, InvalidValueError
 
 MARS_KEYS = [
     "domain", "levtype", "levelist", "date", 
@@ -15,21 +16,25 @@ def check_request(request: Dict):
 
         # Check all needed keys are present
         if key not in request:
-            raise Exception(f"Missing key '{key}' in request")
+            raise MissingKeyError(key)
 
         # Check value typing
         value = request[key]
         if isinstance(value, list):
             if not all(isinstance(item, str) for item in value):
-                raise Exception(f"Requested values must be either 'str' or 'List[str]'")
+                raise InvalidKeyError(
+                    key, value,
+                    message=f"Invalid type for elements in key {key}'. " +\
+                    "Elements of list must be strings"
+                    )
 
         elif not isinstance(value, str):
-            raise Exception(f"Requested valeus must be either str or 'List[str]'")
+            raise InvalidValueError(key, value)
 
     # Check no unexpected keys
     for key in request:
         if key not in MARS_KEYS:
-            raise Exception(f"Unexpected key '{key}' in request")
+            raise InvalidKeyError(key)
 
 
 def load_yaml(path):
