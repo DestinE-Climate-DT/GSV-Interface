@@ -70,3 +70,42 @@ def healpix2lonlat(values: np.ndarray, ni: int, nj: int) -> np.ndarray:
 
     # interpolated_values = hp.pixelfunc.get_interp_val(values, longitudes, latitudes, lonlat=True)
     # interpolated_values = interpolated_values.reshape(ni, nj)
+
+
+def remapbil(da: xr.DataArray, interpolate) -> xr.DataArray:
+    """
+    Missing docstrigs
+    From healpix to lonlat, using healpy
+    """
+    import healpy as hp
+    nlon, nlat = interpolate
+    values = da.values
+
+    unequal_longitudes = np.linspace(0.0, 360.0, nlon, endpoint=False)
+    unequal_latitudes = np.linspace(90.0, -90.0, nlat)
+    meshgrid = np.meshgrid(unequal_longitudes, unequal_latitudes)
+    longitudes = meshgrid[0].flatten()
+    latitudes = meshgrid[1].flatten()
+
+    interpolated_values = hp.pixelfunc.get_interp_val(values, longitudes, latitudes, lonlat=True)
+    interpolated_values = interpolated_values.transpose().reshape(1, 1, nlat, nlon)
+
+    # Create new data Array
+    height = da.height.values
+    time = da.time.values
+
+    print(height)
+    print(time)
+
+    coords = {
+        "lon": unequal_longitudes,
+        "lat": unequal_latitudes,
+        "height": height,
+        "time": time
+    }
+    dims = ["time", "height", "lat", "lon"]
+
+    # Reshape values for xarray
+    new_da = xr.DataArray(data=interpolated_values, dims=dims, coords=coords, name=da.standard_name ,attrs={})
+    return new_da
+

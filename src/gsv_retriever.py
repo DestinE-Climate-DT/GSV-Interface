@@ -5,6 +5,7 @@ import xarray as xr
 from message_iterator import MessageIterator
 from xrutils import create_2d_array
 import requests
+from interpolate import remapbil
 
 
 class GSVRetriever:
@@ -54,7 +55,7 @@ class GSVRetriever:
                 level: da
             }
 
-    def _decode_messages(self):
+    def _decode_messages(self, interpolate=None):
         """
         Iterate over all messages, convert them to 
         xarray DataArrays and add them to the data_variables
@@ -63,7 +64,10 @@ class GSVRetriever:
         iterator = MessageIterator(self.datareader)
 
         for message in iterator:
-            da = create_2d_array(message, self.interpolate)
+            da = create_2d_array(message, interpolate)
+
+            if interpolate is not None:
+                da = remapbil(da, interpolate)
             self._add_array(da)
 
     def _create_dataset(self):
@@ -82,9 +86,8 @@ class GSVRetriever:
         Use the GSV Interface to request data from FDB and retrieve
         it as a xarray Dataset
         """
-        self.interpolate = interpolate
         self.datareader = self._retrieve()
-        self._decode_messages()
+        self._decode_messages(interpolate)
         self._create_dataset()
         
         return self.ds
