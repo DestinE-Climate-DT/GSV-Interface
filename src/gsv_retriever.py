@@ -5,7 +5,10 @@ import xarray as xr
 from message_iterator import MessageIterator
 from xrutils import create_2d_array
 import requests
-from interpolate import remapbil
+from remap import get_weights
+from grids import LonLatGrid, HealpixGrid
+
+import smmregrid
 
 
 class GSVRetriever:
@@ -13,9 +16,30 @@ class GSVRetriever:
     def __init__(self, request):
         self.data_variables = {}
         self.request = request
+        self.input_grid = None
+        self.output_grid = None
+        self.weights = None
+        self.ds = None
 
         # Check request
         self._check_request()
+
+        # Identify input grid
+        self.get_input_grid()
+
+    @property
+    def nlevels(self):
+        """
+        Number of requested levels
+        """
+        return requests.count_combinations(self.request, ["levelist"])
+
+    @property
+    def ntimesteps(self):
+        """
+        Number of requested timesteps
+        """
+        return requests.count_combinations(self.request, ["date", "time"])
 
     def _check_request(self):
         """
@@ -24,10 +48,23 @@ class GSVRetriever:
         """
         requests.check_request(self.request)
 
+    def get_input_grid(self):
+        """
+        Get the original grid in which GSV is written
+
+        Currently it is harcoded to return LonLatGrid(1440, 721)
+        """
+        self.input_grid = LonLatGrid(1440, 721)
+
     def _retrieve(self) -> BinaryIO:
         """
         Read from FDB and return a file-like object
-        that can be used to access messages"""
+        that can be used to access messages
+        
+        Currently it uses pyfdb to read from a local instance
+        of a testing FDB. In the future this should be substitued
+        by a call to polytope
+        """
         import pyfdb
         fdb = pyfdb.FDB()
         return fdb.retrieve(self.request)
@@ -55,7 +92,7 @@ class GSVRetriever:
                 level: da
             }
 
-    def _decode_messages(self, interpolate=None):
+    def _decode_messages(self):
         """
         Iterate over all messages, convert them to 
         xarray DataArrays and add them to the data_variables
@@ -64,10 +101,10 @@ class GSVRetriever:
         iterator = MessageIterator(self.datareader)
 
         for message in iterator:
-            da = create_2d_array(message, interpolate)
+            da = create_2d_array(message, self.input_grid)
 
-            if interpolate is not None:
-                da = remapbil(da, interpolate)
+            if self.weights is not None:
+                da = smmregrid.regrid(da, weights=self.weights)
             self._add_array(da)
 
     def _create_dataset(self):
@@ -80,14 +117,31 @@ class GSVRetriever:
         for name, level_dict in self.data_variables.items():
             da = xr.concat(list(level_dict.values()), dim="height")
             self.ds[name] = da
-        
+
+    def clear_data(self):
+        """
+        Missing docstrings
+        """
+        self.ds = None
+        self.output_grid = None
+        self.weights = None
+
     def request_data(self, interpolate: Optional[Tuple[int]] = None) -> xr.Dataset:
         """
         Use the GSV Interface to request data from FDB and retrieve
         it as a xarray Dataset
         """
+        if self.ds is not None:
+            self._clear_data()
+
+        if interpolate is None:
+            self.output_grid = self.input_grid
+        else:
+            self.output_grid = LonLatGrid(*interpolate)
+            self.weights = get_weights(self.input_grid, self.output_grid)
+
         self.datareader = self._retrieve()
-        self._decode_messages(interpolate)
+        self._decode_messages()
         self._create_dataset()
         
         return self.ds
