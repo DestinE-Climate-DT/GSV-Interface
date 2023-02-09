@@ -21,3 +21,12 @@ class InvalidValueError(Exception):
         self.value = value
         self.message = message if message else f"Invalid type '{key}'. Requested values must be either 'str' or 'List[str]'"
         super().__init__(self.message)
+
+
+class InvalidShapeError(Exception):
+
+    def __init__(self, grid, grid_shape, value_shape, message=None):
+        self.grid = grid
+        self.grid_shape = grid_shape
+        self.value_shape = value_shape
+        self.message = message if message else f"Cannot reshape values for xarray.\n Grid: {grid}\n. Grid shape: {grid_shape}.\n Values shape: {value_shape}.\n Grid and values shapes must be equal"
