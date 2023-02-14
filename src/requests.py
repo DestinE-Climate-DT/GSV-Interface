@@ -9,8 +9,28 @@ MARS_KEYS = [
     "stream", "expver"
 ]
 
-def check_request(request: Dict):
 
+def count_combinations(request, keys):
+    """
+    Count combinations of any subset of keys
+    in a request.
+    """
+    combinations = 1
+    for key in keys:
+        if isinstance(request[key], list):
+            combinations *= len(request[key])
+    return combinations
+
+
+def check_request(request: Dict):
+    """
+    Check user request is valid.
+
+    This feature is still disabled. All request
+    will pass the checker
+    """
+
+    return 0
     # Check requested keys
     for key in MARS_KEYS:
 
