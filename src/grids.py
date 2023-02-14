@@ -229,11 +229,6 @@ class HealpixGrid(Grid):
         return 12 * self.nside**2
 
     @property
-    def ipix(self):
-        return np.arange(self.npix)
-
-
-    @property
     @requires_coordinates
     def coords(self) -> T.Dict[str, xr.DataArray]:
         """
@@ -285,12 +280,12 @@ class HealpixGrid(Grid):
         """
         # Cell centers
         self.longitudes, self.latitudes = hp.pixelfunc.pix2ang(
-            self.nside, self.ipix, self.nest, lonlat=True
+            self.nside, np.arange(self.npix), self.nest, lonlat=True
         )
 
         # Cell corner position vector in unit sphere. Shape(npix, 3, 4)
         bounds_vec = hp.boundaries(
-            self.nside, self.ipix, step=1, nest=self.nest
+            self.nside, np.arange(self.npix), step=1, nest=self.nest
             )
 
         # Flatten cell number and cell corner dims. Shape(npix*4, 3)
