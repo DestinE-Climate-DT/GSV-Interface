@@ -6,7 +6,7 @@ A tool for accessing the GSV data from `FDB` and converting it to `xarray` forma
 ## Core idea
 The current approach can be summarized in three steps:
 
- 1. Use `pyfdb` to request data from the FDB. This will return a `pyfdb.Dataretriever` obejct, which is a file-like object from which you can read the byte stream if all matching GRIB messages concatenated.
+ 1. Use `pyfdb` to request data from the FDB. This will return a `pyfdb.Dataretriever` obejct, which is a file-like object from which you can read the byte stream with all matching GRIB messages concatenated.
 
  2. Use `eccodes-python` to decode the necessary information of each GRIB message (data, coordinates, attributes...). A custom iterator (`MessageIterator`) is  used to iterate over each message in the `pyfdb.DataRetriever` object.
 
@@ -152,6 +152,13 @@ gsv = GSVRetriever(request)
 ds = gsv.request_data(interpolate)
 ```
 
-**Note:** At the moment, only reading GRIB data in regular lon/lat is supported. The interpolation also works only for regular lon/lat grids as target grids. This will be extended to reading from Healpix grid (which is the grid in which GSV is going to be stored at FDB) and interpolating it to regular lon/lat (and also HealPix, if needed).
+The interpolation method used is based on weights calculated by `CDO`. As `healpix` is an unstructured grid, the available `CDO` interpolation methods are `nearest neighbor` (`remapnn`) and `first-order conservative` (`remapcon`). Bilinear interpolation (`remapbil`) is not supported in `CDO` for unstructured grids, it cannot be used to regrid from Healpix.
 
-**Another note:** At the moment, the interpolation method used to regrid from regular_ll to regular_ll is based on `scipy.Interpolate.RegularGridInterpoaltor` which uses a bilinear interpolation. This might not be suitable for conserving quantities as total precipitation or fluxes. Support for conserving interpolation methods is being developed.
+The interpolation method can be specified when requesting data:
+```
+ds = gsv.request_data(interpolate, method='con')
+```
+
+If not specified, method defaults to "nn".
+
+**Note:** At the moment, only reading GRIB data in regular lon/lat or Healpix (not tessted) are supported. The interpolation works only for regular lon/lat grids as target grids.

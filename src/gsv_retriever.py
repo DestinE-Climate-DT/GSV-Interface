@@ -126,7 +126,8 @@ class GSVRetriever:
         self.output_grid = None
         self.weights = None
 
-    def request_data(self, interpolate: Optional[Tuple[int]] = None) -> xr.Dataset:
+    def request_data(self, interpolate: Optional[Tuple[int]] = None,
+                     method: Optional[str] = 'nn') -> xr.Dataset:
         """
         Use the GSV Interface to request data from FDB and retrieve
         it as a xarray Dataset
@@ -138,7 +139,10 @@ class GSVRetriever:
             self.output_grid = self.input_grid
         else:
             self.output_grid = LonLatGrid(*interpolate)
-            self.weights = get_weights(self.input_grid, self.output_grid)
+            self.interpolation_method = method
+            self.weights = get_weights(
+                self.input_grid, self.output_grid, self.interpolation_method
+            )
 
         self.datareader = self._retrieve()
         self._decode_messages()
