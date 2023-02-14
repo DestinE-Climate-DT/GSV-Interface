@@ -23,7 +23,14 @@ def count_combinations(request, keys):
 
 
 def check_request(request: Dict):
+    """
+    Check user request is valid.
 
+    This feature is still disabled. All request
+    will pass the checker
+    """
+
+    return 0
     # Check requested keys
     for key in MARS_KEYS:
 
