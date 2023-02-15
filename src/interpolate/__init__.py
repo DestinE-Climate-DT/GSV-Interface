@@ -1,1 +1,1 @@
-from interpolate.weights import get_weights, get_weights_filename
+from interpolate.weights import get_weights, get_weights_filename, compute_weights
