@@ -269,7 +269,7 @@ class HealpixGrid(Grid):
             "lon": lon,
             "lat": lat,
             "lon_bounds": lon_bounds,
-            "lat_boudns": lat_bounds
+            "lat_bounds": lat_bounds
         }
 
     def compute_coordinates(self) -> None:
