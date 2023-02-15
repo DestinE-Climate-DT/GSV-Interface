@@ -1,7 +1,7 @@
 import xarray as xr
 from pathlib import Path
 
-import smmregrid
+from interpolate import smmregrid
 
 
 def get_weights_filename(input_grid, output_grid, method):

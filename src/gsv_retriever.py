@@ -5,8 +5,7 @@ import xarray as xr
 from message_iterator import MessageIterator
 from xrutils import create_2d_array
 import requests
-from interpolate import smmregrid
-from interpolate.remap import get_weights
+from interpolate import smmregrid, get_weights
 from grids import LonLatGrid, HealpixGrid
 
 
