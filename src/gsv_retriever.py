@@ -54,7 +54,7 @@ class GSVRetriever:
 
         Currently it is harcoded to return LonLatGrid(1440, 721)
         """
-        self.input_grid = LonLatGrid(1440, 721)
+        self.input_grid = LonLatGrid(2560, 1280)
 
     def _retrieve(self) -> BinaryIO:
         """
