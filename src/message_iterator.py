@@ -41,16 +41,28 @@ class MessageIterator():
         after the final '7777'. To skip this bytes, bytes are
         skipped until the initial 'GRIB' word is found.
         """
-        # Read first four bytes    
-        self.datareader.seek(self.offset)
-        grib_init = self.datareader.read(4)
+        n_trials = 0
+        MAX_TRIALS = 100
 
-        if len(grib_init) < 4:  # End of byte stream
-            raise StopIteration
+        while True:
 
-        elif grib_init != b'GRIB':  # Skip trailing bytes after ending '7777'
-            self.offset += 1
-            return next(self)
+            # Read first four bytes
+            self.datareader.seek(self.offset)
+            grib_init = self.datareader.read(4)
+
+            if len(grib_init) < 4:  # End of byte stream
+                raise StopIteration
+
+            elif grib_init != b'GRIB':  # Skip trailing bytes after ending '7777'
+                self.offset += 1
+                n_trials +=1
+
+                # Abort if too many trials
+                if n_trials > MAXTRIALS:
+                    raise Exception("Too many bytes between messages. GRIB file is probably not well formatted.")
+
+            else:  # Break loop when initial 'GRIb' is found
+                break
 
 
     def _read_total_length(self) -> int:
