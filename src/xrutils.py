@@ -71,6 +71,10 @@ def create_2d_array(message: bytes, grid: Grid):
     # Get values
     values = grid.read_values(msgid)
 
+    # Mask values
+    missing_value = ecc.codes_get(msgid, "missingValue")
+    values = np.ma.masked_where(values==float(missing_value), values)
+
     # Get spatial coordinates and dims
     spatial_coords = grid.coords
 
