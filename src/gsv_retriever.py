@@ -128,7 +128,7 @@ class GSVRetriever:
             da = xr.concat(list(level_dict.values()), dim="height")
             self.ds[name] = da
 
-    def clear_data(self):
+    def _clear_data(self):
         """
         Missing docstrings
         """
