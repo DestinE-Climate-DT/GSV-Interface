@@ -4,34 +4,73 @@ from pathlib import Path
 from interpolate import smmregrid
 
 
-def get_weights_filename(input_grid, output_grid, method):
-    return f"weights_{method}_{input_grid.grid_id}_{output_grid.grid_id}.nc"
+VARIABLE_TYPES = {
+    "sst": "ocean",
+    "2t": "atmos",
+    "10u": "atmos",
+    "10v": "atmos",
+}
+
+def get_variable_type(variable):
+    if variable not in VARIABLE_TYPES:
+        raise Exception(f"Interpolation for variable {variable} is not supported.")
+
+    return VARIABLE_TYPES[variable]
 
 
-def compute_weights(input_grid, output_grid, method):
+def get_weights_name(da, input_grid, output_grid, method):
+    """
+    Get the unique identifier of the weights dataset
+    needed for a given interpolation
+    
+    The weights dataset depends on the interpolation method,
+    input grid, output grid and on the mask.
+
+    For atmospheric variables, no mask is needed. A mask
+    id 'atmos' is defined for all atmospheric variables.
+
+    For oceanic variables, the mask will depend on the
+    depth of the field. The mask is extracted from the
+    data array itself. A mask id 'ocean_{depth}' is assigned
+    to each of the ocean levels.
+    """
+    vartype = get_variable_type(da.name)
+    level = da.coords["height"].values[0]
+    print(level)
+    mask_id = f"ocean_{level}" if vartype == "ocean" else "atmos"
+
+    return f"weights_{method}_{input_grid.grid_id}_{output_grid.grid_id}_{mask_id}"
+
+
+def get_weights_filename(da, input_grid, output_grid, method):
+    weights_name = get_weights_name(da, input_grid, output_grid, method)
+    return f"{weights_name}.nc"
+
+
+def compute_weights(src_da, output_grid, method):
     """
     Use smmregrid to compute the interpolation weights
-    for a given input/output grid and method
+    for a given input/output grid and method.
     """
-    src_ds = input_grid.create_dummy_variable()
+    print("Computing new weights dataset")
     trg_name = output_grid.grid_id
-    return smmregrid.cdo_generate_weights(src_ds, trg_name, method)
+    return smmregrid.cdo_generate_weights(src_da, trg_name, method)
 
 
-def get_weights(input_grid, output_grid, method='nn'):
+def get_weights(da, input_grid, output_grid, method='nn'):
     """
     Check if weights file exist in storage.
     If not, create a weights dataset with smmregrid
     """
-
     if method not in ['nn', 'con']:
-        raise Exception("INterpolation method must be either 'nn' or 'con'")
+        raise Exception("Interpolation method must be either 'nn' or 'con'")
         
-    weights_file = get_weights_filename(input_grid, output_grid, method)
+    weights_file = get_weights_filename(da, input_grid, output_grid, method)
     
     if not Path(weights_file).is_file():
         return compute_weights(
-            input_grid, output_grid, method
+            da.isel(time=0, height=0), output_grid, method
         )
         
+    print(f"Opening weights file: {weights_file}")
     return xr.open_dataset(weights_file)
