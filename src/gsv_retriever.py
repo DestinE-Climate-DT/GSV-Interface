@@ -5,7 +5,7 @@ import xarray as xr
 from message_iterator import MessageIterator
 from xrutils import create_2d_array
 import requests
-from interpolate import smmregrid, get_weights
+from interpolate import smmregrid, get_weights, get_weights_name
 from grids import LonLatGrid, HealpixGrid
 
 
@@ -18,6 +18,7 @@ class GSVRetriever:
         self.request = request
         self.input_grid = None
         self.output_grid = None
+        self.interpolation_method = None
         self.weights = None
         self.ds = None
 
@@ -103,9 +104,18 @@ class GSVRetriever:
         for message in iterator:
             da = create_2d_array(message, self.input_grid)
 
-            if self.weights is not None:
-                da = smmregrid.regrid(da, weights=self.weights)
+            if self.interpolation_method is not None:
+                weights_name = get_weights_name(da, self.input_grid, self.output_grid, self.interpolation_method)
+
+                if weights_name not in self.weights:
+                    weights = get_weights(da, self.input_grid, self.output_grid, self.interpolation_method)
+                    self.weights[weights_name] = weights
+
+                da = smmregrid.regrid(da, weights=self.weights[weights_name])
             self._add_array(da)
+
+            # Extra echo
+            print(f"Correctly decoded {da.name} on level {da.height.values[0]} at {da.time.values[0]}")
 
     def _create_dataset(self):
         """
@@ -138,11 +148,11 @@ class GSVRetriever:
         if interpolate is None:
             self.output_grid = self.input_grid
         else:
+            print("Interpolatioon requested")
+            print("Initializing interpolation features")
             self.output_grid = LonLatGrid(*interpolate)
             self.interpolation_method = method
-            self.weights = get_weights(
-                self.input_grid, self.output_grid, self.interpolation_method
-            )
+            self.weights = {}
 
         self.datareader = self._retrieve()
         self._decode_messages()
