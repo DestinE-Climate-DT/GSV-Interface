@@ -11,6 +11,7 @@ def main():
     ds = gsv.request_data(interpolate)
 
     print(ds)
+    print(f"Used weights: {gsv.weights.keys()}")
     variable = list(ds.data_vars)[0]
     ds[variable].isel(time=0, height=0).plot()
     plt.show()
