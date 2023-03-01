@@ -1,6 +1,6 @@
 import matplotlib.pyplot as plt
 
-from retriever import GSVRetriever
+from gsv.retriever import GSVRetriever
 
 
 interpolate = (720, 360)
