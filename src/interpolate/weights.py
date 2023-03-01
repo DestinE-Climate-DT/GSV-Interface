@@ -36,7 +36,6 @@ def get_weights_name(da, input_grid, output_grid, method):
     """
     vartype = get_variable_type(da.name)
     level = da.coords["height"].values[0]
-    print(level)
     mask_id = f"ocean_{level}" if vartype == "ocean" else "atmos"
 
     return f"weights_{method}_{input_grid.grid_id}_{output_grid.grid_id}_{mask_id}"
@@ -52,7 +51,6 @@ def compute_weights(src_da, output_grid, method):
     Use smmregrid to compute the interpolation weights
     for a given input/output grid and method.
     """
-    print("Computing new weights dataset")
     trg_name = output_grid.grid_id
     return smmregrid.cdo_generate_weights(src_da, trg_name, method)
 
@@ -68,9 +66,10 @@ def get_weights(da, input_grid, output_grid, method='nn'):
     weights_file = get_weights_filename(da, input_grid, output_grid, method)
     
     if not Path(weights_file).is_file():
+        print(f"Missing weights file {weights_file}. Computing weights")
         return compute_weights(
             da.isel(time=0, height=0), output_grid, method
         )
         
-    print(f"Opening weights file: {weights_file}")
+    print(f"Loading weights file: {weights_file}")
     return xr.open_dataset(weights_file)

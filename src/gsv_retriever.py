@@ -114,7 +114,7 @@ class GSVRetriever:
                 da = smmregrid.regrid(da, weights=self.weights[weights_name])
             self._add_array(da)
 
-            # Extra echo
+            # Reprot result
             print(f"Correctly decoded {da.name} on level {da.height.values[0]} at {da.time.values[0]}")
 
     def _create_dataset(self):
@@ -148,8 +148,6 @@ class GSVRetriever:
         if interpolate is None:
             self.output_grid = self.input_grid
         else:
-            print("Interpolatioon requested")
-            print("Initializing interpolation features")
             self.output_grid = LonLatGrid(*interpolate)
             self.interpolation_method = method
             self.weights = {}
