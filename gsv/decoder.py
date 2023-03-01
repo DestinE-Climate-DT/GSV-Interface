@@ -5,7 +5,7 @@ import numpy as np
 import xarray as xr
 import eccodes as ecc
 
-from grids import Grid, LonLatGrid, HealpixGrid
+from gsv.grids import Grid, LonLatGrid, HealpixGrid
 
 
 grib_attributes = [
@@ -57,10 +57,10 @@ def read_datetime(msgid: int) -> datetime:
     )
 
     
-def create_2d_array(message: bytes, grid: Grid):
+def decode_message(message: bytes, grid: Grid):
     """
-    Create a 2D xarray.DataArray with the information
-    contained in the GRIB message
+    Create an xarray.DataArray with the information
+    contained in the GRIB message.
     """
     # Create ecCodes msgid
     msgid = ecc.codes_new_from_message(message)

@@ -10,5 +10,5 @@ module load CDO
 export FDB5_CONFIG_FILE=/gpfs/scratch/dese28/dese28006/fdb-ifs/config.yaml
 
 # Load interface src
-SRC_DIR=$PWD/src
+SRC_DIR=$PWD/
 export PYTHONPATH=$SRC_DIR:$PYTHONPATH

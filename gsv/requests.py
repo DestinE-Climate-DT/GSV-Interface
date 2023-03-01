@@ -1,7 +1,7 @@
 from typing import Dict
 import yaml
 
-from exceptions import MissingKeyError, InvalidKeyError, InvalidValueError
+from gsv.exceptions import MissingKeyError, InvalidKeyError, InvalidValueError
 
 MARS_KEYS = [
     "domain", "levtype", "levelist", "date", 

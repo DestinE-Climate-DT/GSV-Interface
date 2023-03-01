@@ -2,11 +2,11 @@ from typing import Dict, Tuple, Any, BinaryIO, Optional, Union
 
 import xarray as xr
 
-from message_iterator import MessageIterator
-from xrutils import create_2d_array
-import requests
-from interpolate import smmregrid, get_weights, get_weights_name
-from grids import LonLatGrid, HealpixGrid
+from gsv import requests
+from gsv.message_iterator import MessageIterator
+from gsv.decoder import decode_message
+from gsv.interpolate import smmregrid, get_weights, get_weights_name
+from gsv.grids import LonLatGrid, HealpixGrid
 
 
 
@@ -102,7 +102,7 @@ class GSVRetriever:
         iterator = MessageIterator(self.datareader)
 
         for message in iterator:
-            da = create_2d_array(message, self.input_grid)
+            da = decode_message(message, self.input_grid)
 
             if self.interpolation_method is not None:
                 weights_name = get_weights_name(da, self.input_grid, self.output_grid, self.interpolation_method)

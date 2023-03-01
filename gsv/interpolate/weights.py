@@ -1,7 +1,7 @@
 import xarray as xr
 from pathlib import Path
 
-from interpolate import smmregrid
+from gsv.interpolate import smmregrid
 
 
 VARIABLE_TYPES = {
