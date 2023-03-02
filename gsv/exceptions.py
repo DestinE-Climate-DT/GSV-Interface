@@ -32,6 +32,21 @@ class InvalidShapeError(Exception):
         self.message = message if message else f"Cannot reshape values for xarray.\n Grid: {grid}\n. Grid shape: {grid_shape}.\n Values shape: {value_shape}.\n Grid and values shapes must be equal"
 
 
+class UnknownVariableError(Exception):
+
+    def __init__(self, variable, message=None):
+        self.variable = variable
+        self.message = message if message else f"Variable {variable} is not recognised and cannot be interpolated."
+        super().__init__(self.message)
+
+
+class InvalidInterpolationMethodError(Exception):
+
+    def __init__(self, method, message=None):
+        self.method = method
+        self.message = message if message else f"Invalid interpolation method '{method}'. Method must be either 'nn' (nearest neighbor) or 'con' (first-order conservative)."
+
+
 class MissingDatasetError(Exception):
 
     def __init__(self, gsv, message=None):

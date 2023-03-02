@@ -1,0 +1,34 @@
+from pathlib import Path
+
+import pytest
+
+from gsv.message_iterator import MessageIterator
+
+
+TESTPATH = Path("/esarchive/scratch/igonzal1/programs/gsv_interface/testfiles")
+
+
+def test_message_iterator():
+    """
+    Test MessageIterator with a GRIB file
+    containing 10 mesages. Test that all
+    messages are correctly retrieved by
+    checking the header and tail of each
+    messages. Test that after the last messages
+    a StopIteration is raised.
+    """
+    filename = TESTPATH / "sst_small.grb"
+
+    with  open(filename, 'rb') as f:
+        iterator = MessageIterator(f)
+        N_MESSAGES = 10
+
+        # Check messages are corectly retrieved
+        for i in range(N_MESSAGES):
+            msg = next(iterator)
+            assert msg[:4] == b'GRIB'  # Check GRIB header
+            assert msg[-4:] == b'7777'  # Check GRIB tail
+
+        # Test iteration ends after last message
+        with pytest.raises(StopIteration):
+            next(iterator)
