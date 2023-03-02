@@ -45,3 +45,10 @@ class InvalidInterpolationMethodError(Exception):
     def __init__(self, method, message=None):
         self.method = method
         self.message = message if message else f"Invalid interpolation method '{method}'. Method must be either 'nn' (nearest neighbor) or 'con' (first-order conservative)."
+
+
+class MissingDatasetError(Exception):
+
+    def __init__(self, gsv, message=None):
+        self.gsv = gsv
+        self.message = message if message else f"There is no data to write in object: {gsv}. Try to .request_data() first and then .to_netcdf()"
