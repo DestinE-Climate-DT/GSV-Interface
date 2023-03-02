@@ -2,6 +2,7 @@ import xarray as xr
 from pathlib import Path
 
 from gsv.interpolate import smmregrid
+from gsv.exceptions import UnknownVariableError, InvalidInterpolationMethodError
 
 
 VARIABLE_TYPES = {
@@ -41,7 +42,7 @@ VARIABLE_TYPES = {
 
 def get_variable_type(variable):
     if variable not in VARIABLE_TYPES:
-        raise Exception(f"Interpolation for variable {variable} is not supported.")
+        raise UnknownVariableError(variable)
 
     return VARIABLE_TYPES[variable]
 
@@ -89,8 +90,8 @@ def get_weights(da, input_grid, output_grid, method='nn'):
     If not, create a weights dataset with smmregrid
     """
     if method not in ['nn', 'con']:
-        raise Exception("Interpolation method must be either 'nn' or 'con'")
-        
+        raise InvalidInterpolationMethodError(method)
+
     weights_file = get_weights_filename(da, input_grid, output_grid, method)
     
     if not Path(weights_file).is_file():
