@@ -13,8 +13,9 @@ class MessageIterator():
     message.
     """
 
-    def __init__(self, datareader: BinaryIO):
+    def __init__(self, datareader: BinaryIO, max_trailing_bytes=100):
         self.datareader = datareader
+        self.max_trailing_bytes = max_trailing_bytes
         self.offset = 0
 
     def __iter__(self):
@@ -42,7 +43,6 @@ class MessageIterator():
         skipped until the initial 'GRIB' word is found.
         """
         n_trials = 0
-        MAX_TRIALS = 100
 
         while True:
 
@@ -58,7 +58,7 @@ class MessageIterator():
                 n_trials +=1
 
                 # Abort if too many trials
-                if n_trials > MAX_TRIALS:
+                if n_trials > self.max_trailing_bytes:
                     raise Exception("Too many bytes between messages. GRIB file is probably not well formatted.")
 
             else:  # Break loop when initial 'GRIb' is found
