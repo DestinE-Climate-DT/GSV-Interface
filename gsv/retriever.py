@@ -112,17 +112,26 @@ class GSVRetriever:
             da = decode_message(message, self.input_grid)
 
             if self.interpolation_method is not None:
-                weights_name = get_weights_name(da, self.input_grid, self.output_grid, self.interpolation_method)
+                weights_name = get_weights_name(
+                    da, self.input_grid, self.output_grid,
+                    self.interpolation_method
+                    )
 
                 if weights_name not in self.weights:
-                    weights = get_weights(da, self.input_grid, self.output_grid, self.interpolation_method)
+                    weights = get_weights(
+                        da, self.input_grid, self.output_grid,
+                        self.interpolation_method
+                        )
                     self.weights[weights_name] = weights
 
                 da = smmregrid.regrid(da, weights=self.weights[weights_name])
             self._add_array(da)
 
-            # Reprot result
-            print(f"Correctly decoded {da.name} on level {da.height.values[0]} at {da.time.values[0]}")
+            # Report result
+            print(
+                f"Correctly decoded {da.name} on level {da.height.values[0]} \
+                at {da.time.values[0]}"
+                )
 
     def _create_dataset(self):
         """

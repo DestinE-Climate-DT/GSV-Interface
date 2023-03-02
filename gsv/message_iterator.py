@@ -53,13 +53,16 @@ class MessageIterator():
             if len(grib_init) < 4:  # End of byte stream
                 raise StopIteration
 
-            elif grib_init != b'GRIB':  # Skip trailing bytes after ending '7777'
+            elif grib_init != b'GRIB':  # Skip trailing bytes after final '7777'
                 self.offset += 1
                 n_trials +=1
 
                 # Abort if too many trials
                 if n_trials > self.max_trailing_bytes:
-                    raise Exception("Too many bytes between messages. GRIB file is probably not well formatted.")
+                    raise Exception(
+                        "Too many bytes between messages. \
+                        GRIB file is probably not well formatted."
+                        )
 
             else:  # Break loop when initial 'GRIb' is found
                 break
@@ -72,25 +75,33 @@ class MessageIterator():
 
         This method works for both GRIB1 and GRIB2.
 
-        For GRIB1 the total length is encoded as a 3 byte integer (byteorder='big', unsigned)
-        in the bytes at positions 5-7 (first byte=1).
+        For GRIB1 the total length is encoded as a 3 byte integer
+        (byteorder='big', unsigned) in the bytes at
+        positions 5-7 (first byte=1).
 
-        For GRIB2 the total length is encoded as a 8 byte integer (byteorder='big', unsigned)
-        in the bytes at positions 9-16 (first byte=1).
+        For GRIB2 the total length is encoded as a 8 byte integer
+        (byteorder='big', unsigned) in the bytes at
+        positions 9-16 (first byte=1).
         """
         # Ensure offset is on 5th byte of meesage
         self.datareader.seek(self.offset + 4)
 
         # Read total length (assuming GRIB1) and edition number 
-        total_length = int.from_bytes(self.datareader.read(3), byteorder='big', signed=False)
-        edition_number = int.from_bytes(self.datareader.read(1), byteorder='big', signed=False)
+        total_length = int.from_bytes(
+            self.datareader.read(3), byteorder='big', signed=False
+            )
+        edition_number = int.from_bytes(
+            self.datareader.read(1), byteorder='big', signed=False
+            )
 
         # Check edition number and reset offset to beginning
         if edition_number == 1:
             self.datareader.seek(self.datareader.tell() - 8)
 
         elif edition_number == 2:
-            total_length = int.from_bytes(self.datareader.read(8), byteorder='big', signed=False)
+            total_length = int.from_bytes(
+                self.datareader.read(8), byteorder='big', signed=False
+                )
             self.datareader.seek(self.datareader.tell() - 16)
 
         return total_length

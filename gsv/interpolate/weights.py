@@ -2,7 +2,8 @@ import xarray as xr
 from pathlib import Path
 
 from gsv.interpolate import smmregrid
-from gsv.exceptions import UnknownVariableError, InvalidInterpolationMethodError
+from gsv.exceptions import UnknownVariableError, \
+                           InvalidInterpolationMethodError
 
 
 VARIABLE_TYPES = {

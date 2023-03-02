@@ -52,8 +52,9 @@ def read_datetime(msgid: int) -> datetime:
     date_str = f"{ecc.codes_get(msgid, 'date'):08d}"
     time_str = f"{ecc.codes_get(msgid, 'time'):04d}"
     return datetime(
-        year=int(date_str[0:4]), month=int(date_str[4:6]), day=int(date_str[6:8]),
-        hour=int(time_str[0:2]), minute=int(time_str[2:4]), second=0
+        year=int(date_str[0:4]), month=int(date_str[4:6]), 
+        day=int(date_str[6:8]), hour=int(time_str[0:2]), 
+        minute=int(time_str[2:4]), second=0
     )
 
     
@@ -99,7 +100,9 @@ def decode_message(message: bytes, grid: Grid):
 
     # Reshape values for xarray
     values = grid.reshape_for_xarray(values)
-    da = xr.DataArray(data=values, dims=dims, coords=coords, name=short_name ,attrs=attrs)    
+    da = xr.DataArray(
+        data=values, dims=dims, coords=coords, name=short_name ,attrs=attrs
+        )    
 
     # Release handle
     ecc.codes_release(msgid)

@@ -256,12 +256,14 @@ class HealpixGrid(Grid):
         )
 
         lon_bounds = xr.DataArray(
-            data=self.lon_corners, dims={"ncells": self.npix, "cell_corners": 4},
+            data=self.lon_corners,
+            dims={"ncells": self.npix, "cell_corners": 4},
             attrs={"units": "degrees"}, name="lon_bounds"
         )
 
         lat_bounds = xr.DataArray(
-            data=self.lat_corners, dims={"ncells": self.npix, "cell_corners": 4},
+            data=self.lat_corners,
+            dims={"ncells": self.npix, "cell_corners": 4},
             attrs={"units": "degrees"}, name="lat_bounds"
         )
 

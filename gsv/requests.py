@@ -44,8 +44,8 @@ def check_request(request: Dict):
             if not all(isinstance(item, str) for item in value):
                 raise InvalidKeyError(
                     key, value,
-                    message=f"Invalid type for elements in key {key}'. " +\
-                    "Elements of list must be strings"
+                    message=f"Invalid type for elements in key {key}'. \
+                    Elements of list must be strings"
                     )
 
         elif not isinstance(value, str):
