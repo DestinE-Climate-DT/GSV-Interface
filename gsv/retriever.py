@@ -14,12 +14,12 @@ from gsv.grids import LonLatGrid, HealpixGrid
 class GSVRetriever:
 
     def __init__(self, request):
-        self.data_variables = {}
         self.request = request
         self.input_grid = None
         self.output_grid = None
         self.interpolation_method = None
         self.weights = None
+        self.data_variables = {}
         self.ds = None
 
         # Check request
@@ -132,9 +132,11 @@ class GSVRetriever:
         """
         Missing docstrings
         """
-        self.ds = None
         self.output_grid = None
+        self.interpolation_method = None
         self.weights = None
+        self.data_variables = {}
+        self.ds = None
 
     def request_data(self, interpolate: Optional[Tuple[int]] = None,
                      method: Optional[str] = 'nn') -> xr.Dataset:
