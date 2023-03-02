@@ -1,12 +1,14 @@
 from typing import Dict, Tuple, Any, BinaryIO, Optional, Union
 
 import xarray as xr
+from pathlib import Path
 
 from gsv import requests
 from gsv.message_iterator import MessageIterator
 from gsv.decoder import decode_message
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
 from gsv.grids import LonLatGrid, HealpixGrid
+from gsv.exceptions import MissingDatasetError
 
 
 
@@ -27,6 +29,11 @@ class GSVRetriever:
 
         # Identify input grid
         self.get_input_grid()
+
+    @classmethod
+    def from_yaml(cls, path):
+        request = requests.load_yaml(path)
+        return cls(request)
 
     @property
     def nlevels(self):
@@ -160,8 +167,20 @@ class GSVRetriever:
         
         return self.ds
 
-    @classmethod
-    def from_yaml(cls, path):
+    def to_netcdf(self, path='.'):
+        """
+        Dump the content of the dataset into netCDF
+        files splitted by variable.
+        """
+        if self.ds is None:
+            raise MissingDatasetError(self)
+        
+        root_dir = Path(path)
+        root_dir.mkdir(parents=True, exist_ok=True)
 
-        request = requests.load_yaml(path)
-        return cls(request)
+        for variable in self.ds.data_vars:
+            filename = root_dir / f"{variable}_{self.output_grid.grid_id}.nc"
+            self.ds[variable].to_netcdf(filename)
+
+
+

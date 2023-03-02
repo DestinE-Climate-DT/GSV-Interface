@@ -30,3 +30,10 @@ class InvalidShapeError(Exception):
         self.grid_shape = grid_shape
         self.value_shape = value_shape
         self.message = message if message else f"Cannot reshape values for xarray.\n Grid: {grid}\n. Grid shape: {grid_shape}.\n Values shape: {value_shape}.\n Grid and values shapes must be equal"
+
+
+class MissingDatasetError(Exception):
+
+    def __init__(self, gsv, message=None):
+        self.gsv = gsv
+        self.message = message if message else f"There is no data to write in object: {gsv}. Try to .request_data() first and then .to_netcdf()"
