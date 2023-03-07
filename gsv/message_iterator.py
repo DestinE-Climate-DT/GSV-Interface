@@ -60,8 +60,8 @@ class MessageIterator():
                 # Abort if too many trials
                 if n_trials > self.max_trailing_bytes:
                     raise Exception(
-                        "Too many bytes between messages. \
-                        GRIB file is probably not well formatted."
+                        "Too many bytes between messages. " \
+                        "GRIB file is probably not well formatted."
                         )
 
             else:  # Break loop when initial 'GRIb' is found
