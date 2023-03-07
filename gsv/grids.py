@@ -7,6 +7,8 @@ import eccodes as ecc
 import healpy as hp
 import xarray as xr
 
+from gsv.exceptions import InvalidShapeError
+
 
 def requires_coordinates(method: T.Callable) -> T.Callable:
     """
@@ -186,7 +188,13 @@ class LonLatGrid(Grid):
         values = ecc.codes_get_array(msgid, "values")
 
         # Reshape array
-        values = values.reshape(self.ni, self.nj, order='F')
+        try:
+            values = values.reshape(self.ni, self.nj, order='F')
+        except ValueError:
+            raise InvalidShapeError(
+                self.grid_id, self.ni * self.nj, len(values)
+                )
+
         return values
 
     def reshape_for_xarray(self, values: np.ndarray) -> np.ndarray:

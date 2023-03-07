@@ -29,15 +29,16 @@ class InvalidValueError(Exception):
 
 class InvalidShapeError(Exception):
 
-    def __init__(self, grid, grid_shape, value_shape, message=None):
-        self.grid = grid
-        self.grid_shape = grid_shape
-        self.value_shape = value_shape
+    def __init__(self, grid_id, grid_points, value_points, message=None):
+        self.grid_id = grid_id
+        self.grid_shape = grid_points
+        self.value_shape = value_points
         self.message = message if message \
             else f"Cannot reshape values for xarray.\n" \
-                 "Grid: {grid}\n. Grid shape: {grid_shape}.\n" \
-                 "Values shape: {value_shape}.\n" \
-                 "Grid and values shapes must be equal"
+                 "Expected  input grid: {grid_id}\n." \
+                 "Number of grid points: {grid_shape}.\n" \
+                 "Number of values to reshape: {value_shape}.\n" \
+                 "Number of grid points and values must be equal"
 
 
 class UnknownVariableError(Exception):
