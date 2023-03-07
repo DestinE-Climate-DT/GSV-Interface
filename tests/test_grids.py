@@ -1,6 +1,9 @@
+import pytest
 import numpy as np
+import eccodes as ecc
 
 from gsv.grids import LonLatGrid, HealpixGrid
+from gsv.exceptions import InvalidShapeError
 
 
 lonlat_grid = LonLatGrid(10, 10)
@@ -51,3 +54,42 @@ def test_reshape_healpix():
     reshaped_values = healpix_grid.reshape_for_xarray(values)
     assert reshaped_values.shape == (1, 1, 12*4**2)
     assert np.array_equal(reshaped_values[0, 0 ,:], np.arange(12*4**2))
+
+
+def test_create_empty_dataset():
+    ds = lonlat_grid.create_empty_dataset()
+    assert set(ds.coords) == {"lon", "lat"}
+    ds = healpix_grid.create_empty_dataset()
+    assert set(ds.coords) == {"lon", "lat", "lon_bounds", "lat_bounds"}
+
+
+def test_dummy_variable_lonlat():
+    ds = lonlat_grid.create_dummy_variable()
+    assert 'dummy' in ds
+    assert set(ds.coords) == {"lon", "lat"}
+    assert set(ds["dummy"].coords) == {"lon", "lat"}
+
+
+def test_dummy_variable_healpix():
+    ds = healpix_grid.create_dummy_variable()
+    assert 'dummy' in ds
+    assert set(ds.coords) == {"lon", "lat", "lon_bounds", "lat_bounds"}
+    assert set(ds["dummy"].coords) == {"lon", "lat"}
+
+
+def test_read_values_lonlat():
+    lonlat_grid = LonLatGrid(180, 91)
+    filename = "tfiles/sst_small.grb"
+    with open(filename, 'rb') as f:
+        msgid = ecc.codes_new_from_file(f, 0)
+        values = lonlat_grid.read_values(msgid)
+        assert values.shape == (180, 91)
+
+
+def test_read_values_lonlat_wrong_size():
+    filename = "tfiles/sst_small.grb"
+    with open(filename, 'rb') as f:
+        msgid = ecc.codes_new_from_file(f, 0)
+        
+        with pytest.raises(InvalidShapeError):
+            values = lonlat_grid.read_values(msgid)
