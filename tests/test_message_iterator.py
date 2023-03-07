@@ -6,7 +6,7 @@ from gsv.message_iterator import MessageIterator
 
 
 TESTPATH = Path("/esarchive/scratch/igonzal1/programs/gsv_interface/testfiles")
-
+TESTPATH = Path("tfiles")
 
 def test_message_iterator():
     """
