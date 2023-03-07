@@ -8,6 +8,7 @@ from gsv.message_iterator import MessageIterator
 TESTPATH = Path("/esarchive/scratch/igonzal1/programs/gsv_interface/testfiles")
 TESTPATH = Path("tfiles")
 
+
 def test_message_iterator():
     """
     Test MessageIterator with a GRIB file
@@ -32,3 +33,48 @@ def test_message_iterator():
         # Test iteration ends after last message
         with pytest.raises(StopIteration):
             next(iterator)
+
+
+def test_grib2():
+    """
+    Docstrings
+    """
+    filename = TESTPATH / "sst_small_grb2.grb"
+
+    with open(filename, 'rb') as f:
+        iterator = MessageIterator(f)
+
+        # Check messages are corectly retrieved
+        for msg in iterator:
+            assert msg[:4] == b'GRIB'  # Check GRIB header
+            assert msg[-4:] == b'7777'  # Check GRIB tail
+
+        # Test iteration ends after last message
+        with pytest.raises(StopIteration):
+            next(iterator)
+
+
+def test_skip_trailling():
+    """
+    Docstrings
+    """
+    filename = TESTPATH / "sst_small_trailling.grb"
+
+    with open(filename, 'rb') as f:
+        iterator = MessageIterator(f)
+
+        # Check messages are corectly retrieved
+        msg = next(iterator)
+        assert msg[:4] == b'GRIB'  # Check GRIB header
+        assert msg[-4:] == b'7777'  # Check GRIB tail
+
+        # Test four bytes are correctly skipped
+        offset = iterator.offset
+        iterator._check_message_available()
+        assert iterator.offset == offset + 4
+        msg = next(iterator)
+
+        # Test gaps bigger than 100 raise an exception
+        # Test iteration ends after last message
+        with pytest.raises(Exception):
+            iterator._check_message_available()
