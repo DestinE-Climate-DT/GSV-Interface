@@ -129,8 +129,8 @@ class GSVRetriever:
 
             # Report result
             print(
-                f"Correctly decoded {da.name} on level {da.height.values[0]} \
-                at {da.time.values[0]}"
+                f"Correctly decoded {da.name} on level " \
+                f"{da.height.values[0]} at {da.time.values[0]}"
                 )
 
     def _create_dataset(self):
