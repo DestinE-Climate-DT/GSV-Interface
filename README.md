@@ -49,15 +49,22 @@ In MareNostrum4:
 As there is no current standarization for Healpix in GRIB tables, we cannot provide any `FDB` instance with Healpix data. Therefore, the data in this particular `FDB` is in regular LonLat grid (2560 x 1280).
 
 ## Usage example:
-As BSC GitLab cannot be accessed from MN4 nor Lumi, you must previously clone the repository and scp it to MN4. Once logged into it. cd to the `gsv_interface` directory and load the modules as mentioned above.
+As BSC GitLab cannot be accessed from MN4 nor Lumi, you must previously clone the repository and scp it to MN4. Once logged into it, cd to the `gsv_interface` directory and load the modules as mentioned above.
 
-To request GSV data, a `GSVRetriever` must be initialized with a request. The request is just a Python dict with the MARS keys to request. Requested values must be either strings or lists of strings. Once initialized, the `GSVRetriever.request_data()` will manage the FDB request and will return the data in an `xarray.Dataset` obejct.
+To request GSV data, a `GSVRetriever` must be initialized with a request. The request is just a Python dict with the MARS keys to request. Requested values must be either strings or lists of strings. Once initialized, the `GSVRetriever.request_data()` will manage the FDB request and will store the data in `gsv.ds` as an `xarray.Dataset`.
 
 As an example:
 ```
-MISSINGEXAMPLE
+from gsv import GSVRetriever
+
+request = {
+  MISSING REQUEST
+}
+gsv = GSVRetriever(request)
+gsv.request_data()
+print(gsv.ds)
 ```
-This should return as `ds` the `xarray.Dataset` with the requested variables (in this case `u` and `v`) as `xarray.DataArray`s.
+This should print as `gsv.ds` the `xarray.Dataset` with the requested variables.
 
 The print output should be something similar to:
 ```
@@ -85,7 +92,7 @@ from gsv_retriever import GSVRetriever
 
 
 gsv = GSVRetriever.from_yaml("request.yaml")
-ds = gsv.request_data()
+gsv.request_data()
 print(gsv.ds)
 ```
 
@@ -127,3 +134,11 @@ ds = gsv.request_data(interpolate, method='con')
 If not specified, method defaults to "nn".
 
 **Note:** At the moment, only reading GRIB data in regular lon/lat or Healpix (not tessted) are supported. The interpolation works only for regular lon/lat grids as target grids.
+
+## Saving to netCDF
+`xarray.Dataset` objects can be directly dumped to netCDF files. However, GSV offers an option to save data in different netCDF files splitted by variable:
+
+```
+gsv.to_netcdf("path_to_files")
+```
+This will create the directory `path_to_files` if it does not exist, and will create there one file per variable stored in `gsv.ds`.
