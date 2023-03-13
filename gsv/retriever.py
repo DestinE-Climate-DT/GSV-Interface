@@ -1,70 +1,47 @@
-from typing import Dict, Tuple, Any, BinaryIO, Optional, Union
-
+from typing import Dict, Tuple, List, Any, BinaryIO, Optional, Union
+import typing as T
+import numpy as np
 import xarray as xr
 from pathlib import Path
+import pyfdb
 
 from gsv import requests
 from gsv.message_iterator import MessageIterator
 from gsv.decoder import decode_message
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
-from gsv.grids import LonLatGrid, HealpixGrid
+from gsv.grids import LonLatGrid
 from gsv.exceptions import MissingDatasetError
-
-
 
 
 class GSVRetriever:
 
-    def __init__(self, request):
-        self.request = request
+    def __init__(self):
+        self.fdb = pyfdb.FDB()
+        self.request = None
         self.input_grid = None
         self.output_grid = None
         self.interpolation_method = None
-        self.weights = None
+        self.weights = {}
         self.data_variables = {}
         self.ds = None
 
-        # Check request
-        self._check_request()
-
-        # Identify input grid
-        self.get_input_grid()
-
-    @classmethod
-    def from_yaml(cls, path):
-        request = requests.load_yaml(path)
-        return cls(request)
-
-    @property
-    def nlevels(self):
-        """
-        Number of requested levels
-        """
-        return requests.count_combinations(self.request, ["levelist"])
-
-    @property
-    def ntimesteps(self):
-        """
-        Number of requested timesteps
-        """
-        return requests.count_combinations(self.request, ["date", "time"])
-
-    def _check_request(self):
-        """
-        Perform several checks to ensure
-        request syntax is correct
-        """
-        requests.check_request(self.request)
-
-    def get_input_grid(self):
+    def _get_input_grid(self):
         """
         Get the original grid in which GSV is written
 
-        Currently it is harcoded to return LonLatGrid(1440, 721)
+        Currently it is harcoded to return LonLatGrid(2560, 1280)
         """
         self.input_grid = LonLatGrid(2560, 1280)
 
-    def _retrieve(self) -> BinaryIO:
+    def _list(self, list_request=None) -> pyfdb.ListIterator:
+        """
+        Docstrings
+        """
+        if list_request is not None:
+            return self.fdb.list(list_request)
+        return self.fdb.list()
+
+    def _retrieve(self, request) -> pyfdb.DataRetriever:
         """
         Read from FDB and return a file-like object
         that can be used to access messages
@@ -73,9 +50,7 @@ class GSVRetriever:
         of a testing FDB. In the future this should be substitued
         by a call to polytope
         """
-        import pyfdb
-        fdb = pyfdb.FDB()
-        return fdb.retrieve(self.request)
+        return self.fdb.retrieve(request)
 
     def _add_array(self, da: xr.DataArray):
         """
@@ -106,6 +81,9 @@ class GSVRetriever:
         xarray DataArrays and add them to the data_variables
         dictionary
         """
+        if not hasattr(self, "datareader"):
+            raise Exception("No data to retrieve from GSV")
+
         iterator = MessageIterator(self.datareader)
 
         for message in iterator:
@@ -128,9 +106,10 @@ class GSVRetriever:
             self._add_array(da)
 
             # Report result
+            timestamp = np.datetime_as_string(da.time.values[0], unit='s')
             print(
-                f"Correctly decoded {da.name} on level " \
-                f"{da.height.values[0]} at {da.time.values[0]}"
+                f"Correctly decoded {da.name: <6} on level " \
+                f"{da.height.values[0]: <6} at {timestamp}"
                 )
 
     def _create_dataset(self):
@@ -144,33 +123,33 @@ class GSVRetriever:
             da = xr.concat(list(level_dict.values()), dim="height")
             self.ds[name] = da
 
-    def _clear_data(self):
-        """
-        Missing docstrings
-        """
-        self.output_grid = None
-        self.interpolation_method = None
-        self.weights = None
-        self.data_variables = {}
-        self.ds = None
-
-    def request_data(self, interpolate: Optional[Tuple[int]] = None,
+    def request_data(self, request, interpolate: Optional[Tuple[int]] = None,
                      method: Optional[str] = 'nn') -> xr.Dataset:
         """
         Use the GSV Interface to request data from FDB and retrieve
         it as a xarray Dataset
         """
-        if self.ds is not None:
-            self._clear_data()
+        # Check and process request
+        request = requests.parse_request(request)
+        self.request = request
 
-        if interpolate is None:
-            self.output_grid = self.input_grid
-        else:
+        # Clean previous requests
+        if self.ds is not None:
+            self.clear_data()
+
+        # Identify input grid
+        self._get_input_grid()
+
+        # Set up interpolation if needed
+        if interpolate is not None:
             self.output_grid = LonLatGrid(*interpolate)
             self.interpolation_method = method
-            self.weights = {}
+        else:
+            self.output_grid = self.input_grid
+            self.interpoaltion_method = None
 
-        self.datareader = self._retrieve()
+        # 
+        self.datareader = self._retrieve(self.request)
         self._decode_messages()
         self._create_dataset()
         
@@ -191,5 +170,14 @@ class GSVRetriever:
             filename = root_dir / f"{variable}_{self.output_grid.grid_id}.nc"
             self.ds[variable].to_netcdf(filename)
 
+    def clear_data(self, clear_weights=False):
+        """
+        Missing docstrings
+        """
+        self.output_grid = None
+        self.interpolation_method = None
+        self.data_variables = {}
+        self.ds = None
 
-
+        if clear_weights:
+            self.weights = {}

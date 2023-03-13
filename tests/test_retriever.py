@@ -8,19 +8,19 @@ request = {
     "levelist": ["0"]
 }
 
-gsv = GSVRetriever(request)
+gsv = GSVRetriever()
 
 
-def test_count_timesteps():
-    assert gsv.ntimesteps == 4 * 2
+# def test_count_timesteps():
+#     assert gsv.ntimesteps == 4 * 2
 
 
-def test_count_levels():
-    assert gsv.nlevels == 1
+# def test_count_levels():
+#     assert gsv.nlevels == 1
 
 
-def test_input_grid():
-    assert gsv.input_grid == LonLatGrid(2560, 1280)
+# def test_input_grid():
+#     assert gsv.input_grid == LonLatGrid(2560, 1280)
 
 
 def test_message_decoding():
@@ -34,5 +34,6 @@ def test_message_decoding():
         gsv._decode_messages()
         gsv._create_dataset()
 
+        assert gsv.output_grid.grid_id == "r180x91"
         assert 'sst' in gsv.data_variables
         assert set(gsv.ds.data_vars) == {"sst"}
