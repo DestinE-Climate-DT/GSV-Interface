@@ -1,4 +1,5 @@
 from typing import Dict
+from pathlib import Path
 import yaml
 
 from gsv.exceptions import MissingKeyError, InvalidKeyError, InvalidValueError
@@ -66,3 +67,20 @@ def load_yaml(path):
         request = yaml.load(f, Loader=yaml.loader.SafeLoader)
 
     return request
+
+def process_request(request):
+    """
+    Docstrings
+    """
+    return request
+
+def parse_request(user_request):
+    """
+    Docstrings
+    """
+    if isinstance(user_request, str) or isinstance(user_request, Path):
+        return load_yaml(user_request)
+    elif not isinstance(user_request, dict):
+        raise Exception(f"Could not extract request from type {type(user_request)}. Request must be parsed as Python Dict or from a YAML file.")
+
+    return user_request

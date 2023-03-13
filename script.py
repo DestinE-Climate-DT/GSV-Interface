@@ -7,8 +7,8 @@ interpolate = (720, 360)
 
 
 def main():
-    gsv = GSVRetriever.from_yaml("request.yaml")  # Uncomment to request from YAML
-    ds = gsv.request_data(interpolate)
+    gsv = GSVRetriever()  # Uncomment to request from YAML
+    ds = gsv.request_data("request.yaml", interpolate)
 
     print(ds)
     variable = list(ds.data_vars)[0]
