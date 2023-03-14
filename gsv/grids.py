@@ -30,7 +30,7 @@ class Grid(ABC):
     @abstractmethod
     def grid_id(self) -> str:
         """
-        CDO grid identificator
+        CDO grid identifier
         """
 
     @property
@@ -109,7 +109,7 @@ class LonLatGrid(Grid):
     ATTRIBUTES : List[str]
         List of GRIB keys specific to this grid
     grid_id : str
-        CDO grid identificator
+        CDO grid identifier
     npix : int
         Number of pixels of grid
     """
@@ -137,7 +137,7 @@ class LonLatGrid(Grid):
     @property
     def grid_id(self) -> str:
         """
-        CDO grid identificator: r<Ni>x<Nj>
+        CDO grid identifier: r<Ni>x<Nj>
         """
         return f"r{self.ni}x{self.nj}"
 
@@ -250,7 +250,7 @@ class HealpixGrid(Grid):
     @property
     def grid_id(self) -> str:
         """
-        CDO grid identificator: hp<Nside>
+        CDO grid identifier: hp<Nside>
         """
         return f"hp{self.nside}"
 
