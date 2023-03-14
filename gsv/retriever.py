@@ -116,20 +116,19 @@ class GSVRetriever:
         """
         name = da.name
         level = da.height.values[0]
-        if name in self.data_variables:
-            level_dict = self.data_variables[name]
 
-            if level in level_dict:
-                old_da = level_dict[level]
-                new_da = xr.concat([old_da, da], dim='time')
-                level_dict[level] = new_da
-            else:
-                level_dict[level] = da
+        if name not in self.data_variables:
+            self.data_variables[name] = {}
 
+        level_dict = self.data_variables[name]
+
+        if level in level_dict:
+            old_da = level_dict[level]
+            new_da = xr.concat([old_da, da], dim='time')
+            level_dict[level] = new_da
         else:
-            self.data_variables[name] = {
-                level: da
-            }
+            level_dict[level] = da
+
 
     def _decode_messages(self):
         """
@@ -227,16 +226,16 @@ class GSVRetriever:
             A dataset containing all the variables, timesteps,
             and levels requested.
         """
-        # Check and process request
-        request = requests.parse_request(request)
-        self.request = request
-
         if method not in {'nn', 'con'}:
             raise InvalidInterpolationMethodError(method)
 
         # Clean previous requests
         if self.ds is not None:
             self.clear_data()
+
+        # Check and process request
+        request = requests.parse_request(request)
+        self.request = request
 
         # Identify input grid
         self._get_input_grid()
