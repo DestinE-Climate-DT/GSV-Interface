@@ -126,8 +126,41 @@ class GSVRetriever:
     def request_data(self, request, interpolate: Optional[Tuple[int]] = None,
                      method: Optional[str] = 'nn') -> xr.Dataset:
         """
-        Use the GSV Interface to request data from FDB and retrieve
-        it as a xarray Dataset
+        Request GSV data as a xarray.Dataset
+
+        Data is retrieved from FDB and transformed into a
+        xarray Dataset with optional interpolation to a
+        regular LonLat gird.
+
+        Request can be specified as a Python Dict or as a
+        Yaml file.
+
+        Interpolation to a regular LonLat grid of an arbitrary
+        resolution is possible. Available methods are 'nn'
+        (nearest neighbor) and 'con' (conservative).
+
+        Arguments
+        ---------
+        request : dict or str
+            MARS request with data to retrieve.
+            If dict, request is parsed as a Python dict
+            If str, a path to Yaml file containing request
+            is interpreted
+        interpolate : (int, int), optional
+            Resolution of the output Grid. Tuple is interpreted
+            as (Ni, Nj), where Ni is the number of points along
+            x-direction and Nj, number of points along y-direction.
+            If None, no interpolation is performed
+        method : str, optional
+            Interpolation method to use.
+            Options are: 'nn' for 'nearest neighbor' or
+            'con' for 'first order conservative'
+
+        Returns
+        -------
+        xr.dataset
+            A dataset containing all the variables, timesteps,
+            and levels requested.
         """
         # Check and process request
         request = requests.parse_request(request)
