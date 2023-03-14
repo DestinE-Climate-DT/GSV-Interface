@@ -10,7 +10,7 @@ from gsv.message_iterator import MessageIterator
 from gsv.decoder import decode_message
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
 from gsv.grids import LonLatGrid
-from gsv.exceptions import MissingDatasetError
+from gsv.exceptions import InvalidInterpolationMethodError, MissingDatasetError
 
 
 class GSVRetriever:
@@ -230,6 +230,9 @@ class GSVRetriever:
         # Check and process request
         request = requests.parse_request(request)
         self.request = request
+
+        if method not in {'nn', 'con'}:
+            raise InvalidInterpolationMethodError(method)
 
         # Clean previous requests
         if self.ds is not None:
