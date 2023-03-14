@@ -184,8 +184,12 @@ class GSVRetriever:
             da = xr.concat(list(level_dict.values()), dim="height")
             self.ds[name] = da
 
-    def request_data(self, request, interpolate: Optional[Tuple[int]] = None,
-                     method: Optional[str] = 'nn') -> xr.Dataset:
+    def request_data(
+        self,
+        request: Dict,
+        interpolate: Optional[Tuple[int]] = None,
+        method: Optional[str] = 'nn'
+        ) -> xr.Dataset:
         """
         Request GSV data as a xarray.Dataset
 
@@ -242,14 +246,14 @@ class GSVRetriever:
             self.output_grid = self.input_grid
             self.interpoaltion_method = None
 
-        # 
+        # Retrieve and process data
         self.datareader = self._retrieve(self.request)
         self._decode_messages()
         self._create_dataset()
         
         return self.ds
 
-    def to_netcdf(self, path='.'):
+    def to_netcdf(self, path: str='.'):
         """
         Dump the retrieved dataset into netCDF files.
 
