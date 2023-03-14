@@ -261,7 +261,7 @@ class GSVRetriever:
         for convenience.
 
         Files are automatically named with a regular pattern:
-        '<variable_name>_<output_grid_identificator>.nc'.
+        '<variable_name>_<output_grid_identifier>.nc'.
 
         Arguments
         ---------
