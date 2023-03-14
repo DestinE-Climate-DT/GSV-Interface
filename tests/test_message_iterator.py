@@ -69,9 +69,9 @@ def test_skip_trailling():
         assert msg[-4:] == b'7777'  # Check GRIB tail
 
         # Test four bytes are correctly skipped
-        offset = iterator.offset
+        offset = iterator.next_message_offset
         iterator._check_message_available()
-        assert iterator.offset == offset + 4
+        assert iterator.next_message_offset == offset + 4
         msg = next(iterator)
 
         # Test gaps bigger than 100 raise an exception
