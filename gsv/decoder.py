@@ -1,11 +1,11 @@
 from datetime import datetime
-from typing import List, Dict, Tuple, Any
+from typing import List, Dict, Any
 
 import numpy as np
 import xarray as xr
 import eccodes as ecc
 
-from gsv.grids import Grid, LonLatGrid, HealpixGrid
+from gsv.grids import Grid
 
 
 grib_attributes = [
@@ -31,6 +31,18 @@ grib_attributes = [
 def read_GRIB_attributes(msgid: int, attributes: List[str]) -> Dict[str, Any]:
     """
     Read the listed GRIB attributes from the ecCodes handle msgid.
+
+    Arguments:
+    ----------
+    msgid : int
+        ecCodes message handle.
+    attributes : list[str]
+        List of GRIB keys to read from message.
+
+    Returns:
+    --------
+    dict[str, Any]
+        Mapping of GRIB keys with the corresponding values.
     """
     attrs = {}
     for key in attributes:
@@ -45,9 +57,18 @@ def read_GRIB_attributes(msgid: int, attributes: List[str]) -> Dict[str, Any]:
 
 def read_datetime(msgid: int) -> datetime:
     """
-    Read from the ecCOdes handle msgid the 
-    date and time and return it as a Python
-    datetime object
+    Read date and time from GRIB message.
+
+
+    Arguments:
+    ----------
+    msgid : int
+        ecCodes message handle.
+
+    Returns:
+    --------
+    datetime
+        Date and time of the GRIB message in Python datetime format.
     """
     date_str = f"{ecc.codes_get(msgid, 'date'):08d}"
     time_str = f"{ecc.codes_get(msgid, 'time'):04d}"
@@ -60,8 +81,26 @@ def read_datetime(msgid: int) -> datetime:
     
 def decode_message(message: bytes, grid: Grid):
     """
-    Create an xarray.DataArray with the information
-    contained in the GRIB message.
+    Decode GRIB message into xarray.DataArray.
+
+    The GRIB message is decoded using ecCodes.
+
+    The resulting xarray contains dimensions:
+    ["height", "time", **spatial_coords] where
+    the spatial_coords depend on the specific
+    grid.
+
+    Arguments:
+    ----------
+    message : bytes
+        Full GRIB message to decode.
+    grid : gsv.Grid
+        A gsv.Grid object representing the source grid.
+
+    Returns:
+    --------
+    xr.DataArray:
+        Decoded data from GRIB turned into a xarray format DataArray.
     """
     # Create ecCodes msgid
     msgid = ecc.codes_new_from_message(message)
