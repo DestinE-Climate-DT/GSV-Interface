@@ -66,6 +66,16 @@ def process_request(user_request: Dict) -> Dict:
     in a format pyfdb can read. In the meantime, this functions
     just returns the user_request without further processing,
     acting as a placeholder.
+
+    Arguments:
+    ----------
+    user_request : dict
+        MARS request in user-friendly dict format
+
+    Returns:
+    --------
+    dict
+        MARS request in pyfdb-readable format
     """
     return user_request
 
