@@ -88,6 +88,31 @@ class Grid(ABC):
 
 @dataclass
 class LonLatGrid(Grid):
+    """
+    A class to represent a regular LonLat Grid
+
+    Attributes
+    ----------
+    ni : int
+        Number of grid points along x-direction
+    nj : int
+        Number of grid points along y-direction
+    longitudes : np.ndarray
+        1-D array representing the x-coordinate values
+    latitudes : np.ndarray
+        1-D array representing the y-coordinate values
+    dims : List[str]
+        Set of dimensions that a xarray.Dataset with
+        this gridshould have
+    gridtype : str
+        Indicator for type of grid
+    ATTRIBUTES : List[str]
+        List of GRIB keys specific to this grid
+    grid_id : str
+        CDO grid identificator
+    npix : int
+        Number of pixels of grid
+    """
 
     ni: int
     nj: int
