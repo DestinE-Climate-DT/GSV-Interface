@@ -14,6 +14,45 @@ from gsv.exceptions import InvalidInterpolationMethodError, MissingDatasetError
 
 
 class GSVRetriever:
+    """
+    Class to manage retrieval of GSV data from FDB.
+    
+    This class collects the basuc functionalities of
+    GSV interface for reading, decoding, and interpolating
+    GRIB data stored in FDB.
+    
+    Attributes
+    ----------
+    fdb : pyfdb.FDB
+        FDB instance for the GSV interface.
+        It allows access to basic FDB operations:
+        fdb.list, fdb.retrieve...
+    request : dict
+        Python dict containing the last processed request
+        in a format pyfdb can read.
+    input_grid : gsv.Grid
+        Instance of gsv.Grid object representing input grid
+        (source grid of data in GSV).
+    output_grid : gsv.Grid
+        Instance of gsv.Grid object representing output grid
+        (target grid if interpoaltion is requested).
+        If no interpolation is requested, it defaults to input_grid.
+    interpolation_method : str
+        Descriptor of inteprolation method used if interpolation
+        is requested. Options are 'nn' (nearest neighbor) and
+        'con' (first order conservative).
+        If no interpolation is requested, it defualts to None.
+    weights : dict[str, xr.Dataset]
+        Dictionary to store weights datasets used during interpolation
+        process.
+    data_variables : dict[str, dict[str, xr.DataArray]]
+        Nested dictionary to store all the decoded 2D DataArrays.
+        Top level keys are variable names. Second level keys
+        are vertical levels. Ex. {"sst": {"1000": array_1, "500": array_2}}.
+    ds : xr.Dataset
+        Resulting dataset after merging all DataArrays
+        stored in `data_variables`.
+    """
 
     def __init__(self):
         self.fdb = pyfdb.FDB()
@@ -27,9 +66,13 @@ class GSVRetriever:
 
     def _get_input_grid(self):
         """
-        Get the original grid in which GSV is written
+        Get the original grid in which GSV is written.
 
-        Currently it is harcoded to return LonLatGrid(2560, 1280)
+        Note: currently it is harcoded to return LonLatGrid(2560, 1280), as
+        it is the grid in which testing FDB has been set. This implementation
+        could change depending on what grid(s) we choose to store the final
+        GSV data in. In the final version, some logic could be needed
+        in order to identify the input_grid.
         """
         self.input_grid = LonLatGrid(2560, 1280)
 
@@ -43,20 +86,33 @@ class GSVRetriever:
 
     def _retrieve(self, request) -> pyfdb.DataRetriever:
         """
-        Read from FDB and return a file-like object
-        that can be used to access messages
+        Call fdb-read to retrieve data from FDB.
         
-        Currently it uses pyfdb to read from a local instance
-        of a testing FDB. In the future this should be substitued
-        by a call to polytope
+        Arguments
+        ---------
+        request : dict
+            Dictionary with MARS keys to requests
+            MARS key values must be either strings
+            or list of strings.
+        
+        Returns
+        -------
+        pyfdb.Datareader
+            File-like object that can be used to read
+            over all the GRIB messages in FDB that matches
+            the request
         """
         return self.fdb.retrieve(request)
 
     def _add_array(self, da: xr.DataArray):
         """
-        Add a given DataArray to the data_variables
-        dictionary in the corresponding variable
-        and vertical level
+        Store new DataArray in data_variables.
+
+        Arguments
+        ---------
+        da : xr.DataArray
+            DataArray to be stored in the dat_variables
+            directory
         """
         name = da.name
         level = da.height.values[0]
@@ -77,9 +133,15 @@ class GSVRetriever:
 
     def _decode_messages(self):
         """
-        Iterate over all messages, convert them to 
-        xarray DataArrays and add them to the data_variables
-        dictionary
+        Decode the GRIB messages contained in self.datareader.
+
+        Iterate over all the GRIB messages contained in the
+        flle-like object self.datareader and decode each message
+        individually to cenvert it in a xarray.DataArray.
+
+        Each of the resulting DataArray is added to the 
+        nested dicrectory data_variables, with the corresponding
+        variable name and vertical level as keys.
         """
         if not hasattr(self, "datareader"):
             raise Exception("No data to retrieve from GSV")
@@ -114,8 +176,7 @@ class GSVRetriever:
 
     def _create_dataset(self):
         """
-        Create a xarray Dataset using the DataArrays in the
-        data_variables dictionary
+        Merge all DatArrays in data_variables into a single Dataset.
         """
         self.ds = xr.Dataset()
 
@@ -123,11 +184,48 @@ class GSVRetriever:
             da = xr.concat(list(level_dict.values()), dim="height")
             self.ds[name] = da
 
-    def request_data(self, request, interpolate: Optional[Tuple[int]] = None,
-                     method: Optional[str] = 'nn') -> xr.Dataset:
+    def request_data(
+        self,
+        request: Dict,
+        interpolate: Optional[Tuple[int]] = None,
+        method: Optional[str] = 'nn'
+        ) -> xr.Dataset:
         """
-        Use the GSV Interface to request data from FDB and retrieve
-        it as a xarray Dataset
+        Request GSV data as a xarray.Dataset
+
+        Data is retrieved from FDB and transformed into a
+        xarray Dataset with optional interpolation to a
+        regular LonLat gird.
+
+        Request can be specified as a Python Dict or as a
+        Yaml file.
+
+        Interpolation to a regular LonLat grid of an arbitrary
+        resolution is possible. Available methods are 'nn'
+        (nearest neighbor) and 'con' (conservative).
+
+        Arguments
+        ---------
+        request : dict or str
+            MARS request with data to retrieve.
+            If dict, request is parsed as a Python dict
+            If str, a path to Yaml file containing request
+            is interpreted
+        interpolate : (int, int), optional
+            Resolution of the output Grid. Tuple is interpreted
+            as (Ni, Nj), where Ni is the number of points along
+            x-direction and Nj, number of points along y-direction.
+            If None, no interpolation is performed
+        method : str, optional
+            Interpolation method to use.
+            Options are: 'nn' for 'nearest neighbor' or
+            'con' for 'first order conservative'
+
+        Returns
+        -------
+        xr.dataset
+            A dataset containing all the variables, timesteps,
+            and levels requested.
         """
         # Check and process request
         request = requests.parse_request(request)
@@ -151,17 +249,29 @@ class GSVRetriever:
             self.output_grid = self.input_grid
             self.interpoaltion_method = None
 
-        # 
+        # Retrieve and process data
         self.datareader = self._retrieve(self.request)
         self._decode_messages()
         self._create_dataset()
         
         return self.ds
 
-    def to_netcdf(self, path='.'):
+    def to_netcdf(self, path: str='.'):
         """
-        Dump the content of the dataset into netCDF
-        files splitted by variable.
+        Dump the retrieved dataset into netCDF files.
+
+        Differet variables are stored as separated files
+        for convenience.
+
+        Files are automatically named with a regular pattern:
+        '<variable_name>_<output_grid_identifier>.nc'.
+
+        Arguments
+        ---------
+        Path : str, optional
+            Path of the directory where all
+            the resulting netCDF will be written.
+            Default value is '.' (current directory)
         """
         if self.ds is None:
             raise MissingDatasetError(self)
@@ -175,8 +285,15 @@ class GSVRetriever:
 
     def clear_data(self, clear_weights=False):
         """
-        Missing docstrings
+        Clear data of last request
+
+        Arguments
+        ---------
+        clear_weights : bool, optional
+            If true, loaded weights in self.weights
+            are also cleared. Default is False
         """
+        self.request = None
         self.output_grid = None
         self.interpolation_method = None
         self.data_variables = {}

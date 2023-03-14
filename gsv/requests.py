@@ -2,19 +2,17 @@ from typing import Dict
 from pathlib import Path
 import yaml
 
-from gsv.exceptions import MissingKeyError, InvalidKeyError, InvalidValueError
-
-MARS_KEYS = [
-    "domain", "levtype", "levelist", "date", 
-    "time", "step", "param", "class", "type", 
-    "stream", "expver"
-]
-
 
 def count_combinations(request, keys):
     """
-    Count combinations of any subset of keys
-    in a request.
+    Count combinations of any subset of keys in a request.
+
+    Arguments:
+    ----------
+    request : dict
+        MARS request to count combinations on.
+    keys : list[str]
+        List of keys to consider when counting combinations.
     """
     combinations = 1
     for key in keys:
@@ -25,62 +23,83 @@ def count_combinations(request, keys):
 
 def check_request(request: Dict):
     """
-    Check user request is valid.
+    Check validity of MARS request.
 
-    This feature is still disabled. All request
-    will pass the checker
+    Note: Currently this check is skipped as the actual
+    logic will depend a lot on the final schema structure
+    for FDB data.
+
+    Arguments:
+    ----------
+    request : dict
+        MARS request to check
     """
-
-    return 0
-    # Check requested keys
-    for key in MARS_KEYS:
-
-        # Check all needed keys are present
-        if key not in request:
-            raise MissingKeyError(key)
-
-        # Check value typing
-        value = request[key]
-        if isinstance(value, list):
-            if not all(isinstance(item, str) for item in value):
-                raise InvalidKeyError(
-                    key, value,
-                    message=f"Invalid type for elements in key {key}'. \
-                    Elements of list must be strings"
-                    )
-
-        elif not isinstance(value, str):
-            raise InvalidValueError(key, value)
-
-    # Check no unexpected keys
-    for key in request:
-        if key not in MARS_KEYS:
-            raise InvalidKeyError(key)
+    pass
 
 
-def load_yaml(path):
+def load_yaml(path) -> Dict:
     """
-    Open a YAML file containing a MARS request
-    and return it as Python dict
+    Read a MARS request from a YAML file.
+
+    Arguments:
+    ----------
+    path : str
+        Path to a YAML file containing the MARS request
+
+    Returns:
+    --------
+    dict:
+        MARS request in a Python dict format a read from a YAML file
     """
     with open(path) as f:
         request = yaml.load(f, Loader=yaml.loader.SafeLoader)
 
     return request
 
-def process_request(request):
+
+def process_request(user_request: Dict) -> Dict:
     """
-    Docstrings
+    Process user-friendly MARS request to pyfdb-readable syntax.
+
+    Note: Support for "user-friendly" MARS syntax is not
+    currently implemented, so user_request must be already
+    in a format pyfdb can read. In the meantime, this functions
+    just returns the user_request without further processing,
+    acting as a placeholder.
+
+    Arguments:
+    ----------
+    user_request : dict
+        MARS request in user-friendly dict format
+
+    Returns:
+    --------
+    dict
+        MARS request in pyfdb-readable format
     """
-    return request
+    return user_request
+
 
 def parse_request(user_request):
     """
-    Docstrings
+    Interpret user request and convert it to pyfdb-readable dict.
+
+    Arguments:
+    ----------
+    user_request : str or dict
+        If str, a path to YAML file is interpreted. This file is
+        opened to obtain a dict and then processed
+        If dict, request in dict form is interpreted, and is
+        directly processed.
+
+    Returns:
+    --------
+    dict
+        Dictionary contian MARS request in pyfdb-readable format. 
     """
     if isinstance(user_request, str) or isinstance(user_request, Path):
-        return load_yaml(user_request)
+        user_request =  load_yaml(user_request)
     elif not isinstance(user_request, dict):
         raise Exception(f"Could not extract request from type {type(user_request)}. Request must be parsed as Python Dict or from a YAML file.")
 
-    return user_request
+    return process_request(user_request)
