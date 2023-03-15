@@ -211,9 +211,11 @@ def get_weights(
     if method not in ['nn', 'con']:
         raise InvalidInterpolationMethodError(method)
 
-    weights_file = get_weights_filename(da, input_grid, output_grid, method)
-    
-    if not Path(weights_file).is_file():
+    weights_filename = get_weights_filename(da, input_grid, output_grid, method)
+    root_dir = '/gpfs/scratch/dese28/dese28006/sandbox/gsv/interpolate/weights_files'
+    weights_file = Path(root_dir) / weights_filename
+
+    if not weights_file.is_file():
         print(f"Missing weights file {weights_file}. Computing weights")
         return compute_weights(
             da.isel(time=0, height=0), output_grid, method
