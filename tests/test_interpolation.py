@@ -1,7 +1,10 @@
+import numpy as np
 import xarray as xr
 import pytest
+import eccodes as ecc
 
-from gsv.interpolate import weights
+from gsv.decoder import decode_message
+from gsv.interpolate import weights, smmregrid
 from gsv.grids import LonLatGrid
 from gsv.exceptions import UnknownVariableError, InvalidInterpolationMethodError
 
@@ -40,3 +43,35 @@ def test_weight_invalid_method():
     method = 'dummy'
     with pytest.raises(InvalidInterpolationMethodError):
         weights.get_weights(da, input_grid, output_grid, method)
+
+
+def test_weights_filename():
+    da = xr.DataArray(name='2t', dims={'height': 1}, coords={'height': [0]})
+    input_grid = LonLatGrid(10, 10)
+    output_grid = LonLatGrid(5, 5)
+    method = 'nn'
+    weights_filename = weights.get_weights_filename(da, input_grid, output_grid, method)
+    assert weights_filename == "weights_nn_r10x10_r5x5_atmos.nc"
+
+
+def test_weights_from_file():
+    da = xr.DataArray(name='2t', dims={'height': 1}, coords={'height': [0]})
+    input_grid = LonLatGrid(2560, 1280)
+    output_grid = LonLatGrid(3600, 1800)
+    method = 'con'
+
+    # If file is not found, this step will fail as da is not correctly formatted
+    weights.get_weights(da, input_grid, output_grid, method)
+
+
+def test_interp_masked():
+    input_grid = LonLatGrid(180, 91)
+    output_grid = LonLatGrid(90, 45)
+    filename = "tfiles/sst_small.grb"
+    with open(filename, 'rb') as f:
+        msgid = ecc.codes_new_from_file(f, 0)
+        msg = ecc.codes_get_message(msgid)
+        da = decode_message(msg, input_grid)
+        weights_ds = weights.get_weights(da, input_grid, output_grid, 'nn')
+        da_out = smmregrid.regrid(da, weights=weights_ds)
+        assert np.isnan(da_out.values).any()
