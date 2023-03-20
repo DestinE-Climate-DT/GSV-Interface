@@ -7,7 +7,7 @@ module load intel udunits
 module load CDO
 
 # Config FDB5
-export FDB5_CONFIG_FILE=/gpfs/scratch/dese28/dese28006/fdb-ifs/config.yaml
+export FDB5_CONFIG_FILE=/gpfs/scratch/dese28/dese28006/fdb-test/config.yaml
 
 # Load interface src
 SRC_DIR=$PWD/

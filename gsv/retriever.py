@@ -68,13 +68,13 @@ class GSVRetriever:
         """
         Get the original grid in which GSV is written.
 
-        Note: currently it is harcoded to return LonLatGrid(2560, 1280), as
+        Note: currently it is harcoded to return LonLatGrid(5000, 2500), as
         it is the grid in which testing FDB has been set. This implementation
         could change depending on what grid(s) we choose to store the final
         GSV data in. In the final version, some logic could be needed
         in order to identify the input_grid.
         """
-        self.input_grid = LonLatGrid(2560, 1280)
+        self.input_grid = LonLatGrid(5000, 2500)
 
     def _list(self, list_request=None) -> pyfdb.ListIterator:
         """
