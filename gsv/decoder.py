@@ -127,7 +127,12 @@ def decode_message(message: bytes, grid: Grid):
     time = read_datetime(msgid)
 
     # Get vertical level
-    level = ecc.codes_get(msgid, 'level')    
+    levtype = ecc.codes_get(msgid, "levtype")
+    level = ecc.codes_get(msgid, "level")
+
+    # Workaround to fix broadcasting different level sfc variables
+    if levtype == "sfc":
+        level = 0
 
     # Create Xarray Metadata
     coords = {
