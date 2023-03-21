@@ -40,7 +40,16 @@ VARIABLE_TYPES = {
     "ttr": "atmos",
     "10u": "atmos",
     "10v": "atmos",
+    "10si": "atmos",
+    "nsf": "atmos",
+    "100u": "atmos",
+    "100v": "atmos",
+    "100si": "atmos",
+    "10wdir": "atmos",
+    "z": "atmos",
+    "r": "atmos"
 }
+
 
 def get_variable_type(variable: str) -> str:
     """
