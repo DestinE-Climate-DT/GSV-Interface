@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 
 from gsv.retriever import GSVRetriever
@@ -6,10 +7,10 @@ from gsv.exceptions import InvalidInterpolationMethodError
 
 
 request = {
-    "time": ["0000", "0600", "1200", "1800"],
-    "date": ["20141001", "20141002"],
+    "time": ["0000"],
+    "date": ["20050401"],
     "levtype": "sfc",
-    "param": ["167", "34"],
+    "param": ["167", "165"],
     "step": "0"
 }
 
@@ -42,11 +43,12 @@ def test_data_request():
     gsv = GSVRetriever()
     gsv.request_data(request)
 
-    assert gsv.output_grid.grid_id == "r2560x1280"
-    assert 'sst' in gsv.data_variables
+    assert gsv.output_grid.grid_id == "r5000x2500"
+    assert '10u' in gsv.data_variables
     assert '2t' in gsv.data_variables
-    assert set(gsv.ds.data_vars) == {"sst", "2t"}
-
+    assert set(gsv.ds.data_vars) == {"10u", "2t"}
+    assert not np.isnan(gsv.ds["10u"].values).any()
+    assert not np.isnan(gsv.ds["2t"].values).any()
 
 def test_data_request_interpolation():
     gsv = GSVRetriever()
@@ -55,11 +57,12 @@ def test_data_request_interpolation():
 
     assert gsv.output_grid.grid_id == "r180x91"
     assert gsv.interpolation_method == 'nn'
-    assert 'sst' in gsv.data_variables
+    assert '10u' in gsv.data_variables
     assert '2t' in gsv.data_variables
-    assert set(gsv.ds.data_vars) == {"sst", "2t"}
-    assert "weights_nn_r2560x1280_r180x91_atmos" in gsv.weights
-    assert "weights_nn_r2560x1280_r180x91_ocean_0" in gsv.weights
+    assert set(gsv.ds.data_vars) == {"10u", "2t"}
+    assert "weights_nn_r5000x2500_r180x91_atmos" in gsv.weights
+    assert not np.isnan(gsv.ds["10u"].values).any()
+    assert not np.isnan(gsv.ds["2t"].values).any()
 
     # # This part of the test is veeery time consuming. Uncomment to enable
     # # This block alsom checks resetting
