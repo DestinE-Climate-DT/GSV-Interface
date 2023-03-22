@@ -61,10 +61,10 @@ source load_modules_lumi.sh
 ## Data in fdb-test
 A `FDB` database has been set up with data requested by the different use-cases and AQUA, in both machines. I will refer to this database as `fdb-test`. The location of the `FDB` is in these directories:
 
-In MareNostrum4:
+In **MareNostrum4**:
 `/gpfs/scratch/dese28/dese28006/fdb-test`
 
-In Lumi:
+In **Lumi**:
 `/scratch/project_462000048/igonzalez/fdb-test`
 
 All the needed configuration for `FDB` to work with `fdb-test` is automatically done when executing `load_modules_mn4.sh`/`load_moduleslumi.sh`.
