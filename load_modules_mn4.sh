@@ -8,6 +8,7 @@ module load CDO
 
 # Config FDB5
 export FDB5_CONFIG_FILE=/gpfs/scratch/dese28/dese28006/fdb-test/config.yaml
+export GSV_WEIGHTS_PATH=/gpfs/scratch/dese28/dese28006/gsv_weights
 
 # Load interface src
 SRC_DIR=$PWD/

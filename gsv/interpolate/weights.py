@@ -1,5 +1,7 @@
-import xarray as xr
+import os
 from pathlib import Path
+
+import xarray as xr
 
 from gsv.grids import Grid
 from gsv.interpolate import smmregrid
@@ -128,8 +130,9 @@ def get_weights_filename(
     """
     Get the netCDF filename of a given weights dataset.
 
-    The filename is just the output from .get_weights_name() plus
-    the '.nc' file extesion for netCDF
+    The filename is just the output from .get_weights_name()
+    with the path to weights files prepended and the '.nc'
+    file extesion for netCDF appended.
 
     Arguments:
     ----------
@@ -148,8 +151,9 @@ def get_weights_filename(
     str
         netCDF file name of weights dataset.
     """
+    weights_path = os.environ["GSV_WEIGHTS_PATH"] 
     weights_name = get_weights_name(da, input_grid, output_grid, method)
-    return f"{weights_name}.nc"
+    return f"{weights_path}/{weights_name}.nc"
 
 
 def compute_weights(
