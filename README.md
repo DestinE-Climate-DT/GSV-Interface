@@ -46,12 +46,12 @@ In **MareNostrum4** there is no outwards internet connection, so the code must b
 
 All dependencies can be loaded sourcing a bash script for each machine.
 
-For MareNostrum4 (until MareNostrum5 is operational):
+For **MareNostrum4**
 ```
 source load_modules_mn4.sh
 ```
 
-For Lumi:
+For **Lumi**:
 ```
 source load_modules_lumi.sh
 ```
