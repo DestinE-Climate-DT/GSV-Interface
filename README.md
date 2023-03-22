@@ -69,9 +69,10 @@ In **Lumi**:
 
 All the needed configuration for `FDB` to work with `fdb-test` is automatically done when executing `load_modules_mn4.sh`/`load_moduleslumi.sh`.
 
-For more information about what variables, timesteps, etc.  are available on `fdb-test` refer to wiki page: [specification of fdb-test](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Specification-of-fdb-test)
-
 **Note:** As there is no current standarization for Healpix in GRIB tables, we cannot provide any `FDB` instance with Healpix data. Therefore, the data in this particular `FDB` is in regular LonLat grid (5000 x 2500).
 
 ## Getting started
 A quick start guide can be found at the GitLab Wiki page: [Quick start](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Quick-start)
+
+For more information about what variables, timesteps, etc.  are available on `fdb-test` refer to wiki page: [specification of fdb-test](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Specification-of-fdb-test)
+
