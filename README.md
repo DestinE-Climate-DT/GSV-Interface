@@ -74,5 +74,4 @@ All the needed configuration for `FDB` to work with `fdb-test` is automatically 
 ## Getting started
 A quick start guide can be found at the GitLab Wiki page: [Quick start](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Quick-start)
 
-For more information about what variables, timesteps, etc.  are available on `fdb-test` refer to wiki page: [specification of fdb-test](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Specification-of-fdb-test)
-
+For more information about what variables, timesteps, etc.  are available on `fdb-test` refer to wiki page: [Specification of fdb-test](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Specification-of-fdb-test)
