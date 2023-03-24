@@ -1,7 +1,36 @@
-from typing import Dict
+from typing import Dict, List
 from pathlib import Path
 import yaml
+import re
 
+
+shortname2grib = {
+    "z": "129",
+    "sf": "144",
+    "sshf": "146",
+    "slhf": "147",
+    "msl": "151",
+    "r": "157",
+    "tcc": "164",
+    "10u": "165",
+    "10v": "166",
+    "2t": "167",
+    "2d": "168",
+    "ssrd": "169",
+    "strd": "175",
+    "ssr": "176",
+    "str": "177",
+    "tsr": "178",
+    "ttr": "179",
+    "10si": "207",
+    "tp": "228",
+    "skt": "235",
+    "nsf": "150171",
+    "100u": "228246",
+    "100v": "28247",
+    "100si": "228249",
+    "10wdir": "260260"
+}
 
 def count_combinations(request, keys):
     """
@@ -35,6 +64,19 @@ def check_request(request: Dict):
         MARS request to check
     """
     pass
+
+
+def _render_params(params: List | str) -> List:
+
+    if not isinstance(params, list):
+        params = [params]
+
+    return list(map(
+        lambda param: shortname2grib[param] \
+            if re.search('[a-zA-Z]', param) \
+            else param,
+            params
+        ))
 
 
 def load_yaml(path) -> Dict:
@@ -77,6 +119,9 @@ def process_request(user_request: Dict) -> Dict:
     dict
         MARS request in pyfdb-readable format
     """
+    # Render params shortNames to GRIB2 codes
+    user_request["param"] = _render_params(user_request["param"])
+
     return user_request
 
 
