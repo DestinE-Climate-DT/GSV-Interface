@@ -52,8 +52,8 @@ def test_data_request():
 
 def test_data_request_interpolation():
     gsv = GSVRetriever()
-    interpolate = (180, 91)
-    gsv.request_data(request, interpolate, method='nn')
+    request["grid"] = (180, 91)
+    gsv.request_data(request)
 
     assert gsv.output_grid.grid_id == "r180x91"
     assert gsv.interpolation_method == 'nn'
@@ -64,15 +64,19 @@ def test_data_request_interpolation():
     assert not np.isnan(gsv.ds["10u"].values).any()
     assert not np.isnan(gsv.ds["2t"].values).any()
 
-    # # This part of the test is veeery time consuming. Uncomment to enable
-    # # This block alsom checks resetting
-    # gsv.request_data(request, interpolate, method='con')
-    # assert gsv.interpolation_method == 'con'
-    # assert 'sst' in gsv.data_variables
-    # assert '2t' in gsv.data_variables
-    # assert set(gsv.ds.data_vars) == {"sst", "2t"}
-    # assert "weights_nn_r2560x1280_r180x91_atmos" in gsv.weights
-    # assert "weights_nn_r2560x1280_r180x91_ocean_0" in gsv.weights
+    request["grid"] = (5, 5)
+    gsv.request_data(request)
+    assert gsv.output_grid.grid_id == "r5x5"
+    assert gsv.interpolation_method == 'nn'
+    assert '10u' in gsv.data_variables
+    assert '2t' in gsv.data_variables
+    assert set(gsv.ds.data_vars) == {"10u", "2t"}
+    assert "weights_nn_r5000x2500_r5x5_atmos" in gsv.weights
+    assert not np.isnan(gsv.ds["10u"].values).any()
+    assert not np.isnan(gsv.ds["2t"].values).any()
+
+    gsv.clear_data(clear_weights=True)
+    assert gsv.weights == {}
 
 
 def test_no_datareader_fails():
