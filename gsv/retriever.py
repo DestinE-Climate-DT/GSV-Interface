@@ -1,8 +1,8 @@
 from typing import Dict, Tuple, List, Any, BinaryIO, Optional, Union
-import typing as T
+from pathlib import Path
+
 import numpy as np
 import xarray as xr
-from pathlib import Path
 import pyfdb
 
 from gsv import requests
@@ -54,6 +54,8 @@ class GSVRetriever:
         stored in `data_variables`.
     """
 
+    MARS_KEYS = ['date', 'time', 'levtype', 'level', 'step', 'param']
+
     def __init__(self):
         self.fdb = pyfdb.FDB()
         self.request = None
@@ -75,6 +77,35 @@ class GSVRetriever:
         in order to identify the input_grid.
         """
         self.input_grid = LonLatGrid(5000, 2500)
+
+    def _get_output_grid(self, request):
+        """
+        Docstrings
+        """
+        if 'grid' in request:
+            ni, nj = request["grid"]
+            self.output_grid = LonLatGrid(ni, nj)
+
+        else:
+            self.output_grid = self.input_grid
+
+
+    def _get_interpolation_method(self, request):
+        """
+        Docstrings
+        """
+        if 'grid' not in request:
+            self.interpolation_method = None
+
+            if 'method' in request:
+                print("Warning, interpolation method specified without selecting target grid. No interpoaltion will be performed.")
+
+        else:
+            self.interpolation_method = request.get('method', 'nn')
+
+    def _get_output_region(request):
+        pass
+
 
     def _list(self, list_request=None) -> pyfdb.ListIterator:
         """
@@ -102,7 +133,8 @@ class GSVRetriever:
             over all the GRIB messages in FDB that matches
             the request
         """
-        return self.fdb.retrieve(request)
+        mars_request = requests.filter_request(request, self.MARS_KEYS)
+        return self.fdb.retrieve(mars_request)
 
     def _add_array(self, da: xr.DataArray):
         """
@@ -226,27 +258,19 @@ class GSVRetriever:
             A dataset containing all the variables, timesteps,
             and levels requested.
         """
-        if method not in {'nn', 'con'}:
-            raise InvalidInterpolationMethodError(method)
-
         # Clean previous requests
         if self.ds is not None:
             self.clear_data()
 
         # Check and process request
-        request = requests.parse_request(request)
-        self.request = request
+        self.request = requests.parse_request(request)
 
         # Identify input grid
         self._get_input_grid()
 
         # Set up interpolation if needed
-        if interpolate is not None:
-            self.output_grid = LonLatGrid(*interpolate)
-            self.interpolation_method = method
-        else:
-            self.output_grid = self.input_grid
-            self.interpoaltion_method = None
+        self._get_output_grid(self.request)
+        self._get_interpolation_method(self.request)
 
         # Retrieve and process data
         self.datareader = self._retrieve(self.request)
