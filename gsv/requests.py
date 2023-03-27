@@ -3,6 +3,8 @@ from pathlib import Path
 import yaml
 import re
 
+from gsv.exceptions import InvalidRequestError, InvalidInterpolationMethodError
+
 
 shortname2grib = {
     "z": "129",
@@ -50,6 +52,13 @@ def count_combinations(request, keys):
     return combinations
 
 
+def filter_request(request: Dict, keys: List):
+    """
+    Docstrings
+    """
+    return {key: request.get(key, None) for key in request.keys() & keys}
+
+
 def check_request(request: Dict):
     """
     Check validity of MARS request.
@@ -63,7 +72,22 @@ def check_request(request: Dict):
     request : dict
         MARS request to check
     """
-    pass
+    # Check output grid
+    if "grid" in request:
+        grid = request["grid"]
+
+        if not isinstance(grid, tuple):
+            raise Exception("Grid in .yaml file must be tuple of integers")
+
+        if not isinstance(grid[0], int) or not isinstance(grid[1], int):
+            raise Exception("Grid in .yaml file must be tuple of integers")
+
+    # Check interpolation method
+    if "method" in request:
+        method = request["method"]
+        
+        if method not in {'nn', 'con'}:
+            raise InvalidInterpolationMethodError(method)
 
 
 def _render_params(params: List | str) -> List:
@@ -145,6 +169,8 @@ def parse_request(user_request):
     if isinstance(user_request, str) or isinstance(user_request, Path):
         user_request =  load_yaml(user_request)
     elif not isinstance(user_request, dict):
-        raise Exception(f"Could not extract request from type {type(user_request)}. Request must be parsed as Python Dict or from a YAML file.")
+        raise InvalidRequestError(user_request)
+
+    check_request(user_request)
 
     return process_request(user_request)
