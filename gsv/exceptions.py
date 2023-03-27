@@ -68,3 +68,12 @@ class MissingDatasetError(Exception):
         self.message = message if message \
             else f"There is no data to write in object: {gsv}. " \
                  "Try to .request_data() first and then .to_netcdf()"
+
+
+class InvalidRequestError(Exception):
+
+    def __init__(self, request, message=None):
+        self.request = request
+        self.message = message if message \
+            else f"Could not extract request from {request}. " \
+                 "Request must be parsed as Python dict or from YAML file."
