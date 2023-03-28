@@ -3,7 +3,8 @@ from pathlib import Path
 import yaml
 import re
 
-from gsv.exceptions import InvalidRequestError, InvalidInterpolationMethodError
+from gsv.exceptions import InvalidRequestError, InvalidTargetGridError, \
+                           InvalidInterpolationMethodError
 
 
 shortname2grib = {
@@ -34,6 +35,14 @@ shortname2grib = {
     "10wdir": "260260"
 }
 
+
+def filter_request(request: Dict, keys: List):
+    """
+    Docstrings
+    """
+    return {key: request.get(key, None) for key in request.keys() & keys}
+
+
 def count_combinations(request, keys):
     """
     Count combinations of any subset of keys in a request.
@@ -46,17 +55,10 @@ def count_combinations(request, keys):
         List of keys to consider when counting combinations.
     """
     combinations = 1
-    for key in keys:
-        if isinstance(request[key], list):
-            combinations *= len(request[key])
+    for value in filter_request(request, keys).values():
+        if isinstance(value, list):
+            combinations *= len(value)
     return combinations
-
-
-def filter_request(request: Dict, keys: List):
-    """
-    Docstrings
-    """
-    return {key: request.get(key, None) for key in request.keys() & keys}
 
 
 def check_request(request: Dict):
@@ -77,10 +79,10 @@ def check_request(request: Dict):
         grid = request["grid"]
 
         if not isinstance(grid, tuple):
-            raise Exception("Grid in .yaml file must be tuple of integers")
+            raise InvalidTargetGridError(grid)
 
         if not isinstance(grid[0], int) or not isinstance(grid[1], int):
-            raise Exception("Grid in .yaml file must be tuple of integers")
+            raise InvalidTargetGridError(grid)
 
     # Check interpolation method
     if "method" in request:
