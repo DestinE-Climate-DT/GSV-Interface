@@ -1,3 +1,6 @@
+from urllib import request
+
+
 class MissingKeyError(Exception):
 
     def __init__(self, key, message=None):
@@ -39,6 +42,7 @@ class InvalidShapeError(Exception):
                  "Number of grid points: {grid_shape}.\n" \
                  "Number of values to reshape: {value_shape}.\n" \
                  "Number of grid points and values must be equal"
+        super().__init__(self.message)
 
 
 class UnknownVariableError(Exception):
@@ -59,6 +63,7 @@ class InvalidInterpolationMethodError(Exception):
             else f"Invalid interpolation method '{method}'. " \
                  "Method must be either 'nn' (nearest neighbor) or " \
                  "'con' (first-order conservative)."
+        super().__init__(self.message)
 
 
 class MissingDatasetError(Exception):
@@ -68,6 +73,7 @@ class MissingDatasetError(Exception):
         self.message = message if message \
             else f"There is no data to write in object: {gsv}. " \
                  "Try to .request_data() first and then .to_netcdf()"
+        super().__init__(self.message)
 
 
 class InvalidRequestError(Exception):
@@ -77,3 +83,14 @@ class InvalidRequestError(Exception):
         self.message = message if message \
             else f"Could not extract request from {request}. " \
                  "Request must be parsed as Python dict or from YAML file."
+        super().__init__(self.message)
+
+
+class InvalidTargetGridError(Exception):
+
+    def __init__(self, grid, message=None):
+        self.grid = grid
+        self.message = message if message \
+            else f"Could not interpret target grid {grid}. " \
+                 f"'Grid' field in request must be a tuple of integers " \
+                 f"Representing number of points along x and y direction."
