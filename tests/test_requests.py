@@ -1,7 +1,37 @@
 import pytest
 
 from gsv import requests
-from gsv.exceptions import InvalidRequestError
+from gsv.exceptions import InvalidRequestError, InvalidTargetGridError, \
+                           InvalidInterpolationMethodError
+
+
+def test_filter_request(basic_request, request_interp_nn, mars_keys):
+    filtered_request = requests.filter_request(request_interp_nn, mars_keys)
+    assert filtered_request == basic_request
+
+
+def test_count_combinations(basic_request, mars_keys):
+    combinations = requests.count_combinations(basic_request, mars_keys)
+    assert combinations == 12
+
+
+def test_incorrect_target_grid(basic_request):
+    incorrect_grids = ["dummy", ("dummy", "dummy"), (3, 5.5)]
+
+    for grid in incorrect_grids:
+        basic_request["grid"] = grid
+        with pytest.raises(InvalidTargetGridError):
+            requests.check_request(basic_request)
+
+    basic_request["grid"] = (3.5, 7.5)
+    with pytest.raises(InvalidTargetGridError):
+        requests.check_request(basic_request)
+
+def test_incorrect_interpolation_method(request_interp_nn):
+    request_interp_nn["method"] = "dummy"
+
+    with pytest.raises(InvalidInterpolationMethodError):
+        requests.check_request(request_interp_nn)
 
 def test_shortname2param():
     short_names = ["10u", "10v", "2t"]
@@ -9,38 +39,17 @@ def test_shortname2param():
     assert requests._render_params(short_names) == params
     assert requests._render_params('tp') == ["228"]
 
-def test_load_yaml():
+def test_load_yaml(basic_request):
     yaml_path = "request.yaml"
-    expected_request = {
-        "levtype": "sfc",
-        "date": ["20050401"],
-        "time": ["0000", "0600", "1200", "1800"],
-        "step": "0",
-        "param": ["165", "166", "167"]
-    }
     loaded_request = requests.load_yaml(yaml_path)
-    assert loaded_request == expected_request
+    assert loaded_request == basic_request
 
-def test_parse_request_dict():
-    request = {
-        "levtype": "sfc",
-        "date": ["20050401"],
-        "time": ["0000", "0600", "1200", "1800"],
-        "step": "0",
-        "param": ["165", "166", "167"]
-    }
-    assert requests.parse_request(request) == request
+def test_parse_request_dict(basic_request):
+    assert requests.parse_request(basic_request) == basic_request
 
-def test_parse_request_yaml():
-    request = {
-        "levtype": "sfc",
-        "date": ["20050401"],
-        "time": ["0000", "0600", "1200", "1800"],
-        "step": "0",
-        "param": ["165", "166", "167"]
-    }
+def test_parse_request_yaml(basic_request):
     yaml_path = "request.yaml"
-    assert requests.parse_request(yaml_path) == request
+    assert requests.parse_request(yaml_path) == basic_request
 
 def test_parse_request_incorrect():
     request = 5
