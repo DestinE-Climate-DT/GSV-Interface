@@ -38,7 +38,20 @@ shortname2grib = {
 
 def filter_request(request: Dict, keys: List):
     """
-    Docstrings
+    Filter a request selecting only a subset of keys.
+
+    Arguments:
+    ----------
+    request : dict
+        MARS request to filter
+    keys : list[str]
+        List of keys to select from request. If some key in
+        keys is not present in request, it is just omitted.
+
+    Returns:
+    --------
+    dict
+        Filtered request with only the desired keys.
     """
     return {key: request.get(key, None) for key in request.keys() & keys}
 
@@ -50,9 +63,14 @@ def count_combinations(request, keys):
     Arguments:
     ----------
     request : dict
-        MARS request to count combinations on.
+        Request to count combinations on.
     keys : list[str]
         List of keys to consider when counting combinations.
+
+    Returns:
+    --------
+    int
+        Number of combinations on a given subset of a request
     """
     combinations = 1
     for value in filter_request(request, keys).values():
@@ -93,13 +111,31 @@ def check_request(request: Dict):
 
 
 def _render_params(params: List | str) -> List:
+    """
+    Convert shortnames into GRIB parameter numbers
+    if needed.
+
+    Arguments:
+    ----------
+    params : list[str] | str
+        Parameter or list of parameters to render. If parameters are
+        short_names they are converted into GRIB parameters.
+        If parameters are GRIB parameters they are kept as they are.
+        If only one parameter is passed, a list containing the rendered
+        parameter is returned.
+
+    Returns:
+    --------
+    list[str]
+        List of parameters as GRIB parameter numbers.
+    """
 
     if not isinstance(params, list):
         params = [params]
 
     return list(map(
         lambda param: shortname2grib[param] \
-            if re.search('[a-zA-Z]', param) \
+            if re.search('[a-zA-Z]', str(param)) \
             else param,
             params
         ))
@@ -116,7 +152,7 @@ def load_yaml(path) -> Dict:
 
     Returns:
     --------
-    dict:
+    dict
         MARS request in a Python dict format a read from a YAML file
     """
     with open(path) as f:
