@@ -3,23 +3,42 @@ import pytest
 
 from gsv.retriever import GSVRetriever
 from gsv.grids import LonLatGrid
-from gsv.exceptions import InvalidInterpolationMethodError
 
 
-request = {
-    "time": ["0000"],
-    "date": ["20050401"],
-    "levtype": "sfc",
-    "param": ["167", "165"],
-    "step": "0"
-}
-
-# def test_count_timesteps():
-#     assert gsv.ntimesteps == 4 * 2
+def test_get_input_grid(gsv_input_grid):
+    assert gsv_input_grid.input_grid == LonLatGrid(5000, 2500)
 
 
-# def test_count_levels():
-#     assert gsv.nlevels == 1
+def test_get_output_grid(gsv_input_grid, basic_request):
+    gsv_input_grid._get_output_grid(basic_request)
+    assert gsv_input_grid.output_grid == LonLatGrid(5000, 2500)
+
+
+def test_get_output_grid_interp(gsv_input_grid, request_interp_nn):
+    gsv_input_grid._get_output_grid(request_interp_nn)
+    assert gsv_input_grid.output_grid == LonLatGrid(5, 5)
+
+
+def test_get_interpolation_method(gsv_input_grid, basic_request):
+    gsv_input_grid._get_interpolation_method(basic_request)
+    assert gsv_input_grid.interpolation_method == None
+
+
+def test_get_interpolation_method_interp(gsv_input_grid, request_interp_nn):
+    gsv_input_grid._get_interpolation_method(request_interp_nn)
+    assert gsv_input_grid.interpolation_method == 'nn'
+
+
+def test_get_interpolation_method_default(gsv_input_grid, request_interp_nn):
+    del(request_interp_nn["method"])
+    gsv_input_grid._get_interpolation_method(request_interp_nn)
+    assert gsv_input_grid.interpolation_method == 'nn'
+
+def test_method_without_grid(gsv_input_grid, request_interp_nn):
+    del(request_interp_nn["grid"])
+    gsv_input_grid._get_interpolation_method(request_interp_nn)
+    # Some type of warning should be catched here
+    assert gsv_input_grid.interpolation_method == None
 
 
 def test_message_decoding():

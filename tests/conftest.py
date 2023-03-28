@@ -3,6 +3,7 @@ import pytest
 import xarray as xr
 
 from gsv import GSVRetriever
+from gsv import requests
 from gsv.grids import LonLatGrid, HealpixGrid
 
 
@@ -57,9 +58,15 @@ def shortname_request():
         "date": ["20050401"],
         "time": ["0000", "0600", "1200", "1800"],
         "step": "0",
-        "param": ["165", "166", "167"]
+        "param": ["10u", "10v", "2t"]
     }
     return request
+
+@pytest.fixture
+def gsv_input_grid():
+    gsv = GSVRetriever()
+    gsv._get_input_grid()
+    return gsv
 
 @pytest.fixture
 def gsv_with_data():
