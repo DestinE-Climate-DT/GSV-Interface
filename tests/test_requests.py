@@ -15,7 +15,7 @@ def test_count_combinations(basic_request, mars_keys):
     assert combinations == 12
 
 
-def test_incorrect_target_grid(basic_request):
+def test_check_incorrect_target_grid(basic_request):
     incorrect_grids = ["dummy", ("dummy", "dummy"), (3, 5.5)]
 
     for grid in incorrect_grids:
@@ -27,22 +27,35 @@ def test_incorrect_target_grid(basic_request):
     with pytest.raises(InvalidTargetGridError):
         requests.check_request(basic_request)
 
-def test_incorrect_interpolation_method(request_interp_nn):
+
+def test_check_incorrect_interpolation_method(request_interp_nn):
     request_interp_nn["method"] = "dummy"
 
     with pytest.raises(InvalidInterpolationMethodError):
         requests.check_request(request_interp_nn)
 
-def test_shortname2param():
+
+def test_render_param():
     short_names = ["10u", "10v", "2t"]
     params = ["165", "166", "167"]
     assert requests._render_params(short_names) == params
+
+    # Check one element creates list
     assert requests._render_params('tp') == ["228"]
+
 
 def test_load_yaml(basic_request):
     yaml_path = "request.yaml"
     loaded_request = requests.load_yaml(yaml_path)
     assert loaded_request == basic_request
+
+
+def test_process_request(basic_request, shortname_request):
+    request = requests.process_request(shortname_request)
+    assert request == basic_request
+
+
+
 
 def test_parse_request_dict(basic_request):
     assert requests.parse_request(basic_request) == basic_request
