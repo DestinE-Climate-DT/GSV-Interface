@@ -1,5 +1,6 @@
 from typing import Dict, Tuple, List, Any, BinaryIO, Optional, Union
 from pathlib import Path
+import warnings
 
 import numpy as np
 import xarray as xr
@@ -10,7 +11,8 @@ from gsv.message_iterator import MessageIterator
 from gsv.decoder import decode_message
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
 from gsv.grids import LonLatGrid
-from gsv.exceptions import InvalidInterpolationMethodError, MissingDatasetError
+from gsv.exceptions import InvalidInterpolationMethodError, \
+                           MissingDatasetError
 
 
 class GSVRetriever:
@@ -98,8 +100,14 @@ class GSVRetriever:
             self.interpolation_method = None
 
             if 'method' in request:
-                print("Warning, interpolation method specified without selecting target grid. No interpoaltion will be performed.")
-
+                # This should be some type of warning
+                print(
+                    f"WARNING Interpolation method '{request['method']}' " \
+                    "was specified without requesting any target grid. " \
+                    "Interpolation will be skipped. If interpolation " \
+                    "is wanted, please specify 'grid' and 'method' keys " \
+                    "in request."
+                )
         else:
             self.interpolation_method = request.get('method', 'nn')
 
