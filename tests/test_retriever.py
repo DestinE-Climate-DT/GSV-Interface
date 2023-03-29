@@ -110,6 +110,7 @@ def test_clear_data(gsv_with_data):
     assert gsv_with_data.data_variables == {}
     assert 'dummy' in gsv_with_data.weights
 
+
 def test_clear_data_weights(gsv_with_data):
     gsv_with_data.clear_data(clear_weights=True)
 
