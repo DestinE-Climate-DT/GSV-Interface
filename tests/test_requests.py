@@ -2,7 +2,10 @@ import pytest
 
 from gsv import requests
 from gsv.exceptions import InvalidRequestError, InvalidTargetGridError, \
-                           InvalidInterpolationMethodError
+                           InvalidInterpolationMethodError, MissingKeyError, \
+                           InvalidKeyError, UnexpectedKeyError, \
+                           InvalidTimeValueError, InvalidDateValueError, \
+                           UnknownVariableError
 
 
 def test_filter_request(basic_request, request_interp_nn, mars_keys):
@@ -13,6 +16,53 @@ def test_filter_request(basic_request, request_interp_nn, mars_keys):
 def test_count_combinations(basic_request, mars_keys):
     combinations = requests.count_combinations(basic_request, mars_keys)
     assert combinations == 12
+
+
+def test_check_missing_key():
+    with pytest.raises(MissingKeyError):
+        requests.check_request({"param": "165"})
+
+
+def test_check_invalid_param(basic_request):
+    incorrect_params = ["00", ["00", 0], "dummy", ["dummy", "dummy"]]
+    for param in incorrect_params:
+        basic_request["param"] = param
+        with pytest.raises(UnknownVariableError):
+            requests.check_request(basic_request)
+
+
+def test_check_invalid_date(basic_request):
+    incorrect_dates = ["dummy", "2015022", 2015022]
+    for date in incorrect_dates:
+        basic_request["date"] = date
+        with pytest.raises(InvalidDateValueError):
+            requests.check_request(basic_request)
+
+
+def test_check_invalid_time(basic_request):
+    incorrect_times = ["dummy", "600", 600, ["0600", 600]]
+    for time in incorrect_times:
+        basic_request["time"] = time
+        with pytest.raises(InvalidTimeValueError):
+            requests.check_request(basic_request)
+
+
+def test_check_invalid_levtype(basic_request):
+    basic_request["levtype"] = "dummy"
+    with pytest.raises(InvalidKeyError):
+        requests.check_request(basic_request)
+
+
+def test_check_unexpected_levelist(basic_request):
+    basic_request["levelist"] = ["0"]
+    with pytest.raises(UnexpectedKeyError):
+        requests.check_request(basic_request)
+
+
+def test_check_missing_levelist(basic_request):
+    basic_request["levtype"] = "pl"
+    with pytest.raises(MissingKeyError):
+        requests.check_request(basic_request)
 
 
 def test_check_incorrect_target_grid(basic_request):
@@ -53,8 +103,6 @@ def test_load_yaml(basic_request):
 def test_process_request(basic_request, shortname_request):
     request = requests.process_request(shortname_request)
     assert request == basic_request
-
-
 
 
 def test_parse_request_dict(basic_request):

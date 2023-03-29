@@ -4,7 +4,10 @@ import yaml
 import re
 
 from gsv.exceptions import InvalidRequestError, InvalidTargetGridError, \
-                           InvalidInterpolationMethodError
+                           InvalidInterpolationMethodError, MissingKeyError, \
+                           InvalidKeyError, UnexpectedKeyError, \
+                           InvalidTimeValueError, InvalidDateValueError, \
+                           UnknownVariableError
 
 
 shortname2grib = {
@@ -92,6 +95,75 @@ def check_request(request: Dict):
     request : dict
         MARS request to check
     """
+    # Check compulsory fields
+    COMPULSORY_KEYS = ["date", "time", "param", "step", "levtype"]
+    for key in COMPULSORY_KEYS:
+        if key not in request:
+            raise MissingKeyError(key)
+
+    # Check params
+    params = request["param"]
+    if not isinstance(params, list):
+        params = [params]
+
+    for param in params:
+        if not re.search('[a-zA-Z]', str(param)) and str(param) not in shortname2grib.values():
+            raise UnknownVariableError(
+                variable=param,
+                message=f"Unknown variable with GRIB2 code {param}."
+            )
+        elif re.search('[a-zA-Z]', str(param)) and str(param) not in shortname2grib:
+            raise UnknownVariableError(
+                variable=param,
+                message=f"Unknown variable with short name {param}. " \
+                    f"GRIB key shortName must be used."
+            )
+
+    # Check date
+    # More intelligent checker neede (check date is actually valid)
+    dates = request["date"]
+    if not isinstance(dates, list):
+        dates = [dates]
+
+    for date in dates:
+        if len(str(date)) !=8 or not re.search('\d{8}', str(date)):
+            raise InvalidDateValueError(date)
+        pass
+
+    # Check time
+    times = request["time"]
+    if not isinstance(times, list):
+        times = [times]
+
+    for time in times:
+        if not isinstance(time, str):
+            raise InvalidTimeValueError(time)
+        if len(str(time)) != 4 or not re.search('\d{4}', str(time)):
+            raise InvalidTimeValueError(time)
+
+    # Check levtype
+    if request["levtype"] not in {"sfc", "pl"}:
+        raise InvalidKeyError(
+            request["levtype"],
+            f"Invalid value \'{request['levtype']}\' for key 'levtype'. " \
+            "'levtype' must be 'sfc' (surface) or 'pl' (pressure levels)."
+        )
+
+    # Check levelist absent for sfc variables
+    if request["levtype"] == "sfc" and "levelist" in request:
+        raise UnexpectedKeyError(
+            key="levelist",
+            message="Unexpected key 'levelist' for variable with  " \
+                "'levtype': 'sfc'."
+        )
+    # Check levelist present for pl variables
+    if request["levtype"] == "pl" and "levelist" not in request:
+        raise MissingKeyError(
+            key="levelist",
+            message="Missing key 'levelist' for variable with " \
+                "'levtype': 'pl'. List of pressure levels must be provided."
+        )
+
     # Check output grid
     if "grid" in request:
         grid = request["grid"]
