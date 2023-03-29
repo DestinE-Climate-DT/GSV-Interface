@@ -87,6 +87,7 @@ def test_data_request(basic_request):
     assert not np.isnan(gsv.ds["10v"].values).any()
     assert not np.isnan(gsv.ds["2t"].values).any()
 
+
 def test_data_request_interpolation(basic_request):
     gsv = GSVRetriever()
     basic_request["grid"] = (5, 5)
@@ -140,12 +141,3 @@ def test_no_datareader_fails():
 
     with pytest.raises(Exception):
         gsv._decode_messages()
-
-
-# def test_invalid_method_fail(basic_request):
-#     gsv = GSVRetriever()
-#     interpolate = (180, 91)
-#     basic_request["method"] = 'dummy'
-
-#     with pytest.raises(InvalidInterpolationMethodError):
-#         gsv.request_data(request, interpolate, method)
