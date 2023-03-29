@@ -1,4 +1,3 @@
-from urllib import request
 
 
 class MissingKeyError(Exception):
@@ -6,7 +5,7 @@ class MissingKeyError(Exception):
     def __init__(self, key, message=None):
         self.key = key
         self.message = message if message \
-            else f"Missing key '{self.key}' in request"
+            else f"Missing key '{self.key}' in request."
         super().__init__(self.message)
 
 
@@ -15,7 +14,16 @@ class InvalidKeyError(Exception):
     def __init__(self, key, message=None):
         self.key = key
         self.message = message if message \
-            else f"Invalid key '{key}' in request"
+            else f"Invalid key '{key}' in request."
+        super().__init__(self.message)
+
+
+class UnexpectedKeyError(Exception):
+
+    def __init__(self, key, message=None):
+        self.key = key
+        self.message = message if message \
+            else f"Unexpected key '{key}' in request."
         super().__init__(self.message)
 
 
@@ -28,6 +36,26 @@ class InvalidValueError(Exception):
             else f"Invalid type '{key}'. " \
                  "Requested values must be either 'str' or 'List[str]'"
         super().__init__(self.message)
+
+
+class InvalidDateValueError(InvalidValueError):
+
+    def __init__(self, value, message=None):
+        self.value = value
+        self.message = message if message \
+            else f"Invalid valie '{value}' for key 'date'. " \
+                "'date' must be a eight-digit string with format 'YYYYMMDD'."
+        super().__init__('date', self.value, self.message)
+
+
+class InvalidTimeValueError(InvalidValueError):
+
+    def __init__(self, value, message=None):
+        self.value = value
+        self.message = message if message \
+            else f"Invalid value {value} for key 'time'. " \
+                "'time' must be a four-digit string with format 'hhmm'."
+        super().__init__('time', self.value, self.message)
 
 
 class InvalidShapeError(Exception):
