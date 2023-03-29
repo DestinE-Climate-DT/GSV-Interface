@@ -100,9 +100,8 @@ class GSVRetriever:
             self.interpolation_method = None
 
             if 'method' in request:
-                # This should be some type of warning
-                print(
-                    f"WARNING Interpolation method '{request['method']}' " \
+                warnings.warn(
+                    f"WARNING: Interpolation method '{request['method']}' " \
                     "was specified without requesting any target grid. " \
                     "Interpolation will be skipped. If interpolation " \
                     "is wanted, please specify 'grid' and 'method' keys " \
@@ -113,7 +112,6 @@ class GSVRetriever:
 
     def _get_output_region(request):
         pass
-
 
     def _list(self, list_request=None) -> pyfdb.ListIterator:
         """
@@ -204,6 +202,7 @@ class GSVRetriever:
                     self.weights[weights_name] = weights
 
                 da = smmregrid.regrid(da, weights=self.weights[weights_name])
+
             self._add_array(da)
 
             # Report result
