@@ -34,14 +34,29 @@ def test_get_interpolation_method_default(gsv_input_grid, request_interp_nn):
     gsv_input_grid._get_interpolation_method(request_interp_nn)
     assert gsv_input_grid.interpolation_method == 'nn'
 
+
 def test_method_without_grid(gsv_input_grid, request_interp_nn):
     del(request_interp_nn["grid"])
-    gsv_input_grid._get_interpolation_method(request_interp_nn)
-    # Some type of warning should be catched here
+
+    with pytest.warns(UserWarning, match="Interpolation will be skipped"):
+        gsv_input_grid._get_interpolation_method(request_interp_nn)
+
     assert gsv_input_grid.interpolation_method == None
 
 
-def test_message_decoding():
+def test_fdb_retrieve(basic_request):
+    gsv = GSVRetriever()
+    reader = gsv._retrieve(basic_request)
+    assert reader.read(4) == b'GRIB'
+
+
+def test_fdb_retrieve_no_data():
+    gsv = GSVRetriever()
+    reader = gsv._retrieve({"param": "165"})
+    assert reader.read(1) == b''
+
+
+def test_decode_messages():
     gsv = GSVRetriever()
     filename = "tfiles/sst_small.grb"
     with open(filename, 'rb') as f:
