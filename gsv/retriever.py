@@ -181,7 +181,7 @@ class GSVRetriever:
         variable name and vertical level as keys.
         """
         if not hasattr(self, "datareader"):
-            raise Exception("No data to retrieve from GSV")
+            raise MissingDatasetError(self)
 
         iterator = MessageIterator(self.datareader)
 
