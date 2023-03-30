@@ -53,6 +53,17 @@ def test_check_invalid_levtype(basic_request):
         requests.check_request(basic_request)
 
 
+def test_check_multiple_levtypes(basic_request):
+    basic_request["levtype"] = ["sfc", "pl"]
+    with pytest.raises(NotImplementedError):
+        requests.check_request(basic_request)
+
+
+def test_check_levtype_aslist(basic_request):
+    basic_request["levtype"] = ["sfc"]
+    requests.check_request(basic_request)
+
+
 def test_check_unexpected_levelist(basic_request):
     basic_request["levelist"] = ["0"]
     with pytest.raises(UnexpectedKeyError):
@@ -108,9 +119,11 @@ def test_process_request(basic_request, shortname_request):
 def test_parse_request_dict(basic_request):
     assert requests.parse_request(basic_request) == basic_request
 
+
 def test_parse_request_yaml(basic_request):
     yaml_path = "request.yaml"
     assert requests.parse_request(yaml_path) == basic_request
+
 
 def test_parse_request_incorrect():
     request = 5

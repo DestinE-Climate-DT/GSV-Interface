@@ -142,22 +142,32 @@ def check_request(request: Dict):
             raise InvalidTimeValueError(time)
 
     # Check levtype
-    if request["levtype"] not in {"sfc", "pl"}:
+    levtype = request["levtype"]
+    if isinstance(levtype, list):
+        if len(levtype) > 1:
+            raise NotImplementedError(
+                f"Requesting more than one 'levtype' is not supported. " \
+                "Please, specify a unique 'levtype': 'sfc' or'pl'."
+            )
+        else:
+            levtype = levtype[0]
+
+    if levtype not in {"sfc", "pl"}:
         raise InvalidKeyError(
-            request["levtype"],
+            levtype,
             f"Invalid value \'{request['levtype']}\' for key 'levtype'. " \
             "'levtype' must be 'sfc' (surface) or 'pl' (pressure levels)."
         )
 
     # Check levelist absent for sfc variables
-    if request["levtype"] == "sfc" and "levelist" in request:
+    if levtype == "sfc" and "levelist" in request:
         raise UnexpectedKeyError(
             key="levelist",
             message="Unexpected key 'levelist' for variable with  " \
                 "'levtype': 'sfc'."
         )
     # Check levelist present for pl variables
-    if request["levtype"] == "pl" and "levelist" not in request:
+    if levtype == "pl" and "levelist" not in request:
         raise MissingKeyError(
             key="levelist",
             message="Missing key 'levelist' for variable with " \
