@@ -99,8 +99,8 @@ class MissingDatasetError(Exception):
     def __init__(self, gsv, message=None):
         self.gsv = gsv
         self.message = message if message \
-            else f"There is no data to write in object: {gsv}. " \
-                 "Try to .request_data() first and then .to_netcdf()"
+            else f"There is no dataset stored in object: {gsv}. " \
+                 "Try to .request_data() first."
         super().__init__(self.message)
 
 
