@@ -144,7 +144,7 @@ def get_weights_name(
         Unique identifier of weights dataset.
     """
     vartype = get_variable_type(da.name)
-    level = da.height.values[0] if "height" in da else "sfc"
+    level = da.height.values[0] if "height" in da.dims else "sfc"
     mask_id = f"ocean_{level}" if vartype == "ocean" else "atmos"
 
     return f"weights_{method}_{input_grid.grid_id}_" \
