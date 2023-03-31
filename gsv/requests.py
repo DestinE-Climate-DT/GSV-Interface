@@ -178,7 +178,7 @@ def check_request(request: Dict):
     if "grid" in request:
         grid = request["grid"]
 
-        if not isinstance(grid, tuple):
+        if not isinstance(grid, list) and not isinstance(grid, tuple):
             raise InvalidTargetGridError(grid)
 
         if not isinstance(grid[0], int) or not isinstance(grid[1], int):
