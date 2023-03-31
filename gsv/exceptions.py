@@ -120,6 +120,6 @@ class InvalidTargetGridError(Exception):
         self.grid = grid
         self.message = message if message \
             else f"Could not interpret target grid {grid}. " \
-                 f"'Grid' field in request must be a tuple of integers " \
+                 f"'Grid' field in request must be a list of two integers " \
                  f"Representing number of points along x and y direction."
         super().__init__(self.message)

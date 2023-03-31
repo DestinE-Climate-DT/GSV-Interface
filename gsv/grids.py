@@ -118,7 +118,7 @@ class LonLatGrid(Grid):
     nj: int
     longitudes = None
     latitudes = None
-    dims: T.ClassVar[T.List[str]] = ["height", "time", "lat", "lon"]
+    dims: T.ClassVar[T.List[str]] = ["time", "height", "lat", "lon"]
     grid_type: T.ClassVar[str] = "regular_ll"
     ATTRIBUTES: T.ClassVar[T.List[str]] = [
         "Nx",
@@ -243,7 +243,7 @@ class HealpixGrid(Grid):
     latitudes = None
     lon_corners = None
     lat_corners = None
-    dims: T.ClassVar[T.List[str]] = ["height", "time", "ncells"]
+    dims: T.ClassVar[T.List[str]] = ["time", "height", "ncells"]
     grid_type: T.ClassVar[str] = "healpix"
     ATTRIBUTES = {}
 
