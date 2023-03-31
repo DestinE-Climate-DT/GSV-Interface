@@ -80,16 +80,19 @@ def test_weights_from_file():
     # If file is not found, this step will fail as da is not correctly formatted
     weights.get_weights(da, input_grid, output_grid, method)
 
-def test_interp_atmos(da_sfc_atmos):
+def test_interp_atmos(da_sfc_atmos, da_pl_atmos):
     input_grid = LonLatGrid(10, 10)
     output_grid = LonLatGrid(5, 5)
-    da = input_grid.create_dummy_variable()["dummy"]
-    da.name = "2t"
-    weights_ds = weights.get_weights(da, input_grid, output_grid, 'nn')
-    da_out = smmregrid.regrid(da_sfc_atmos, weights=weights_ds)
+    for da in (da_sfc_atmos, da_pl_atmos):
+        weights_ds = weights.get_weights(da, input_grid, output_grid, 'nn')
+        da_out = smmregrid.regrid(da, weights=weights_ds)
     assert not np.isnan(da_out.values).any()
 
 
-def test_interp_ocean():
-    # Placeholder, test interpolation on masked variables (ocean)
-    pass
+def test_interp_ocean(da_sfc_ocean, da_pl_ocean):
+    input_grid = LonLatGrid(10, 10)
+    output_grid = LonLatGrid(5, 5)
+    for da in (da_sfc_ocean, da_pl_ocean):
+        weights_ds = weights.get_weights(da, input_grid, output_grid, 'nn')
+        da_out = smmregrid.regrid(da, weights=weights_ds)
+    assert np.isnan(da_out.values).any()
