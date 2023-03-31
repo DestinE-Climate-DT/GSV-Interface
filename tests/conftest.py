@@ -113,54 +113,84 @@ def mars_keys():
 
 
 @pytest.fixture
-def da_sfc_atmos():
+def lat_coord():
+    return xr.DataArray(
+        data=np.linspace(90.0, -90.0, 10),
+        dims={'lat': 10},
+        attrs={
+            "standard_name": "latitudes",
+            "units": "degrees"
+        },
+        name="lat"
+    )
+
+
+@pytest.fixture
+def lon_coord():
+    return xr.DataArray(
+        data=np.linspace(0.0, 360.0, 10, endpoint=False),
+        dims={'lon': 10},
+        attrs={
+            "standard_name": "longitude",
+            "units": "degrees"
+        },
+        name="lon"
+    )
+
+
+@pytest.fixture
+def da_sfc_atmos(lat_coord, lon_coord):
     return xr.DataArray(
         name='2t', dims={'time': 1, 'lat':10, 'lon':10},
         coords={
             'time': [0],
-            'lat': np.linspace(90.0, -90, 10),
-            'lon': np.linspace(0.0, 360.0, 10, endpoint=False)
+            'lat': lat_coord,
+            'lon': lon_coord
             },
         data=np.random.rand(1, 10 ,10)
     )
 
 
 @pytest.fixture
-def da_sfc_ocean():
-    return xr.DataArray(
-        name='sst', dims={'time': 1, 'lat':10, 'lon':10},
-        coords={
-            'time': [0],
-            'lat': np.linspace(90.0, -90, 10),
-            'lon': np.linspace(0.0, 360.0, 10, endpoint=False)
-            },
-        data=np.random.rand(1, 10 ,10)
-    )
-
-
-@pytest.fixture
-def da_pl_atmos():
+def da_pl_atmos(lat_coord, lon_coord):
     return xr.DataArray(
         name='2t', dims={'time': 1, 'height': 1, 'lat':10, 'lon':10},
         coords={
             'time': [0],
             'height': [0],
-            'lat': np.linspace(90.0, -90, 10),
-            'lon': np.linspace(0.0, 360.0, 10, endpoint=False)
+            'lat': lat_coord,
+            'lon': lon_coord
             },
         data=np.random.rand(1, 1, 10 ,10)
     )
 
 
 @pytest.fixture
-def da_pl_ocean():
-    return xr.DataArray(
+def da_sfc_ocean(lat_coord, lon_coord):
+    array =  xr.DataArray(
+        name='sst', dims={'time': 1, 'lat':10, 'lon':10},
+        coords={
+            'time': [0],
+            'lat': lat_coord,
+            'lon': lon_coord
+            },
+        data=np.random.rand(1, 10 ,10)
+    )
+    array.values[:, :, 0] = np.nan
+    return array
+
+
+@pytest.fixture
+def da_pl_ocean(lat_coord, lon_coord):
+    array = xr.DataArray(
         name='sst', dims={'time': 1, 'height': 1, 'lat':10, 'lon':10},
         coords={
             'time': [0],
             'height': [0],
-            'lat': np.linspace(90.0, -90, 10),
-            'lon': np.linspace(0.0, 360.0, 10, endpoint=False)
+            'lat': lat_coord,
+            'lon': lon_coord
             },
         data=np.random.rand(1, 1, 10 ,10)
     )
+    array.values[:, :, :, 0] = np.nan
+    return array
