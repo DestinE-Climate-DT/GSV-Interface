@@ -12,5 +12,5 @@ def test_decode_message():
         msg = ecc.codes_get_message(msgid)
         da = decode_message(msg, input_grid)
         assert da.name == "sst"
-        assert set(da.coords) == {"lon", "lat", "time", "height"}
-        assert da.values.shape == (1, 1, 91, 180)
+        assert set(da.coords) == {"lon", "lat", "time"}
+        assert da.values.shape == (1, 91, 180)
