@@ -1,4 +1,5 @@
 import numpy as np
+import xarray as xr
 import pytest
 
 from gsv.retriever import GSVRetriever
@@ -56,6 +57,22 @@ def test_fdb_retrieve_no_data():
     assert reader.read(1) == b''
 
 
+def test_add_array_sfc(da_sfc_atmos):
+    gsv = GSVRetriever()
+    gsv._add_array(da_sfc_atmos)
+    assert '2t' in gsv.data_variables
+    assert 'sfc' in gsv.data_variables["2t"]
+    assert isinstance(gsv.data_variables["2t"]["sfc"], xr.DataArray)
+
+
+def test_add_array_pl(da_pl_atmos):
+    gsv = GSVRetriever()
+    gsv._add_array(da_pl_atmos)
+    assert '2t' in gsv.data_variables
+    assert 0 in gsv.data_variables["2t"]
+    assert isinstance(gsv.data_variables["2t"][0], xr.DataArray)
+
+
 def test_decode_messages():
     gsv = GSVRetriever()
     filename = "tfiles/sst_small.grb"
@@ -71,9 +88,29 @@ def test_decode_messages():
         assert gsv.output_grid.grid_id == "r180x91"
         assert 'sst' in gsv.data_variables
         assert set(gsv.ds.data_vars) == {"sst"}
+        assert np.isnan(gsv.ds["sst"].values).any()
 
 
-def test_data_request(basic_request):
+def test_create_dataset_sfc(da_sfc_atmos):
+    gsv = GSVRetriever()
+    gsv._add_array(da_sfc_atmos)
+    gsv._create_dataset()
+
+    assert isinstance(gsv.ds, xr.Dataset)
+    assert isinstance(gsv.ds["2t"], xr.DataArray)
+    assert gsv.ds["2t"].dims == ("time", "lat", "lon")
+
+def test_create_dataset_pl(da_pl_atmos):
+    gsv = GSVRetriever()
+    gsv._add_array(da_pl_atmos)
+    gsv._create_dataset()
+
+    assert isinstance(gsv.ds, xr.Dataset)
+    assert isinstance(gsv.ds["2t"], xr.DataArray)
+    assert gsv.ds["2t"].dims == ("time", "height", "lat", "lon")
+
+
+def test_request_data_sfc(basic_request):
     gsv = GSVRetriever()
     gsv.request_data(basic_request)
 
