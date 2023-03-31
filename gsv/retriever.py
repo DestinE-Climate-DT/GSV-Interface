@@ -153,7 +153,7 @@ class GSVRetriever:
             directory
         """
         name = da.name
-        level = da.height.values[0]
+        level = da.height.values[0] if 'height' in da.dims else "sfc"
 
         if name not in self.data_variables:
             self.data_variables[name] = {}
@@ -206,10 +206,11 @@ class GSVRetriever:
             self._add_array(da)
 
             # Report result
+            level = da.height.values[0] if 'height' in da.dims else "sfc"
             timestamp = np.datetime_as_string(da.time.values[0], unit='s')
             print(
                 f"Correctly decoded {da.name: <6} on level " \
-                f"{da.height.values[0]: <6} at {timestamp}"
+                f"{level: <6} at {timestamp}"
                 )
 
     def _create_dataset(self):
@@ -219,7 +220,12 @@ class GSVRetriever:
         self.ds = xr.Dataset()
 
         for name, level_dict in self.data_variables.items():
-            da = xr.concat(list(level_dict.values()), dim="height")
+
+            if "sfc" in level_dict:
+                da = level_dict["sfc"]
+            else:
+                da = xr.concat(list(level_dict.values()), dim="height")
+
             self.ds[name] = da
 
     def request_data(
