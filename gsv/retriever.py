@@ -110,8 +110,10 @@ class GSVRetriever:
         else:
             self.interpolation_method = request.get('method', 'nn')
 
-    def _get_output_region(request):
-        pass
+    def _get_output_region(self, request):
+        raise NotImplementedError(
+            f"Selecting an output region is not supported."
+        )
 
     def _list(self, list_request=None) -> pyfdb.ListIterator:
         """

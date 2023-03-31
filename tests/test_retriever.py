@@ -44,6 +44,12 @@ def test_method_without_grid(gsv_input_grid, request_interp_nn):
 
     assert gsv_input_grid.interpolation_method == None
 
+def test_get_output_region(basic_request):
+    gsv = GSVRetriever()
+    basic_request["area"] = (70.0, -10.0, 30.0, 40.0)
+    with pytest.raises(NotImplementedError):
+        gsv._get_output_region(basic_request)
+
 
 def test_fdb_retrieve(basic_request):
     gsv = GSVRetriever()
