@@ -123,3 +123,13 @@ class InvalidTargetGridError(Exception):
                  f"'Grid' field in request must be a list of two integers " \
                  f"Representing number of points along x and y direction."
         super().__init__(self.message)
+
+
+class MissingGSVMessageError(Exception):
+
+    def __init__(self, request, message=None):
+        self.request = request
+        self.message = message if message \
+            else f"Could not find any GRIB message matching request " \
+                f"{request}."
+        super().__init__(self.message)

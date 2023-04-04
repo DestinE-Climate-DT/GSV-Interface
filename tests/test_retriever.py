@@ -4,6 +4,7 @@ import pytest
 
 from gsv.retriever import GSVRetriever
 from gsv.grids import LonLatGrid
+from gsv.exceptions import MissingGSVMessageError
 
 
 def test_get_input_grid(gsv_input_grid):
@@ -62,6 +63,16 @@ def test_fdb_retrieve_no_data():
     reader = gsv._retrieve({"param": "165"})
     assert reader.read(1) == b''
 
+def test_fdb_list(basic_request):
+    gsv = GSVRetriever()
+    field_list = list(gsv._list(basic_request))
+    assert len(field_list) == 12
+
+def test_fdb_list_no_data(basic_request):
+    gsv = GSVRetriever()
+    basic_request["date"] = "19970323"
+    field_list = list(gsv._list(basic_request))
+    assert not field_list
 
 def test_add_array_sfc(da_sfc_atmos):
     gsv = GSVRetriever()
@@ -129,6 +140,14 @@ def test_request_data_sfc(basic_request):
     assert not np.isnan(gsv.ds["10u"].values).any()
     assert not np.isnan(gsv.ds["10v"].values).any()
     assert not np.isnan(gsv.ds["2t"].values).any()
+
+
+def test_request_data_missing(basic_request):
+    gsv = GSVRetriever()
+    basic_request["date"] = "19970323"
+
+    with pytest.raises(MissingGSVMessageError):
+        gsv.request_data(basic_request)
 
 
 def test_data_request_interpolation(basic_request):
