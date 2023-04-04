@@ -1,6 +1,7 @@
 from typing import Dict, Tuple, List, Any, BinaryIO, Optional, Union
 from pathlib import Path
 import warnings
+import time
 
 import numpy as np
 import xarray as xr
@@ -12,7 +13,7 @@ from gsv.decoder import decode_message
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
 from gsv.grids import LonLatGrid
 from gsv.exceptions import InvalidInterpolationMethodError, \
-                           MissingDatasetError
+                           MissingDatasetError, MissingGSVMessageError
 
 
 class GSVRetriever:
@@ -115,13 +116,12 @@ class GSVRetriever:
             f"Selecting an output region is not supported."
         )
 
-    def _list(self, list_request=None) -> pyfdb.ListIterator:
+    def _list(self, request) -> pyfdb.ListIterator:
         """
         Docstrings
         """
-        if list_request is not None:
-            return self.fdb.list(list_request)
-        return self.fdb.list()
+        mars_request = requests.filter_request(request, self.MARS_KEYS)
+        return self.fdb.list(mars_request)
 
     def _retrieve(self, request) -> pyfdb.DataRetriever:
         """
@@ -279,6 +279,14 @@ class GSVRetriever:
 
         # Check and process request
         self.request = requests.parse_request(request)
+
+        # Check if messages are in FDB
+        request_list = requests.split_request(self.request, self.MARS_KEYS)
+        for req in request_list:
+            if not list(self._list(req)):
+                raise MissingGSVMessageError(
+                    f"Missing message in FDB for MARS request: {req}"
+                    )
 
         # Identify input grid
         self._get_input_grid()

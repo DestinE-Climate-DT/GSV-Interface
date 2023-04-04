@@ -2,6 +2,7 @@ from typing import Dict, List
 from pathlib import Path
 import yaml
 import re
+from copy import deepcopy
 
 from gsv.exceptions import InvalidRequestError, InvalidTargetGridError, \
                            InvalidInterpolationMethodError, MissingKeyError, \
@@ -37,6 +38,47 @@ shortname2grib = {
     "100si": "228249",
     "10wdir": "260260"
 }
+
+
+def split_requests_one_key(request_list, key_to_expand):
+    """
+    IMPROVE
+    Take a list of requests and a specific key with more than
+    one value, and return a bigger list with that key splitted
+    in different requets, taking into account all the combinations.
+    """
+    new_list = []
+
+    for request in request_list:
+
+        for element in request[key_to_expand]:
+            new_request = deepcopy(request)
+            new_request[key_to_expand] = element
+            new_list.append(new_request)
+
+    return new_list
+
+
+def split_request(request, ordered_keys):
+    """
+    IMPROVE
+    Take a request with some keys with multiples values, and split it
+    into different request, each one with only one value on those keys.
+
+    The list of requests is ordered according to a hierarchy which is
+    specified in the ordered_keys list.
+    """
+    # Search for keys to expands
+    keys_to_expand = []
+    for key in ordered_keys:
+        if key in request and  isinstance(request[key], list):
+            keys_to_expand.append(key)
+
+    request_list = [request]
+    for key in keys_to_expand:
+        request_list = split_requests_one_key(request_list, key)
+
+    return request_list
 
 
 def filter_request(request: Dict, keys: List):
