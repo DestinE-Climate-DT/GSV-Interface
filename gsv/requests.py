@@ -1,6 +1,6 @@
 from typing import Dict, List
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 import yaml
 import re
 from copy import deepcopy
@@ -329,6 +329,44 @@ def _render_params(params: List | str) -> List:
         ))
 
 
+def _render_dates(dates):
+    """
+    Docsrings
+    """
+    # Explicit date as int
+    if isinstance(dates, int):
+        return [str(dates)]
+
+    # Explicit dates as list or tuple
+    if isinstance(dates, list) or isinstance(dates, tuple):
+        return [str(date) for date in dates]
+    
+    # Implicit dates as MARS-like string
+    if isinstance(dates, str):
+        match = re.match(IMPLICIT_DATE_PATTERN, dates)
+        start_date = match.group(1)
+        end_date = match.group(3) or match.group(4)
+        end_date = end_date if end_date else start_date
+        step = match.group(5) if match.group(5) else 1
+
+        date_list = [start_date]
+
+        while True:
+            last_date =date_list[-1]
+            next_date = datetime.strftime(
+                datetime.strptime(last_date, '%Y%m%d')
+                + timedelta(days=step),
+                "%Y%m%d")
+            
+            if int(next_date) > int(end_date):
+                break
+
+            date_list.append(next_date)
+
+        return date_list
+
+
+
 def _render_grid(grid):
     """
     Convert grid key requested by user to a tuple of floats
@@ -382,6 +420,7 @@ def process_request(user_request: Dict) -> Dict:
     """
     # Render params shortNames to GRIB2 codes
     user_request["param"] = _render_params(user_request["param"])
+    user_request["date"] = _render_dates(user_request["date"])
 
     # Render output grid specification
     if "grid" in user_request:
