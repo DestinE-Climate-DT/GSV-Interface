@@ -32,7 +32,7 @@ def test_check_invalid_param(basic_request):
 
 
 def test_check_invalid_date(basic_request):
-    incorrect_dates = ["dummy", "2015022", 2015022]
+    incorrect_dates = ["dummy", "2015022", 2015022, "20150431"]
     for date in incorrect_dates:
         basic_request["date"] = date
         with pytest.raises(InvalidDateValueError):

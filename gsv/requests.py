@@ -1,5 +1,6 @@
 from typing import Dict, List
 from pathlib import Path
+from datetime import datetime
 import yaml
 import re
 from copy import deepcopy
@@ -38,6 +39,8 @@ shortname2grib = {
     "100si": "228249",
     "10wdir": "260260"
 }
+
+IMPLICIT_DATE_PATTERN = r'^(\d{8})(/to/(\d{8})|/to/(\d{8})/by/(\d+))?$'
 
 
 def split_requests_one_key(request_list, key_to_expand):
@@ -164,14 +167,38 @@ def check_request(request: Dict):
     # Check date
     # More intelligent checker neede (check date is actually valid)
     dates = request["date"]
-    if not isinstance(dates, list):
+
+    if isinstance(dates, int):  # Explicit date as int
         dates = [dates]
 
-    for date in dates:
-        if len(str(date)) !=8 or not re.search('\d{8}', str(date)):
-            raise InvalidDateValueError(date)
-        pass
+    if isinstance(dates, list) or isinstance(dates, tuple):  # Explicit dates list
+        for date in dates:
+            if len(str(date)) !=8 or not re.search('\d{8}', str(date)):
+                raise InvalidDateValueError(date ,"Dates do not contain 8 digits")  # Improve msg
+            try:
+                print(date)
+                date = datetime.strptime(date, "%Y%m%d")
+            except Exception as e:
+                print(e)
+                raise InvalidDateValueError(date, "Cannot conver date to datetime")  # Improve msg
 
+    elif isinstance(dates, str):  # Implicit dates as MARS-like string
+        match = re.match(
+            IMPLICIT_DATE_PATTERN, dates
+            )
+        
+        if match is None:
+            raise InvalidDateValueError(dates, "No mathing with regex")  # Improve msg
+        
+        start_date = match.group(1)
+        end_date = match.group(3) or match.group(4)
+
+        if end_date is not None and int(start_date) > int(end_date):
+            raise InvalidDateValueError(end_date, "end date must be bigger thatn start date") # Improve msg
+    
+    else:
+        raise InvalidDateValueError("Wrong type for dates...") # Imporove msg
+        
     # Check time
     times = request["time"]
     if not isinstance(times, list):
