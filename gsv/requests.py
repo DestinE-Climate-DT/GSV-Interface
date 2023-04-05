@@ -220,11 +220,33 @@ def check_request(request: Dict):
     if "grid" in request:
         grid = request["grid"]
 
-        if not isinstance(grid, list) and not isinstance(grid, tuple):
-            raise InvalidTargetGridError(grid)
+        if isinstance(grid, str):
+            grid = grid.split("/")
 
-        if not isinstance(grid[0], int) or not isinstance(grid[1], int):
-            raise InvalidTargetGridError(grid)
+        if isinstance(grid, tuple) or isinstance(grid, list):
+            if len(grid) != 2:
+                raise InvalidTargetGridError(
+                    grid,
+                    f"Unexpected number of values for key 'grid': {grid}. " \
+                    f"{len(grid)} were given (2 were expected)."
+                )
+
+        try:
+            grid = float(grid[0]), float(grid[1])
+        except ValueError:
+            raise InvalidTargetGridError(
+                grid,
+                f"Could not interpret key 'grid': {grid}. Grid must " \
+                "parsed as a string with format '1.0/1.0' or as tuple of " \
+                "floats."
+            )
+
+        if grid[0] < 0 or grid[1] < 0:
+            raise InvalidTargetGridError(
+                grid,
+                f"Invalid value for key 'grid': {grid}. " \
+                "Grid values must be positive"
+            )
 
     # Check interpolation method
     if "method" in request:
@@ -263,6 +285,17 @@ def _render_params(params: List | str) -> List:
             else param,
             params
         ))
+
+
+def _render_grid(grid):
+    """
+    Convert grid key requested by user to a tuple of floats
+    representing spacing in degrees in each dimension.
+    """
+    if isinstance(grid, str):
+        grid = tuple(grid.split('/'))
+
+    return float(grid[0]), float(grid[1])
 
 
 def load_yaml(path) -> Dict:
@@ -307,6 +340,10 @@ def process_request(user_request: Dict) -> Dict:
     """
     # Render params shortNames to GRIB2 codes
     user_request["param"] = _render_params(user_request["param"])
+
+    # Render output grid specification
+    if "grid" in user_request:
+        user_request["grid"] = _render_grid(user_request["grid"])
 
     return user_request
 

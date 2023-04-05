@@ -77,16 +77,16 @@ def test_check_missing_levelist(basic_request):
 
 
 def test_check_incorrect_target_grid(basic_request):
-    incorrect_grids = ["dummy", ("dummy", "dummy"), (3, 5.5)]
+    incorrect_grids = [
+        ("dummy", "dummy"), (1.0, 1.0, 1.0),
+        (1.0, -1.0), ("dummy", 1.0), ["dummy"],
+        "0.1/0.1/0.1", "-0.1/0.1", "0.1b/0.1"
+    ]
 
     for grid in incorrect_grids:
         basic_request["grid"] = grid
         with pytest.raises(InvalidTargetGridError):
             requests.check_request(basic_request)
-
-    basic_request["grid"] = (3.5, 7.5)
-    with pytest.raises(InvalidTargetGridError):
-        requests.check_request(basic_request)
 
 
 def test_check_incorrect_interpolation_method(request_interp_nn):
@@ -103,6 +103,32 @@ def test_render_param():
 
     # Check one element creates list
     assert requests._render_params('tp') == ["228"]
+
+
+def test_render_grid_str():
+    user_grid  = "72.0/36.0"
+    grid = requests._render_grid(user_grid)
+    assert grid == (72.0, 36.0)
+
+
+def test_render_grid_tuple(basic_request):
+    user_grid = (72.0, 36.0)
+    grid = requests._render_grid(user_grid)
+    assert grid == (72.0, 36.0)
+
+    user_grid = ("72.0", "36.0")
+    grid = requests._render_grid(user_grid)
+    assert grid == (72.0, 36.0)
+
+
+def test_render_grid_list(basic_request):
+    user_grid = [72.0, 36.0]
+    grid = requests._render_grid(user_grid)
+    assert grid == (72.0, 36.0)
+
+    user_grid = ["72.0", "36.0"]
+    grid = requests._render_grid(user_grid)
+    assert grid == (72.0, 36.0)
 
 
 def test_load_yaml(basic_request):

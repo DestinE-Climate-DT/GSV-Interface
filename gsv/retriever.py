@@ -86,7 +86,9 @@ class GSVRetriever:
         Docstrings
         """
         if 'grid' in request:
-            ni, nj = request["grid"]
+            deg_lon, deg_lat = request["grid"]
+            ni = int(360.0 / deg_lon)
+            nj = int(180.0 / deg_lat)
             self.output_grid = LonLatGrid(ni, nj)
 
         else:
