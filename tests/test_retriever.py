@@ -152,7 +152,7 @@ def test_request_data_missing(basic_request):
 
 def test_data_request_interpolation(basic_request):
     gsv = GSVRetriever()
-    basic_request["grid"] = (5, 5)
+    basic_request["grid"] = (72.0, 36.0)
     gsv.request_data(basic_request)
 
     assert gsv.output_grid.grid_id == "r5x5"
