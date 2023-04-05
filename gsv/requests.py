@@ -127,6 +127,20 @@ def count_combinations(request, keys):
     return combinations
 
 
+def check_date_valid(date: str, date_format='%Y%m%d'):
+    """
+    Docstrings
+    """
+    try:
+        datetime.strptime(date, date_format)
+    except ValueError:
+        raise InvalidDateValueError(
+            date,
+            "Could not interpret string {date} as a date" \
+            "Dates should follow format YYYYMMDD"
+            )
+
+
 def check_request(request: Dict):
     """
     Check validity of MARS request.
@@ -165,23 +179,20 @@ def check_request(request: Dict):
             )
 
     # Check date
-    # More intelligent checker neede (check date is actually valid)
     dates = request["date"]
 
+    # Explicit date as int
     if isinstance(dates, int):  # Explicit date as int
         dates = [dates]
 
+    # Explicit dates as list or tuple
     if isinstance(dates, list) or isinstance(dates, tuple):  # Explicit dates list
         for date in dates:
             if len(str(date)) !=8 or not re.search('\d{8}', str(date)):
                 raise InvalidDateValueError(date ,"Dates do not contain 8 digits")  # Improve msg
-            try:
-                print(date)
-                date = datetime.strptime(date, "%Y%m%d")
-            except Exception as e:
-                print(e)
-                raise InvalidDateValueError(date, "Cannot conver date to datetime")  # Improve msg
+            check_date_valid(str(date))
 
+    # Implicit dates as MARS-like string
     elif isinstance(dates, str):  # Implicit dates as MARS-like string
         match = re.match(
             IMPLICIT_DATE_PATTERN, dates
@@ -192,9 +203,13 @@ def check_request(request: Dict):
         
         start_date = match.group(1)
         end_date = match.group(3) or match.group(4)
+        check_date_valid(start_date)
 
-        if end_date is not None and int(start_date) > int(end_date):
-            raise InvalidDateValueError(end_date, "end date must be bigger thatn start date") # Improve msg
+        if end_date is not None:
+            check_date_valid(end_date)
+
+            if int(start_date) > int(end_date):
+                raise InvalidDateValueError(end_date, "end date must be bigger thatn start date") # Improve msg
     
     else:
         raise InvalidDateValueError("Wrong type for dates...") # Imporove msg
