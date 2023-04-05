@@ -31,13 +31,30 @@ def test_check_invalid_param(basic_request):
             requests.check_request(basic_request)
 
 
-def test_check_invalid_date(basic_request):
-    incorrect_dates = ["dummy", "2015022", 2015022, "20150431"]
+def test_check_invalid_explicit_date(basic_request):
+    incorrect_dates = ["dummy", "2015022", 2015022, "20150431",
+                       20150431, ["20050101", "dummy"]]
     for date in incorrect_dates:
         basic_request["date"] = date
         with pytest.raises(InvalidDateValueError):
             requests.check_request(basic_request)
 
+def test_check_invalid_implicit_date(basic_request):
+    dates = ["20050101/to/20050105/by/4a", "20050101/by/2",
+             "20050101/to/2005011", "20050105/to/20050101",
+             "20050431/to/20050501", "20050430/to/20050431"
+             ]
+    for date in dates:
+        basic_request["date"] = date
+        with pytest.raises(InvalidDateValueError):
+            requests.check_request(basic_request)
+
+def test_check_invalid_type_date(basic_request):
+    incorrect_dates = [None, 6.0]
+    for date in incorrect_dates:
+        basic_request["date"] = date
+        with pytest.raises(InvalidDateValueError):
+            requests.check_request(basic_request)
 
 def test_check_invalid_time(basic_request):
     incorrect_times = ["dummy", "600", 600, ["0600", 600]]
