@@ -1,5 +1,6 @@
 from typing import Dict, List
 from pathlib import Path
+from datetime import datetime, timedelta
 import yaml
 import re
 from copy import deepcopy
@@ -38,6 +39,8 @@ shortname2grib = {
     "100si": "228249",
     "10wdir": "260260"
 }
+
+IMPLICIT_DATE_PATTERN = r'^(\d{8})(/to/(\d{8})|/to/(\d{8})/by/(\d+))?$'
 
 
 def split_requests_one_key(request_list, key_to_expand):
@@ -124,6 +127,20 @@ def count_combinations(request, keys):
     return combinations
 
 
+def check_date_valid(date: str, date_format='%Y%m%d'):
+    """
+    Docstrings
+    """
+    try:
+        datetime.strptime(date, date_format)
+    except ValueError:
+        raise InvalidDateValueError(
+            date,
+            "Could not interpret string {date} as a date" \
+            "Dates should follow format YYYYMMDD"
+            )
+
+
 def check_request(request: Dict):
     """
     Check validity of MARS request.
@@ -162,16 +179,42 @@ def check_request(request: Dict):
             )
 
     # Check date
-    # More intelligent checker neede (check date is actually valid)
     dates = request["date"]
-    if not isinstance(dates, list):
+
+    # Explicit date as int
+    if isinstance(dates, int):  # Explicit date as int
         dates = [dates]
 
-    for date in dates:
-        if len(str(date)) !=8 or not re.search('\d{8}', str(date)):
-            raise InvalidDateValueError(date)
-        pass
+    # Explicit dates as list or tuple
+    if isinstance(dates, list) or isinstance(dates, tuple):  # Explicit dates list
+        for date in dates:
+            if len(str(date)) !=8 or not re.search('\d{8}', str(date)):
+                raise InvalidDateValueError(date ,"Dates do not contain 8 digits")  # Improve msg
+            check_date_valid(str(date))
 
+    # Implicit dates as MARS-like string
+    elif isinstance(dates, str):  # Implicit dates as MARS-like string
+        match = re.match(
+            IMPLICIT_DATE_PATTERN, dates
+            )
+        
+        if match is None:
+            raise InvalidDateValueError(dates, "No mathing with regex")  # Improve msg
+        
+        start_date = match.group(1)
+        end_date = match.group(3) or match.group(4)
+
+        check_date_valid(start_date)
+
+        if end_date is not None:
+            check_date_valid(end_date)
+
+            if int(start_date) > int(end_date):
+                raise InvalidDateValueError(end_date, "end date must be bigger thatn start date") # Improve msg
+    
+    else:
+        raise InvalidDateValueError("Wrong type for dates...") # Imporove msg
+        
     # Check time
     times = request["time"]
     if not isinstance(times, list):
@@ -287,6 +330,44 @@ def _render_params(params: List | str) -> List:
         ))
 
 
+def _render_dates(dates):
+    """
+    Docsrings
+    """
+    # Explicit date as int
+    if isinstance(dates, int):
+        return [str(dates)]
+
+    # Explicit dates as list or tuple
+    if isinstance(dates, list) or isinstance(dates, tuple):
+        return [str(date) for date in dates]
+    
+    # Implicit dates as MARS-like string
+    if isinstance(dates, str):
+        match = re.match(IMPLICIT_DATE_PATTERN, dates)
+        start_date = match.group(1)
+        end_date = match.group(3) or match.group(4)
+        end_date = end_date if end_date else start_date
+        step_date = int(match.group(5)) if match.group(5) else 1
+
+        date_list = [start_date]
+
+        while True:
+            last_date =date_list[-1]
+            next_date = datetime.strftime(
+                datetime.strptime(last_date, '%Y%m%d')
+                + timedelta(days=step_date),
+                "%Y%m%d")
+            
+            if int(next_date) > int(end_date):
+                break
+
+            date_list.append(next_date)
+
+        return date_list
+
+
+
 def _render_grid(grid):
     """
     Convert grid key requested by user to a tuple of floats
@@ -340,6 +421,7 @@ def process_request(user_request: Dict) -> Dict:
     """
     # Render params shortNames to GRIB2 codes
     user_request["param"] = _render_params(user_request["param"])
+    user_request["date"] = _render_dates(user_request["date"])
 
     # Render output grid specification
     if "grid" in user_request:

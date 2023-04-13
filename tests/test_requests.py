@@ -31,13 +31,30 @@ def test_check_invalid_param(basic_request):
             requests.check_request(basic_request)
 
 
-def test_check_invalid_date(basic_request):
-    incorrect_dates = ["dummy", "2015022", 2015022]
+def test_check_invalid_explicit_date(basic_request):
+    incorrect_dates = ["dummy", "2015022", 2015022, "20150431",
+                       20150431, ["20050101", "dummy"]]
     for date in incorrect_dates:
         basic_request["date"] = date
         with pytest.raises(InvalidDateValueError):
             requests.check_request(basic_request)
 
+def test_check_invalid_implicit_date(basic_request):
+    dates = ["20050101/to/20050105/by/4a", "20050101/by/2",
+             "20050101/to/2005011", "20050105/to/20050101",
+             "20050431/to/20050501", "20050430/to/20050431"
+             ]
+    for date in dates:
+        basic_request["date"] = date
+        with pytest.raises(InvalidDateValueError):
+            requests.check_request(basic_request)
+
+def test_check_invalid_type_date(basic_request):
+    incorrect_dates = [None, 6.0]
+    for date in incorrect_dates:
+        basic_request["date"] = date
+        with pytest.raises(InvalidDateValueError):
+            requests.check_request(basic_request)
 
 def test_check_invalid_time(basic_request):
     incorrect_times = ["dummy", "600", 600, ["0600", 600]]
@@ -103,6 +120,18 @@ def test_render_param():
 
     # Check one element creates list
     assert requests._render_params('tp') == ["228"]
+
+
+def test_render_implicit_dates(basic_request):
+    implicit_dates = "20050401/to/20050405/by/2"
+    explicit_dates = ["20050401", "20050403", "20050405"]
+    assert requests._render_dates(implicit_dates) == explicit_dates
+
+def test_render_explicit_dates(basic_request):
+    explicit_dates = ["20050401", "20050403", 20050405]
+    expected_dates = ["20050401", "20050403", "20050405"]
+    assert requests._render_dates(explicit_dates) == expected_dates
+    assert requests._render_dates(20050401) == ["20050401"]
 
 
 def test_render_grid_str():

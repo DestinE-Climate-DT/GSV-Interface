@@ -44,7 +44,7 @@ class InvalidDateValueError(InvalidValueError):
         self.value = value
         self.message = message if message \
             else f"Invalid valie '{value}' for key 'date'. " \
-                "'date' must be a eight-digit string with format 'YYYYMMDD'."
+                "'date' must be a eight-digit number with format 'YYYYMMDD'."
         super().__init__('date', self.value, self.message)
 
 
