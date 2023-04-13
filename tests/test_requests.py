@@ -122,6 +122,18 @@ def test_render_param():
     assert requests._render_params('tp') == ["228"]
 
 
+def test_render_implicit_dates(basic_request):
+    implicit_dates = "20050401/to/20050405/by/2"
+    explicit_dates = ["20050401", "20050403", "20050405"]
+    assert requests._render_dates(implicit_dates) == explicit_dates
+
+def test_render_explicit_dates(basic_request):
+    explicit_dates = ["20050401", "20050403", 20050405]
+    expected_dates = ["20050401", "20050403", "20050405"]
+    assert requests._render_dates(explicit_dates) == expected_dates
+    assert requests._render_dates(20050401) == ["20050401"]
+
+
 def test_render_grid_str():
     user_grid  = "72.0/36.0"
     grid = requests._render_grid(user_grid)
