@@ -203,6 +203,7 @@ def check_request(request: Dict):
         
         start_date = match.group(1)
         end_date = match.group(3) or match.group(4)
+
         check_date_valid(start_date)
 
         if end_date is not None:
@@ -347,7 +348,7 @@ def _render_dates(dates):
         start_date = match.group(1)
         end_date = match.group(3) or match.group(4)
         end_date = end_date if end_date else start_date
-        step = match.group(5) if match.group(5) else 1
+        step_date = int(match.group(5)) if match.group(5) else 1
 
         date_list = [start_date]
 
@@ -355,7 +356,7 @@ def _render_dates(dates):
             last_date =date_list[-1]
             next_date = datetime.strftime(
                 datetime.strptime(last_date, '%Y%m%d')
-                + timedelta(days=step),
+                + timedelta(days=step_date),
                 "%Y%m%d")
             
             if int(next_date) > int(end_date):
