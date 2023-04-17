@@ -41,6 +41,8 @@ shortname2grib = {
 }
 
 IMPLICIT_DATE_PATTERN = r'^(\d{8})(/to/(\d{8})|/to/(\d{8})/by/(\d+))?$'
+IMPLICIT_TIME_PATTERN = r'^(\d{4})(/to/(\d{4})|/to/(\d{4})/by/(\d+))?$'
+
 
 
 def split_requests_one_key(request_list, key_to_expand):
@@ -141,6 +143,20 @@ def check_date_valid(date: str, date_format='%Y%m%d'):
             )
 
 
+def check_time_valid(time: str, time_format='%H%M'):
+    """
+    Docstrings
+    """
+    try:
+        datetime.strptime(time, time_format)
+    except ValueError:
+        raise InvalidTimeValueError(
+            time,
+            "Could not interpret string {time} as a date" \
+            "Dates should follow format YYYYMMDD"
+            )
+
+
 def check_request(request: Dict):
     """
     Check validity of MARS request.
@@ -197,10 +213,10 @@ def check_request(request: Dict):
         match = re.match(
             IMPLICIT_DATE_PATTERN, dates
             )
-        
+
         if match is None:
             raise InvalidDateValueError(dates, "No mathing with regex")  # Improve msg
-        
+
         start_date = match.group(1)
         end_date = match.group(3) or match.group(4)
 
@@ -211,20 +227,46 @@ def check_request(request: Dict):
 
             if int(start_date) > int(end_date):
                 raise InvalidDateValueError(end_date, "end date must be bigger thatn start date") # Improve msg
-    
+
     else:
         raise InvalidDateValueError("Wrong type for dates...") # Imporove msg
-        
+
     # Check time
     times = request["time"]
-    if not isinstance(times, list):
+
+    if isinstance(times, int):
         times = [times]
 
-    for time in times:
-        if not isinstance(time, str):
-            raise InvalidTimeValueError(time)
-        if len(str(time)) != 4 or not re.search('\d{4}', str(time)):
-            raise InvalidTimeValueError(time)
+    # Explicit times as list or tuple
+    if isinstance(times, list) or isinstance(times, tuple):  # Explicit dates list
+        for time in times:
+            if len(str(time)) !=4 or not re.search('\d{4}', str(time)):
+                raise InvalidTimeValueError(time ,"Times do not contain 4 digits")  # Improve msg
+            check_time_valid(str(time))
+
+    # Implicit times as MARS-like string
+    elif isinstance(times, str):  # Implicit dates as MARS-like string
+        match = re.match(
+            IMPLICIT_TIME_PATTERN, times
+            )
+
+        if match is None:
+            raise InvalidTimeValueError(times, "No matching with regex")  # Improve msg
+
+        start_time = match.group(1)
+        end_time = match.group(3) or match.group(4)
+
+        check_time_valid(start_time)
+
+        if end_time is not None:
+            check_time_valid(end_time)
+
+            if int(start_time) > int(end_time):
+                raise InvalidTimeValueError(end_time, "end time must be bigger thatn start time") # Improve msg
+
+    else:
+        raise InvalidTimeValueError("Wrong type for times...") # Imporove msg
+
 
     # Check levtype
     levtype = request["levtype"]
@@ -251,6 +293,7 @@ def check_request(request: Dict):
             message="Unexpected key 'levelist' for variable with  " \
                 "'levtype': 'sfc'."
         )
+
     # Check levelist present for pl variables
     if levtype == "pl" and "levelist" not in request:
         raise MissingKeyError(
@@ -294,7 +337,7 @@ def check_request(request: Dict):
     # Check interpolation method
     if "method" in request:
         method = request["method"]
-        
+
         if method not in {'nn', 'con'}:
             raise InvalidInterpolationMethodError(method)
 
@@ -318,7 +361,6 @@ def _render_params(params: List | str) -> List:
     list[str]
         List of parameters as GRIB parameter numbers.
     """
-
     if not isinstance(params, list):
         params = [params]
 
@@ -341,7 +383,7 @@ def _render_dates(dates):
     # Explicit dates as list or tuple
     if isinstance(dates, list) or isinstance(dates, tuple):
         return [str(date) for date in dates]
-    
+
     # Implicit dates as MARS-like string
     if isinstance(dates, str):
         match = re.match(IMPLICIT_DATE_PATTERN, dates)
@@ -358,13 +400,50 @@ def _render_dates(dates):
                 datetime.strptime(last_date, '%Y%m%d')
                 + timedelta(days=step_date),
                 "%Y%m%d")
-            
+
             if int(next_date) > int(end_date):
                 break
 
             date_list.append(next_date)
 
         return date_list
+
+def _render_times(times):
+    """
+    Docsrings
+    """
+    # Explicit date as int
+    if isinstance(times, int):
+        return [str(times)]
+
+    # Explicit dates as list or tuple
+    if isinstance(times, list) or isinstance(times, tuple):
+        return [str(time) for time in times]
+
+    # Implicit dates as MARS-like string
+    if isinstance(times, str):
+        match = re.match(IMPLICIT_TIME_PATTERN, times)
+        start_time = match.group(1)
+        end_time = match.group(3) or match.group(4)
+        end_time = end_time if end_time else start_time
+        step_time = int(match.group(5)) if match.group(5) else 100  # 1h? Ensure which will be the default timestep
+
+        step_hours = step_time // 100
+        step_minutes = step_time % 100
+        end_time = datetime.strptime(end_time, '%H%M')
+        time_list = [start_time]
+
+        while True:
+            last_time = datetime.strptime(time_list[-1], '%H%M')
+            next_time = last_time \
+                + timedelta(hours=step_hours, minutes=step_minutes)
+
+            if next_time > end_time or next_time > datetime(year=1900, month=1, day=2):
+                break
+
+            time_list.append(datetime.strftime(next_time, '%H%M'))
+
+        return time_list
 
 
 
@@ -422,6 +501,7 @@ def process_request(user_request: Dict) -> Dict:
     # Render params shortNames to GRIB2 codes
     user_request["param"] = _render_params(user_request["param"])
     user_request["date"] = _render_dates(user_request["date"])
+    user_request["time"] = _render_times(user_request["time"])
 
     # Render output grid specification
     if "grid" in user_request:
