@@ -156,37 +156,22 @@ def check_time_valid(time: str, time_format='%H%M'):
             "Dates should follow format YYYYMMDD"
             )
 
-
-def check_request(request: Dict):
+def check_params(params):
     """
-    Check validity of MARS request.
-
-    Note: Currently this check is skipped as the actual
-    logic will depend a lot on the final schema structure
-    for FDB data.
-
-    Arguments:
-    ----------
-    request : dict
-        MARS request to check
+    Docstrings
     """
-    # Check compulsory fields
-    COMPULSORY_KEYS = ["date", "time", "param", "step", "levtype"]
-    for key in COMPULSORY_KEYS:
-        if key not in request:
-            raise MissingKeyError(key)
-
-    # Check params
-    params = request["param"]
+    # Create list for consistency
     if not isinstance(params, list):
         params = [params]
 
     for param in params:
+        # Check for unknown GRIB2 codes
         if not re.search('[a-zA-Z]', str(param)) and str(param) not in shortname2grib.values():
             raise UnknownVariableError(
                 variable=param,
                 message=f"Unknown variable with GRIB2 code {param}."
             )
+        # Check for unknown shortnames
         elif re.search('[a-zA-Z]', str(param)) and str(param) not in shortname2grib:
             raise UnknownVariableError(
                 variable=param,
@@ -194,9 +179,10 @@ def check_request(request: Dict):
                     f"GRIB key shortName must be used."
             )
 
-    # Check date
-    dates = request["date"]
-
+def check_dates(dates):
+    """
+    Docstrings
+    """
     # Explicit date as int
     if isinstance(dates, int):  # Explicit date as int
         dates = [dates]
@@ -231,9 +217,12 @@ def check_request(request: Dict):
     else:
         raise InvalidDateValueError("Wrong type for dates...") # Imporove msg
 
-    # Check time
-    times = request["time"]
 
+def check_times(times):
+    """
+    Docstrings
+    """
+    # Explicit time as int
     if isinstance(times, int):
         times = [times]
 
@@ -266,6 +255,30 @@ def check_request(request: Dict):
 
     else:
         raise InvalidTimeValueError("Wrong type for times...") # Imporove msg
+
+def check_request(request: Dict):
+    """
+    Check validity of MARS request.
+
+    Note: Currently this check is skipped as the actual
+    logic will depend a lot on the final schema structure
+    for FDB data.
+
+    Arguments:
+    ----------
+    request : dict
+        MARS request to check
+    """
+    # Check compulsory fields
+    COMPULSORY_KEYS = ["date", "time", "param", "step", "levtype"]
+    for key in COMPULSORY_KEYS:
+        if key not in request:
+            raise MissingKeyError(key)
+
+
+    check_params(request["param"])
+    check_dates(request["date"])
+    check_times(request["time"])
 
 
     # Check levtype

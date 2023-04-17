@@ -23,66 +23,59 @@ def test_check_missing_key():
         requests.check_request({"param": "165"})
 
 
-def test_check_invalid_param(basic_request):
+def test_check_invalid_param():
     incorrect_params = ["00", ["00", 0], "dummy", ["dummy", "dummy"]]
     for param in incorrect_params:
-        basic_request["param"] = param
         with pytest.raises(UnknownVariableError):
-            requests.check_request(basic_request)
+            requests.check_params(param)
 
 
-def test_check_invalid_explicit_date(basic_request):
+def test_check_invalid_explicit_date():
     incorrect_dates = ["dummy", "2015022", 2015022, "20150431",
                        20150431, ["20050101", "dummy"]]
     for date in incorrect_dates:
-        basic_request["date"] = date
         with pytest.raises(InvalidDateValueError):
-            requests.check_request(basic_request)
+            requests.check_dates(date)
 
-def test_check_invalid_implicit_date(basic_request):
+def test_check_invalid_implicit_date():
     dates = ["20050101/to/20050105/by/4a", "20050101/by/2",
              "20050101/to/2005011", "20050105/to/20050101",
              "20050431/to/20050501", "20050430/to/20050431"
              ]
     for date in dates:
-        basic_request["date"] = date
         with pytest.raises(InvalidDateValueError):
-            requests.check_request(basic_request)
+            requests.check_dates(date)
 
-def test_check_invalid_type_date(basic_request):
+def test_check_invalid_type_date():
     incorrect_dates = [None, 6.0, False]
     for date in incorrect_dates:
-        basic_request["date"] = date
         with pytest.raises(InvalidDateValueError):
-            requests.check_request(basic_request)
+            requests.check_dates(date)
 
-def test_check_invalid_explicit_time(basic_request):
+def test_check_invalid_explicit_time():
     incorrect_times = ["dummy", "600", 600, ["0600", 600]]
     for time in incorrect_times:
-        basic_request["time"] = time
         with pytest.raises(InvalidTimeValueError):
-            requests.check_request(basic_request)
+            requests.check_times(time)
 
-def test_check_invalid_implicit_time(basic_request):
+def test_check_invalid_implicit_time():
     incorrect_times = [
         "0000/to/0600/by/4a", "0000/by/400",
         "0000/to/123", "0600/to/0000",
         "0061/to/0600"
     ]
     for time in incorrect_times:
-        basic_request["time"] = time
         with pytest.raises(InvalidTimeValueError):
-            requests.check_request(basic_request)
+            requests.check_times(time)
 
 
-def test_check_invalid_type_time(basic_request):
+def test_check_invalid_type_time():
     incorrect_times = [
         None, 60.0, False
     ]
     for time in incorrect_times:
-        basic_request["time"] = time
         with pytest.raises(InvalidTimeValueError):
-            requests.check_request(basic_request)
+            requests.check_times(time)
 
 
 def test_check_invalid_levtype(basic_request):
@@ -171,7 +164,7 @@ def test_render_grid_str():
     assert grid == (72.0, 36.0)
 
 
-def test_render_grid_tuple(basic_request):
+def test_render_grid_tuple():
     user_grid = (72.0, 36.0)
     grid = requests._render_grid(user_grid)
     assert grid == (72.0, 36.0)
@@ -181,7 +174,7 @@ def test_render_grid_tuple(basic_request):
     assert grid == (72.0, 36.0)
 
 
-def test_render_grid_list(basic_request):
+def test_render_grid_list():
     user_grid = [72.0, 36.0]
     grid = requests._render_grid(user_grid)
     assert grid == (72.0, 36.0)
