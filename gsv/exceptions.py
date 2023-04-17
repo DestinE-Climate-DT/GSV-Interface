@@ -38,7 +38,7 @@ class InvalidValueError(Exception):
         super().__init__(self.message)
 
 
-class InvalidDateValueError(InvalidValueError):
+class InvalidDateError(InvalidValueError):
 
     def __init__(self, value, message=None):
         self.value = value
@@ -48,7 +48,7 @@ class InvalidDateValueError(InvalidValueError):
         super().__init__('date', self.value, self.message)
 
 
-class InvalidTimeValueError(InvalidValueError):
+class InvalidTimeError(InvalidValueError):
 
     def __init__(self, value, message=None):
         self.value = value

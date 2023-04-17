@@ -1,4 +1,5 @@
 from typing import Dict, List
+import typing as T
 from pathlib import Path
 from datetime import datetime, timedelta
 import yaml
@@ -8,7 +9,7 @@ from copy import deepcopy
 from gsv.exceptions import InvalidRequestError, InvalidTargetGridError, \
                            InvalidInterpolationMethodError, MissingKeyError, \
                            InvalidKeyError, UnexpectedKeyError, \
-                           InvalidTimeValueError, InvalidDateValueError, \
+                           InvalidTimeError, InvalidDateError, \
                            UnknownVariableError
 
 
@@ -64,14 +65,29 @@ def split_requests_one_key(request_list, key_to_expand):
     return new_list
 
 
-def split_request(request, ordered_keys):
+def split_request(request: dict, ordered_keys: List) -> List:
     """
-    IMPROVE
-    Take a request with some keys with multiples values, and split it
-    into different request, each one with only one value on those keys.
+    Split a request into a list of requests.
 
-    The list of requests is ordered according to a hierarchy which is
-    specified in the ordered_keys list.
+    Keys with more than one value are expanded into different requests,
+    each one asking for a single value for that key.The set of keys
+    to expand is determined by the user.
+
+    Arguments:
+    ----------
+    request : dict
+        MARS request to split
+    ordered_keys : list
+        List of keys to expand. Keys of request not present in
+        ordered_keys will not be expanded. The order of the keys
+        determine the order of the resulting list (first keys
+        change slower).
+
+    Returns:
+    --------
+    list
+        List of MARS requets with some (or all) keys expanded into
+        different requests.
     """
     # Search for keys to expands
     keys_to_expand = []
@@ -106,7 +122,7 @@ def filter_request(request: Dict, keys: List):
     return {key: request.get(key, None) for key in request.keys() & keys}
 
 
-def count_combinations(request, keys):
+def count_combinations(request: Dict, keys: List[str]):
     """
     Count combinations of any subset of keys in a request.
 
@@ -115,7 +131,8 @@ def count_combinations(request, keys):
     request : dict
         Request to count combinations on.
     keys : list[str]
-        List of keys to consider when counting combinations.
+        List of keys to consider when counting combinations. Keys
+        that are not in this list will not contribute to the counting.
 
     Returns:
     --------
@@ -129,36 +146,67 @@ def count_combinations(request, keys):
     return combinations
 
 
-def check_date_valid(date: str, date_format='%Y%m%d'):
+#Improve. Does it make sense to enable different formats.
+# Error msg and docs already specify one.
+def check_date_valid(date: str, date_format: T.Optional[str]='%Y%m%d'):
     """
-    Docstrings
+    Check that a date is valid.
+
+    Arguments:
+    ----------
+    date : str
+        Date represented as string with format YYYYMMDD.
+    date_format : str
+        Format in which date input is expcted (default YYYYMMDD).
     """
     try:
         datetime.strptime(date, date_format)
     except ValueError:
-        raise InvalidDateValueError(
+        raise InvalidDateError(
             date,
-            "Could not interpret string {date} as a date" \
+            f"Could not interpret string {date} as a date"
             "Dates should follow format YYYYMMDD"
             )
 
-
-def check_time_valid(time: str, time_format='%H%M'):
+# Improve. Same as above
+def check_time_valid(time: str, time_format: T.Optional[str]='%H%M'):
     """
-    Docstrings
+    Check that a time is valid.
+
+    Arguments:
+    ----------
+    time : str
+        Time represented as string with format hhmm
+    time_format : str
+        Format in which time input is expected (default hhmm)
     """
     try:
         datetime.strptime(time, time_format)
     except ValueError:
-        raise InvalidTimeValueError(
+        raise InvalidTimeError(
             time,
-            "Could not interpret string {time} as a date" \
+            "Could not interpret string {time} as a date"
             "Dates should follow format YYYYMMDD"
             )
 
-def check_params(params):
+def check_params(params: List[str | int]):
     """
-    Docstrings
+    Check `param` key of request.
+
+    Params can be either GRIB2 codes or GRIB short names.
+
+    Strings with no alphanumeric characters are interpreted as
+    GRIB2 codes. GRIB2 can be either parsed either as strings
+    or integers. Accepted GRIB2 codes are those in shortname2grib
+    values.
+
+    Strings with at least one alphanumeric character are interpreted as
+    short names. Short names must be parsed as strings. Accepted
+    short names are those in shortname2grib keys.
+
+    Arguments:
+    ----------
+    params : list[str | int]
     """
     # Create list for consistency
     if not isinstance(params, list):
@@ -166,42 +214,77 @@ def check_params(params):
 
     for param in params:
         # Check for unknown GRIB2 codes
-        if not re.search('[a-zA-Z]', str(param)) and str(param) not in shortname2grib.values():
+        if not re.search('[a-zA-Z]', str(param)) \
+        and str(param) not in shortname2grib.values():
             raise UnknownVariableError(
                 variable=param,
                 message=f"Unknown variable with GRIB2 code {param}."
             )
         # Check for unknown shortnames
-        elif re.search('[a-zA-Z]', str(param)) and str(param) not in shortname2grib:
+        elif re.search('[a-zA-Z]', str(param)) \
+        and str(param) not in shortname2grib:
             raise UnknownVariableError(
                 variable=param,
-                message=f"Unknown variable with short name {param}. " \
+                message=f"Unknown variable with short name {param}. "
                     f"GRIB key shortName must be used."
             )
 
-def check_dates(dates):
+
+def check_dates(dates: List | str | int):
     """
-    Docstrings
+    Check `date` key of request.
+
+    Dates can be parsed as explicit dates or implicit dates.
+
+    Explicit dates must specify all the requested dates in a list
+    or a tuple. Dates can be either integer or string. In both cases
+    the number of digits must be exactly 8. Dates must follow
+    format YYYYMMDD.
+
+    Implicit dates are parsed as strings following a MARS-like syntax:
+      - `20050401/to/20050405` will request all dates from `20050401`
+      to `20050405`
+      - `20050401/to/20050405/by/2` will request dates from `20050401`
+      to `20050405` with a timestep of 2 days.
+      - To specify a non-equally-spaced set of dates use explicit
+      request.
+
+    Arguments:
+    ----------
+    dates : list | str | int
+        Set of dates to check parsed as either explicit or implcit
+        dates.
     """
-    # Explicit date as int
+    # Unique explicit date as int
     if isinstance(dates, int):  # Explicit date as int
         dates = [dates]
 
     # Explicit dates as list or tuple
-    if isinstance(dates, list) or isinstance(dates, tuple):  # Explicit dates list
+    if isinstance(dates, list) or isinstance(dates, tuple):
         for date in dates:
             if len(str(date)) !=8 or not re.search('\d{8}', str(date)):
-                raise InvalidDateValueError(date ,"Dates do not contain 8 digits")  # Improve msg
+                raise InvalidDateError(
+                    date,
+                    f"Cannot interpret date string {date}. Date must be "
+                    "an 8-digit number with format YYYYMMDD."
+                    )
             check_date_valid(str(date))
 
     # Implicit dates as MARS-like string
-    elif isinstance(dates, str):  # Implicit dates as MARS-like string
+    elif isinstance(dates, str):
         match = re.match(
             IMPLICIT_DATE_PATTERN, dates
             )
 
         if match is None:
-            raise InvalidDateValueError(dates, "No mathing with regex")  # Improve msg
+            raise InvalidDateError(
+                dates,
+                f"Could not interpret implicit dates request {dates}. "
+                "Use format YYYYMMDD to ask for a unique date. "
+                "Use YYYYMMDD/to/YYYYMMDD to ask for a range of dates. "
+                "Use YYYYMMDD/to/YYYYMMDD/by/N to ask for a range of dates "
+                "with a timestep of N days."
+                )
 
         start_date = match.group(1)
         end_date = match.group(3) or match.group(4)
@@ -212,25 +295,63 @@ def check_dates(dates):
             check_date_valid(end_date)
 
             if int(start_date) > int(end_date):
-                raise InvalidDateValueError(end_date, "end date must be bigger thatn start date") # Improve msg
+                raise InvalidDateError(
+                    dates,
+                    f"Invalid implicit date {dates}. Start date cannot be "
+                    "larger than end date."
+                    )
 
     else:
-        raise InvalidDateValueError("Wrong type for dates...") # Imporove msg
+        raise InvalidDateError(
+            dates,
+            "Wrong type for key 'date'. Use list of strings for explicit "
+            "dates request or a string for implicit dates request."
+        )
 
 
-def check_times(times):
+def check_times(times: List | str | int):
     """
-    Docstrings
+    Check `time` key of request.
+
+    Times are parsed as explicit times or implicit times.
+
+    Explicit times must specify all the requested times in a list
+    or a tuple. Times can be either integer or string. In both cases
+    the number of digits must be exactly 4. Dates must follow
+    format hhmm.
+
+    Implicit times are parsed as strings following a MARS-like syntax:
+      - `0000/to/1800` will request times from `0000`
+      to `1800` with the default timestep of 1 hour
+      - `0000/to/1800/by/0600` will request dates from `0000`
+      to `1800` with a timestep of 6 hours.
+      - To specify a non-equally-spaced set of times use explicit
+      request.
+
+    Note: The use of integers to specify times is highly discouraged,
+    as integers with three digits will fail the check. This is
+    intended to avoid ambigous strings as '120' which could be
+    interpreted either as '01:20' or '12:00'.
+
+    Arguments:
+    ----------
+    times : list | str | int
+        Set of dates to check parsed as either explicit or implcit
+        dates.
     """
     # Explicit time as int
     if isinstance(times, int):
         times = [times]
 
     # Explicit times as list or tuple
-    if isinstance(times, list) or isinstance(times, tuple):  # Explicit dates list
+    if isinstance(times, list) or isinstance(times, tuple):
         for time in times:
             if len(str(time)) !=4 or not re.search('\d{4}', str(time)):
-                raise InvalidTimeValueError(time ,"Times do not contain 4 digits")  # Improve msg
+                raise InvalidTimeError(
+                    time,
+                    f"Cannot interpret time string {time}. Time must be " \
+                    "a 4-digit number with format hhmm."
+                    )
             check_time_valid(str(time))
 
     # Implicit times as MARS-like string
@@ -240,7 +361,14 @@ def check_times(times):
             )
 
         if match is None:
-            raise InvalidTimeValueError(times, "No matching with regex")  # Improve msg
+            raise InvalidTimeError(
+                times,
+                f"Could not interpret implicit times request {times}. " \
+                "Use format hhmm to ask for a unique time. "
+                "Use hhmm/to/hhmm to ask for a range of times. " \
+                "Use hhmm/to/hhmm/by/hhmm to ask for a range of times " \
+                "with a timestep of hh hours and mm minutes."
+                )
 
         start_time = match.group(1)
         end_time = match.group(3) or match.group(4)
@@ -251,18 +379,24 @@ def check_times(times):
             check_time_valid(end_time)
 
             if int(start_time) > int(end_time):
-                raise InvalidTimeValueError(end_time, "end time must be bigger thatn start time") # Improve msg
+                raise InvalidTimeError(
+                    end_time,
+                    f"Invalid implicit time {times}. Start time cannot be "
+                    "larger than end time."
+                    )
 
     else:
-        raise InvalidTimeValueError("Wrong type for times...") # Imporove msg
+        raise InvalidTimeError(
+            times,
+            "Wrong type for key 'time'. Use list of strings for explicit "
+            "times request or a string for implicit times request."
+            )
 
+
+# Improve function and docstrigns.
 def check_request(request: Dict):
     """
-    Check validity of MARS request.
-
-    Note: Currently this check is skipped as the actual
-    logic will depend a lot on the final schema structure
-    for FDB data.
+    Check validity of request.
 
     Arguments:
     ----------
@@ -326,7 +460,7 @@ def check_request(request: Dict):
             if len(grid) != 2:
                 raise InvalidTargetGridError(
                     grid,
-                    f"Unexpected number of values for key 'grid': {grid}. " \
+                    f"Unexpected number of values for key 'grid': {grid}. "
                     f"{len(grid)} were given (2 were expected)."
                 )
 
@@ -335,15 +469,15 @@ def check_request(request: Dict):
         except ValueError:
             raise InvalidTargetGridError(
                 grid,
-                f"Could not interpret key 'grid': {grid}. Grid must " \
-                "parsed as a string with format '1.0/1.0' or as tuple of " \
+                f"Could not interpret key 'grid': {grid}. Grid must "
+                "parsed as a string with format '1.0/1.0' or as tuple of "
                 "floats."
             )
 
         if grid[0] < 0 or grid[1] < 0:
             raise InvalidTargetGridError(
                 grid,
-                f"Invalid value for key 'grid': {grid}. " \
+                f"Invalid value for key 'grid': {grid}. "
                 "Grid values must be positive"
             )
 
@@ -355,7 +489,7 @@ def check_request(request: Dict):
             raise InvalidInterpolationMethodError(method)
 
 
-def _render_params(params: List | str) -> List:
+def _render_params(params: List[str | int] | str) -> List[str]:
     """
     Convert shortnames into GRIB parameter numbers
     if needed.
@@ -385,9 +519,22 @@ def _render_params(params: List | str) -> List:
         ))
 
 
-def _render_dates(dates):
+def _render_dates(dates: List | str | int) -> List[str]:
     """
-    Docsrings
+    Convert dates into list of explicit dates if needed.
+
+    Arguments:
+    ----------
+    dates : List | str | int
+        Set of dates parsed as either explicit or implcit dates.
+        Explicit dates are converted to a list of strings
+        for consistency. Implcit dates are first converted to
+        explicit dates and returned as list of strings.
+
+    Returns:
+    --------
+    list[str]
+        Set of dates as list of strings.
     """
     # Explicit date as int
     if isinstance(dates, int):
@@ -421,9 +568,23 @@ def _render_dates(dates):
 
         return date_list
 
-def _render_times(times):
+
+def _render_times(times: List | str | int) -> List[str]:
     """
-    Docsrings
+    Convert time into list of explicit times if needed.
+
+    Arguments:
+    ----------
+    times : List | str | int
+        Set of times parsed as either explicit or implcit times.
+        Explicit times are converted to a list of strings
+        for consistency. Implcit times are first converted to
+        explicit times and returned as list of strings.
+
+    Returns:
+    --------
+    list[str]
+        Set of times as list of strings.
     """
     # Explicit date as int
     if isinstance(times, int):
@@ -439,7 +600,7 @@ def _render_times(times):
         start_time = match.group(1)
         end_time = match.group(3) or match.group(4)
         end_time = end_time if end_time else start_time
-        step_time = int(match.group(5)) if match.group(5) else 100  # 1h? Ensure which will be the default timestep
+        step_time = int(match.group(5)) if match.group(5) else 100 # Otherwise?
 
         step_hours = step_time // 100
         step_minutes = step_time % 100
@@ -451,7 +612,9 @@ def _render_times(times):
             next_time = last_time \
                 + timedelta(hours=step_hours, minutes=step_minutes)
 
-            if next_time > end_time or next_time > datetime(year=1900, month=1, day=2):
+            if (next_time > end_time or
+                   next_time > datetime(year=1900, month=1, day=2)
+            ):
                 break
 
             time_list.append(datetime.strftime(next_time, '%H%M'))
@@ -459,11 +622,15 @@ def _render_times(times):
         return time_list
 
 
-
+# NOW IMPROVE
 def _render_grid(grid):
     """
-    Convert grid key requested by user to a tuple of floats
-    representing spacing in degrees in each dimension.
+    Convert grid specification to tuple of floats, if needed.
+
+    Arguments:
+    ----------
+    grid
+        Grid....
     """
     if isinstance(grid, str):
         grid = tuple(grid.split('/'))
@@ -473,17 +640,17 @@ def _render_grid(grid):
 
 def load_yaml(path) -> Dict:
     """
-    Read a MARS request from a YAML file.
+    Read request from YAML file.
 
     Arguments:
     ----------
     path : str
-        Path to a YAML file containing the MARS request
+        Path to YAML file containing the request
 
     Returns:
     --------
     dict
-        MARS request in a Python dict format a read from a YAML file
+        Request in a Python dict format
     """
     with open(path) as f:
         request = yaml.load(f, Loader=yaml.loader.SafeLoader)
@@ -491,25 +658,26 @@ def load_yaml(path) -> Dict:
     return request
 
 
-def process_request(user_request: Dict) -> Dict:
+def process_request(user_request: Dict[str, T.Any]) -> Dict[str, T.Any]:
     """
     Process user-friendly MARS request to pyfdb-readable syntax.
 
-    Note: Support for "user-friendly" MARS syntax is not
-    currently implemented, so user_request must be already
-    in a format pyfdb can read. In the meantime, this functions
-    just returns the user_request without further processing,
-    acting as a placeholder.
+    Params are converted to list of strings containing GRIB2 codes.
+    Dates are converted to explicit list of dates as strings.
+    Times are converted to explicit list of times as strings.
+    Output grid is converted to a tuple of two float numbers
+    representing the resolution in degrees along dimensions lon and lat
+    respectively.
 
     Arguments:
     ----------
     user_request : dict
-        MARS request in user-friendly dict format
+        Request in user-friendly dict format
 
     Returns:
     --------
     dict
-        MARS request in pyfdb-readable format
+        Request in pyfdb-readable format
     """
     # Render params shortNames to GRIB2 codes
     user_request["param"] = _render_params(user_request["param"])
@@ -523,7 +691,7 @@ def process_request(user_request: Dict) -> Dict:
     return user_request
 
 
-def parse_request(user_request):
+def parse_request(user_request: str | Dict[str, T.Any]) -> Dict[str, T.Any]:
     """
     Interpret user request and convert it to pyfdb-readable dict.
 

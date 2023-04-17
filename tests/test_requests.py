@@ -4,7 +4,7 @@ from gsv import requests
 from gsv.exceptions import InvalidRequestError, InvalidTargetGridError, \
                            InvalidInterpolationMethodError, MissingKeyError, \
                            InvalidKeyError, UnexpectedKeyError, \
-                           InvalidTimeValueError, InvalidDateValueError, \
+                           InvalidTimeError, InvalidDateError, \
                            UnknownVariableError
 
 
@@ -34,7 +34,7 @@ def test_check_invalid_explicit_date():
     incorrect_dates = ["dummy", "2015022", 2015022, "20150431",
                        20150431, ["20050101", "dummy"]]
     for date in incorrect_dates:
-        with pytest.raises(InvalidDateValueError):
+        with pytest.raises(InvalidDateError):
             requests.check_dates(date)
 
 def test_check_invalid_implicit_date():
@@ -43,19 +43,19 @@ def test_check_invalid_implicit_date():
              "20050431/to/20050501", "20050430/to/20050431"
              ]
     for date in dates:
-        with pytest.raises(InvalidDateValueError):
+        with pytest.raises(InvalidDateError):
             requests.check_dates(date)
 
 def test_check_invalid_type_date():
     incorrect_dates = [None, 6.0, False]
     for date in incorrect_dates:
-        with pytest.raises(InvalidDateValueError):
+        with pytest.raises(InvalidDateError):
             requests.check_dates(date)
 
 def test_check_invalid_explicit_time():
     incorrect_times = ["dummy", "600", 600, ["0600", 600]]
     for time in incorrect_times:
-        with pytest.raises(InvalidTimeValueError):
+        with pytest.raises(InvalidTimeError):
             requests.check_times(time)
 
 def test_check_invalid_implicit_time():
@@ -65,7 +65,7 @@ def test_check_invalid_implicit_time():
         "0061/to/0600"
     ]
     for time in incorrect_times:
-        with pytest.raises(InvalidTimeValueError):
+        with pytest.raises(InvalidTimeError):
             requests.check_times(time)
 
 
@@ -74,7 +74,7 @@ def test_check_invalid_type_time():
         None, 60.0, False
     ]
     for time in incorrect_times:
-        with pytest.raises(InvalidTimeValueError):
+        with pytest.raises(InvalidTimeError):
             requests.check_times(time)
 
 
