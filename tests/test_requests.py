@@ -50,14 +50,35 @@ def test_check_invalid_implicit_date(basic_request):
             requests.check_request(basic_request)
 
 def test_check_invalid_type_date(basic_request):
-    incorrect_dates = [None, 6.0]
+    incorrect_dates = [None, 6.0, False]
     for date in incorrect_dates:
         basic_request["date"] = date
         with pytest.raises(InvalidDateValueError):
             requests.check_request(basic_request)
 
-def test_check_invalid_time(basic_request):
+def test_check_invalid_explicit_time(basic_request):
     incorrect_times = ["dummy", "600", 600, ["0600", 600]]
+    for time in incorrect_times:
+        basic_request["time"] = time
+        with pytest.raises(InvalidTimeValueError):
+            requests.check_request(basic_request)
+
+def test_check_invalid_implicit_time(basic_request):
+    incorrect_times = [
+        "0000/to/0600/by/4a", "0000/by/400",
+        "0000/to/123", "0600/to/0000",
+        "0061/to/0600"
+    ]
+    for time in incorrect_times:
+        basic_request["time"] = time
+        with pytest.raises(InvalidTimeValueError):
+            requests.check_request(basic_request)
+
+
+def test_check_invalid_type_time(basic_request):
+    incorrect_times = [
+        None, 60.0, False
+    ]
     for time in incorrect_times:
         basic_request["time"] = time
         with pytest.raises(InvalidTimeValueError):
@@ -122,17 +143,27 @@ def test_render_param():
     assert requests._render_params('tp') == ["228"]
 
 
-def test_render_implicit_dates(basic_request):
+def test_render_implicit_dates():
     implicit_dates = "20050401/to/20050405/by/2"
     explicit_dates = ["20050401", "20050403", "20050405"]
     assert requests._render_dates(implicit_dates) == explicit_dates
 
-def test_render_explicit_dates(basic_request):
+def test_render_explicit_dates():
     explicit_dates = ["20050401", "20050403", 20050405]
     expected_dates = ["20050401", "20050403", "20050405"]
     assert requests._render_dates(explicit_dates) == expected_dates
     assert requests._render_dates(20050401) == ["20050401"]
 
+def test_render_implicit_times():
+    implicit_times = "0000/to/1800/by/600"
+    explicit_times = ["0000", "0600", "1200", "1800"]
+    assert requests._render_times(implicit_times) == explicit_times
+
+def test_render_explicit_times():
+    explicit_times = ["0600", "1200", 1800]
+    expected_times = ["0600", "1200", "1800"]
+    assert requests._render_times(explicit_times) == expected_times
+    assert requests._render_times(1200) == ["1200"]
 
 def test_render_grid_str():
     user_grid  = "72.0/36.0"
