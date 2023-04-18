@@ -1,7 +1,6 @@
 from typing import Dict, Tuple, List, Any, BinaryIO, Optional, Union
 from pathlib import Path
 import warnings
-import time
 
 import numpy as np
 import xarray as xr
@@ -11,7 +10,7 @@ from gsv import requests
 from gsv.message_iterator import MessageIterator
 from gsv.decoder import decode_message
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
-from gsv.grids import LonLatGrid
+from gsv.grids import Grid, LonLatGrid
 from gsv.exceptions import InvalidInterpolationMethodError, \
                            MissingDatasetError, MissingGSVMessageError
 
@@ -51,7 +50,8 @@ class GSVRetriever:
     data_variables : dict[str, dict[str, xr.DataArray]]
         Nested dictionary to store all the decoded 2D DataArrays.
         Top level keys are variable names. Second level keys
-        are vertical levels. Ex. {"sst": {"1000": array_1, "500": array_2}}.
+        are vertical levels. Ex. {"sst": {"1000": array_1,
+        "500": array_2}}.
     ds : xr.Dataset
         Resulting dataset after merging all DataArrays
         stored in `data_variables`.
@@ -73,17 +73,31 @@ class GSVRetriever:
         """
         Get the original grid in which GSV is written.
 
-        Note: currently it is harcoded to return LonLatGrid(5000, 2500), as
-        it is the grid in which testing FDB has been set. This implementation
-        could change depending on what grid(s) we choose to store the final
-        GSV data in. In the final version, some logic could be needed
-        in order to identify the input_grid.
+        Note: currently it is harcoded to return LonLatGrid(5000, 2500)
+        as that is the grid in which testing FDB has been set.
+        This implementation could change depending on what grid(s)
+        we choose to store the final GSV data in. In the final version,
+        some logic could be needed in order to identify the input_grid.
         """
         self.input_grid = LonLatGrid(5000, 2500)
 
-    def _get_output_grid(self, request):
+    def _get_output_grid(self, request: Dict[str, Any]):
         """
-        Docstrings
+        Get the output grid from the request.
+
+        If the 'grid' key is present in request, target grid is
+        interpretedas a regular lon/lat with the corresponding
+        resolution in degrees. Value of 'grid' must be a list
+        (or tuple) of two float numbers, representing the resolution
+        (in degrees) along dimensions lon and lat respectively.
+
+        If the 'grid' key is not present, target grid is equal to
+        input grid.
+
+        Arguments
+        ---------
+        request : dict
+            Data request in Python dict format.
         """
         if 'grid' in request:
             deg_lon, deg_lat = request["grid"]
@@ -94,33 +108,54 @@ class GSVRetriever:
         else:
             self.output_grid = self.input_grid
 
-
-    def _get_interpolation_method(self, request):
+    def _get_interpolation_method(self, request: Dict[str, Any]):
         """
-        Docstrings
+        Get the interpolation method from the request.
+
+        Interpolation method must one of 'nn' or 'con'. If the 'grid'
+        key is not specified in the request, the interpolation method
+        is set to None.
+
+        If no interpolation is specified, default one is 'nn'.
+
+        Arguments
+        ---------
+        request : dict
+            Data request in Python dict format.
         """
         if 'grid' not in request:
             self.interpolation_method = None
 
             if 'method' in request:
                 warnings.warn(
-                    f"WARNING: Interpolation method '{request['method']}' " \
-                    "was specified without requesting any target grid. " \
-                    "Interpolation will be skipped. If interpolation " \
-                    "is wanted, please specify 'grid' and 'method' keys " \
+                    f"WARNING: Interpolation method '{request['method']}' "
+                    "was specified without requesting any target grid. "
+                    "Interpolation will be skipped. If interpolation "
+                    "is wanted, please specify 'grid' and 'method' keys "
                     "in request."
                 )
         else:
             self.interpolation_method = request.get('method', 'nn')
 
-    def _get_output_region(self, request):
+    def _get_output_region(self, request: Dict[str, Any]):
         raise NotImplementedError(
             f"Selecting an output region is not supported."
         )
 
     def _list(self, request) -> pyfdb.ListIterator:
         """
-        Docstrings
+        Call fdb-list to get a list of FDB messages matching request.
+
+        Arguments
+        ---------
+        request: dict
+            Dictionary with MARS keys to request.
+
+        Returns
+        -------
+        pyfdb.ListIterator
+            Iterator that runs over all the messages that match the
+            given request, without reading the message content.
         """
         mars_request = requests.filter_request(request, self.MARS_KEYS)
         return self.fdb.list(mars_request)
@@ -132,16 +167,14 @@ class GSVRetriever:
         Arguments
         ---------
         request : dict
-            Dictionary with MARS keys to requests
-            MARS key values must be either strings
-            or list of strings.
+            Dictionary with MARS keys to requests.
         
         Returns
         -------
         pyfdb.Datareader
             File-like object that can be used to read
-            over all the GRIB messages in FDB that matches
-            the request
+            over all the GRIB messages in FDB that match
+            the request.
         """
         mars_request = requests.filter_request(request, self.MARS_KEYS)
         return self.fdb.retrieve(mars_request)
