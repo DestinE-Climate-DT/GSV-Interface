@@ -5,7 +5,7 @@
 # This script cannot be executed in MN4 since there is no
 # outwards internet connection to download data from CDS
 
-module load cdsapi
+module load cdsapi/0.2.3-foss-2015a-Python-3.7.3
 
 
 # Download file with cdsapi
