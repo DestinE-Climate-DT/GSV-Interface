@@ -221,7 +221,7 @@ def check_step_valid(step: str):
         )
     else:
         if step < 0:
-            raise InvalidLevelError(
+            raise InvalidStepError(
                 step,
                 f"Invalid value in 'step': '{step}'. "
                 "Steps must be positive integers."
@@ -543,7 +543,7 @@ def check_steps(steps: list | str | int):
     # Explicit steps as list
     if isinstance(steps, list) or isinstance(steps, tuple):
         for step in steps:
-            check_level_valid(str(step))
+            check_step_valid(str(step))
 
     else:
         raise InvalidStepError(
