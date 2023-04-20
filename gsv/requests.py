@@ -45,11 +45,30 @@ IMPLICIT_DATE_PATTERN = r'^(\d{8})(/to/(\d{8})|/to/(\d{8})/by/(\d+))?$'
 IMPLICIT_TIME_PATTERN = r'^(\d{4})(/to/(\d{4})|/to/(\d{4})/by/(\d+))?$'
 
 
-def split_requests_one_key(request_list, key_to_expand):
+def expand_request_key(
+        request_list: List[Dict], key_to_expand: str
+        ) -> List[Dict]:
     """
-    Take a list of requests and a specific key with more than
-    one value, and return a bigger list with that key splitted
-    in different requets, taking into account all the combinations.
+    Expand a key of a request into different requests.
+
+    Expanding a key refers to taking a dictionary having a list
+    of values for a given key and returning a list of request,
+    each one having a unique element as a value for that key.
+ 
+    Arguments
+    ---------
+    request_lsit : list
+        List of request to expand. A unique request or
+        several requests can be parsed.
+    key_to_expand : str
+        Key that will be used to expand the request_list
+        into a bigger list.
+
+    Returns
+    -------
+    list
+        List of request where the specified key has been expanded
+        into different requests.
     """
     new_list = []
 
@@ -92,7 +111,7 @@ def split_request(request: Dict, ordered_keys: List) -> List:
     for key in ordered_keys:
 
         if key in request and  isinstance(request[key], list):
-            request_list = split_requests_one_key(request_list, key)
+            request_list = expand_request_key(request_list, key)
 
     return request_list
 
