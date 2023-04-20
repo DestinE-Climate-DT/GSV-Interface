@@ -5,7 +5,7 @@ from gsv.exceptions import InvalidRequestError, InvalidTargetGridError, \
                            InvalidInterpolationMethodError, MissingKeyError, \
                            InvalidKeyError, UnexpectedKeyError, \
                            InvalidTimeError, InvalidDateError, \
-                           UnknownVariableError
+                           UnknownVariableError, InvalidLevelError
 
 
 def test_filter_request(basic_request, request_interp_nn, mars_keys):
@@ -104,6 +104,27 @@ def test_check_unexpected_levelist(basic_request):
 def test_check_missing_levelist(basic_request):
     basic_request["levtype"] = "pl"
     with pytest.raises(MissingKeyError):
+        requests.check_request(basic_request)
+
+
+def test_check_invalid_levelist(basic_request):
+    basic_request["levtype"] = "pl"
+    incorrect_levelists = [
+        "2a", "2.5", 2.0, [100, 3.5], False, None, "-100"
+    ]
+    for levelist in incorrect_levelists:
+        basic_request["levelist"] = levelist
+        with pytest.raises(InvalidLevelError):
+            requests.check_request(basic_request)
+
+
+def test_check_correct_levelsits(basic_request):
+    basic_request["levtype"] = "pl"
+    correct_levelists = [
+        100, "100", [100, 300], ("100", "300"), (100, "300")
+    ]
+    for levelist in correct_levelists:
+        basic_request["levelist"] = levelist
         requests.check_request(basic_request)
 
 
