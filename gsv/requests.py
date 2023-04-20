@@ -851,6 +851,7 @@ def process_request(user_request: Dict[str, T.Any]) -> Dict[str, T.Any]:
     # Render output grid specification
     if "grid" in user_request:
         user_request["grid"] = _render_grid(user_request["grid"])
+        user_request["method"] = user_request.get("method", "nn")
 
     return user_request
 
