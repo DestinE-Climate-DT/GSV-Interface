@@ -600,7 +600,7 @@ def check_request(request: Dict):
         MARS request to check
     """
     # Check compulsory fields
-    COMPULSORY_KEYS = ["date", "time", "param", "levtype"]
+    COMPULSORY_KEYS = ["date", "time", "step", "param", "levtype"]
     for key in COMPULSORY_KEYS:
         if key not in request:
             raise MissingKeyError(key)
@@ -608,14 +608,11 @@ def check_request(request: Dict):
     check_params(request["param"])
     check_dates(request["date"])
     check_times(request["time"])
+    check_steps(request["step"])
     check_levtype(request["levtype"])
 
     # Check levtype and levelist
     check_requested_levels(request)
-
-    # Check step
-    if "step" in request:
-        check_steps(request["step"])
 
     # Check output grid
     if "grid" in request:
@@ -850,10 +847,6 @@ def process_request(user_request: Dict[str, T.Any]) -> Dict[str, T.Any]:
     user_request["param"] = _render_params(user_request["param"])
     user_request["date"] = _render_dates(user_request["date"])
     user_request["time"] = _render_times(user_request["time"])
-
-    # Hardcode default step for fdb-test data
-    if "step" not in user_request:
-        user_request["step"] = "0"
 
     # Render output grid specification
     if "grid" in user_request:

@@ -5,7 +5,8 @@ from gsv.exceptions import InvalidRequestError, InvalidTargetGridError, \
                            InvalidInterpolationMethodError, MissingKeyError, \
                            InvalidKeyError, UnexpectedKeyError, \
                            InvalidTimeError, InvalidDateError, \
-                           UnknownVariableError, InvalidLevelError
+                           UnknownVariableError, InvalidLevelError, \
+                           InvalidStepError
 
 def test_split_request(basic_request):
     ordered_keys = ["step", "param", "date", "time", "levtype", "levelist"]
@@ -101,6 +102,13 @@ def test_check_invalid_type_time():
         with pytest.raises(InvalidTimeError):
             requests.check_times(time)
 
+def test_check_invalid_step():
+    incorrect_steps = [
+        "2a", "2.5", 2.0, [100, 3.5], False, None, "-100"
+    ]
+    for step in incorrect_steps:
+        with pytest.raises(InvalidStepError):
+            requests.check_steps(step)
 
 def test_check_invalid_levtype(basic_request):
     basic_request["levtype"] = "dummy"
@@ -202,6 +210,7 @@ def test_render_explicit_times():
     expected_times = ["0600", "1200", "1800"]
     assert requests._render_times(explicit_times) == expected_times
     assert requests._render_times(1200) == ["1200"]
+
 
 def test_render_grid_str():
     user_grid  = "72.0/36.0"
