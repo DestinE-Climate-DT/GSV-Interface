@@ -10,7 +10,7 @@ from gsv.exceptions import InvalidRequestError, InvalidTargetGridError, \
                            InvalidInterpolationMethodError, MissingKeyError, \
                            InvalidKeyError, UnexpectedKeyError, \
                            InvalidTimeError, InvalidDateError, \
-                           UnknownVariableError
+                           UnknownVariableError, InvalidLevelError
 
 
 shortname2grib = {
@@ -36,7 +36,7 @@ shortname2grib = {
     "skt": "235",
     "nsf": "150171",
     "100u": "228246",
-    "100v": "28247",
+    "100v": "228247",
     "100si": "228249",
     "10wdir": "260260"
 }
@@ -45,10 +45,8 @@ IMPLICIT_DATE_PATTERN = r'^(\d{8})(/to/(\d{8})|/to/(\d{8})/by/(\d+))?$'
 IMPLICIT_TIME_PATTERN = r'^(\d{4})(/to/(\d{4})|/to/(\d{4})/by/(\d+))?$'
 
 
-
 def split_requests_one_key(request_list, key_to_expand):
     """
-    IMPROVE
     Take a list of requests and a specific key with more than
     one value, and return a bigger list with that key splitted
     in different requets, taking into account all the combinations.
@@ -65,7 +63,7 @@ def split_requests_one_key(request_list, key_to_expand):
     return new_list
 
 
-def split_request(request: dict, ordered_keys: List) -> List:
+def split_request(request: Dict, ordered_keys: List) -> List:
     """
     Split a request into a list of requests.
 
@@ -188,6 +186,35 @@ def check_time_valid(time: str, time_format: T.Optional[str]='%H%M'):
             "Could not interpret string {time} as a date"
             "Dates should follow format YYYYMMDD"
             )
+
+
+def check_level_valid(level: str):
+    """
+    Check vailidity of a given level.
+
+    Arguments
+    ---------
+    level : str
+        Level to be checked. Level must be parsed  as str
+        representing a positive integer.
+    """
+    try:
+        level = int(level)
+    except ValueError:
+        raise InvalidLevelError(
+            level,
+            f"Invalid value in 'levelist': '{level}'. "
+            "Levels must be integers or strings representing "
+            "positive integer numbers."
+        )
+    else:
+        if level < 0:
+            raise InvalidLevelError(
+                level,
+                f"Invalid value in 'levelsit': '{level}'. "
+                "Pressure levels must be positive integers."
+            )
+
 
 def check_params(params: List[str | int]):
     """
@@ -393,6 +420,102 @@ def check_times(times: List | str | int):
             )
 
 
+def check_levtype(levtype: str):
+    """
+    Check validity of key 'levtype'.
+
+    Arguments
+    ---------
+    levtype : str
+        Type of level for the requested variable(s). Levtype must be
+        either 'sfc' or 'pl'.
+    """
+    # Check only one element is provided
+    if isinstance(levtype, list):
+        if len(levtype) > 1:
+            raise NotImplementedError(
+                f"Requesting more than one 'levtype' is not supported. " \
+                "Please, specify a unique 'levtype': 'sfc' or'pl'."
+            )
+        else:
+            levtype = levtype[0]
+
+    # Check element is either 'sfc' or 'pl'
+    if levtype not in {"sfc", "pl"}:
+        raise InvalidKeyError(
+            levtype,
+            f"Invalid value '{levtype}' for key 'levtype'. " \
+            "'levtype' must be 'sfc' (surface) or 'pl' (pressure levels)."
+        )
+
+
+def check_levelist(levelist: list[str | int]):
+    """
+    Check validity of the 'levleist' key.
+
+    Arguments
+    ---------
+    levelsit : list | str | int
+        Level or set of levels to request. A single level can be
+        parsed either as string or integer. A set of discrete
+        levels can be parsed as list (or tuple) of integers or
+        strings. Mixing mixed lists of strings and integers are also
+        allowed. Implicit level requests are not supported.
+    """
+    # Ensure single level in list
+    if isinstance(levelist, int) or isinstance(levelist, str):
+        levelist = [levelist]
+
+    # Explicit levels as list
+    if isinstance(levelist, list) or isinstance(levelist, tuple):
+        for level in levelist:
+            check_level_valid(str(level))
+
+    else:
+        raise InvalidLevelError(
+            levelist,
+            f"Invalid value {levelist} of type {type(levelist)} "
+            "for key 'levelist'. "
+            "Levels must be parsed as integer or strings. "
+            "A set of discrete levels can be specified with a list "
+            "(or tuple) of either integers or strings."
+        )
+
+
+def check_requested_levels(request: dict):
+    """
+    Check if requested 'levtype' and 'levelist' keys are coherent.
+
+    For 'levtype'='sfc', no 'levelist' can be requsted.
+    For 'levtype'='pl', a 'levelist' key must be provided. In this
+    case, validity of 'levelist' key is also checked.
+
+    Arguments
+    ---------
+    request : dict
+        Request to check.
+    """
+    # Check levelist absent for sfc variables
+    if request["levtype"] == "sfc":
+        if "levelist" in request:
+            raise UnexpectedKeyError(
+                key="levelist",
+                message="Unexpected key 'levelist' for variable with  "
+                    "'levtype': 'sfc'."
+            )
+
+    # Check levelist for pressure levels
+    elif request["levtype"] == "pl":
+
+        if "levelist" not in request:
+            raise MissingKeyError(
+                key="levelist",
+                message="Missing key 'levelist' for variable with "
+                    "'levtype': 'pl'. List of pressure levels must be provided."
+            )
+        check_levelist(request["levelist"])
+
+
 # Improve function and docstrigns.
 def check_request(request: Dict):
     """
@@ -409,45 +532,13 @@ def check_request(request: Dict):
         if key not in request:
             raise MissingKeyError(key)
 
-
     check_params(request["param"])
     check_dates(request["date"])
     check_times(request["time"])
+    check_levtype(request["levtype"])
 
-
-    # Check levtype
-    levtype = request["levtype"]
-    if isinstance(levtype, list):
-        if len(levtype) > 1:
-            raise NotImplementedError(
-                f"Requesting more than one 'levtype' is not supported. " \
-                "Please, specify a unique 'levtype': 'sfc' or'pl'."
-            )
-        else:
-            levtype = levtype[0]
-
-    if levtype not in {"sfc", "pl"}:
-        raise InvalidKeyError(
-            levtype,
-            f"Invalid value \'{request['levtype']}\' for key 'levtype'. " \
-            "'levtype' must be 'sfc' (surface) or 'pl' (pressure levels)."
-        )
-
-    # Check levelist absent for sfc variables
-    if levtype == "sfc" and "levelist" in request:
-        raise UnexpectedKeyError(
-            key="levelist",
-            message="Unexpected key 'levelist' for variable with  " \
-                "'levtype': 'sfc'."
-        )
-
-    # Check levelist present for pl variables
-    if levtype == "pl" and "levelist" not in request:
-        raise MissingKeyError(
-            key="levelist",
-            message="Missing key 'levelist' for variable with " \
-                "'levtype': 'pl'. List of pressure levels must be provided."
-        )
+    # Check levtype and levelist
+    check_requested_levels(request)
 
     # Check output grid
     if "grid" in request:
@@ -679,7 +770,6 @@ def process_request(user_request: Dict[str, T.Any]) -> Dict[str, T.Any]:
     dict
         Request in pyfdb-readable format
     """
-    # Render params shortNames to GRIB2 codes
     user_request["param"] = _render_params(user_request["param"])
     user_request["date"] = _render_dates(user_request["date"])
     user_request["time"] = _render_times(user_request["time"])
