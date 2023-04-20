@@ -58,6 +58,16 @@ class InvalidTimeError(InvalidValueError):
         super().__init__('time', self.value, self.message)
 
 
+class InvalidStepError(InvalidValueError):
+
+    def __init__(self, value, message=None):
+        self.value = value
+        self.message = message if message \
+            else f"Invalid value {value} for key 'step'. " \
+                "'step' must be a positive integer."
+        super().__init__('step', self.value, self.message)
+
+
 class InvalidLevelError(InvalidValueError):
 
     def __init__(self, value, message=None):
