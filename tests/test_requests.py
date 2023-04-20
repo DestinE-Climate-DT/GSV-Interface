@@ -7,6 +7,30 @@ from gsv.exceptions import InvalidRequestError, InvalidTargetGridError, \
                            InvalidTimeError, InvalidDateError, \
                            UnknownVariableError, InvalidLevelError
 
+def test_split_request(basic_request):
+    ordered_keys = ["step", "param", "date", "time", "levtype", "levelist"]
+    splitted_request = requests.split_request(basic_request, ordered_keys)
+    assert len(splitted_request) == 12
+    for i, req in enumerate(splitted_request):
+        assert req["step"] == "0"
+        assert req["date"] == "20050401"
+        assert req["levtype"] == "sfc"
+
+        if i < 4:
+            assert req["param"] == "165"
+        elif i < 8:
+            assert req["param"] == "166"
+        else:
+            assert req["param"] == "167"
+
+        if i%4 == 0:
+            assert req["time"] == "0000"
+        elif i%4 == 1:
+            assert req["time"] == "0600"
+        elif i%4 == 2:
+            assert req["time"] == "1200"
+        else:
+            assert req["time"] == "1800"
 
 def test_filter_request(basic_request, request_interp_nn, mars_keys):
     filtered_request = requests.filter_request(request_interp_nn, mars_keys)
