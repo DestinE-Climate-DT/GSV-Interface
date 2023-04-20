@@ -288,16 +288,18 @@ class GSVRetriever:
         Arguments
         ---------
         request : dict or str
-            MARS request with data to retrieve.
+            Request with data to retrieve.
             If dict, request is parsed as a Python dict
             If str, a path to Yaml file containing request
             is interpreted
         interpolate : (int, int), optional
+            DEPRECATED. Please use instead a 'grid' value in request.
             Resolution of the output Grid. Tuple is interpreted
             as (Ni, Nj), where Ni is the number of points along
             x-direction and Nj, number of points along y-direction.
             If None, no interpolation is performed
         method : str, optional
+            DEPRECATED. Please use instead a 'method' value in request.
             Interpolation method to use.
             Options are: 'nn' for 'nearest neighbor' or
             'con' for 'first order conservative'
@@ -314,6 +316,29 @@ class GSVRetriever:
 
         # Check and process request
         self.request = requests.parse_request(request)
+
+        # Deprecation warning for old API -> Remove block in release 0.3.0
+        if interpolate is not None:
+            print(
+                "DEPRECATION WARNING: Keyword arguments 'interpolate' "
+                "and 'method' are deprecated and will not be supported "
+                "in next releases. Please use instead the 'grid' and 'method' "
+                "keys in the request."
+                )
+            if "grid" not in self.request:
+                print(
+                    "No 'grid' found on request. Keyword arguments "
+                    "'interpolate', and 'method' will be used for "
+                    "this request."
+                    )
+                ni, nj = interpolate
+                self.request["grid"] =  (360.0/ni, 180.0/nj)
+                self.method = method
+            else:
+                print(
+                    "Found 'grid' on request. Keyword arguments "
+                    "'interpolate' and 'method' will be omitted."
+                    )
 
         # Check if messages are in FDB
         request_list = requests.split_request(self.request, self.MARS_KEYS)
