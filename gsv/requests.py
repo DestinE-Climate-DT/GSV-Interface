@@ -10,7 +10,8 @@ from gsv.exceptions import InvalidRequestError, InvalidTargetGridError, \
                            InvalidInterpolationMethodError, MissingKeyError, \
                            InvalidKeyError, UnexpectedKeyError, \
                            InvalidTimeError, InvalidDateError, \
-                           UnknownVariableError, InvalidLevelError
+                           UnknownVariableError, InvalidLevelError, \
+                           InvalidStepError
 
 
 shortname2grib = {
@@ -160,9 +161,7 @@ def count_combinations(request: Dict, keys: List[str]):
     return combinations
 
 
-#Improve. Does it make sense to enable different formats.
-# Error msg and docs already specify one.
-def check_date_valid(date: str, date_format: T.Optional[str]='%Y%m%d'):
+def check_date_valid(date: str):
     """
     Check that a date is valid.
 
@@ -170,11 +169,9 @@ def check_date_valid(date: str, date_format: T.Optional[str]='%Y%m%d'):
     ----------
     date : str
         Date represented as string with format YYYYMMDD.
-    date_format : str
-        Format in which date input is expcted (default YYYYMMDD).
     """
     try:
-        datetime.strptime(date, date_format)
+        datetime.strptime(date, '%Y%m%d')
     except ValueError:
         raise InvalidDateError(
             date,
@@ -182,8 +179,8 @@ def check_date_valid(date: str, date_format: T.Optional[str]='%Y%m%d'):
             "Dates should follow format YYYYMMDD"
             )
 
-# Improve. Same as above
-def check_time_valid(time: str, time_format: T.Optional[str]='%H%M'):
+
+def check_time_valid(time: str):
     """
     Check that a time is valid.
 
@@ -191,11 +188,9 @@ def check_time_valid(time: str, time_format: T.Optional[str]='%H%M'):
     ----------
     time : str
         Time represented as string with format hhmm
-    time_format : str
-        Format in which time input is expected (default hhmm)
     """
     try:
-        datetime.strptime(time, time_format)
+        datetime.strptime(time, '%H%M')
     except ValueError:
         raise InvalidTimeError(
             time,
@@ -203,6 +198,34 @@ def check_time_valid(time: str, time_format: T.Optional[str]='%H%M'):
             "Dates should follow format YYYYMMDD"
             )
 
+# Note: this logic is exactly the same as check_level_valid
+# Some refactoring is needed
+def check_step_valid(step: str):
+    """
+    Check vailidity of a given step.
+
+    Arguments
+    ---------
+    step : str
+        Step to be checked. Step must be parsed as str
+        representing a positive integer.
+    """
+    try:
+        step = int(step)
+    except ValueError:
+        raise InvalidStepError(
+            step,
+            f"Invalid value in 'step': '{step}'. "
+            "Steps must be integers or strings representing "
+            "positive integer numbers."
+        )
+    else:
+        if step < 0:
+            raise InvalidLevelError(
+                step,
+                f"Invalid value in 'step': '{step}'. "
+                "Steps must be positive integers."
+            )
 
 def check_level_valid(level: str):
     """
@@ -465,7 +488,7 @@ def check_levtype(levtype: str):
         )
 
 
-def check_levelist(levelist: list[str | int]):
+def check_levelist(levelist: list | str | int):
     """
     Check validity of the 'levleist' key.
 
@@ -475,7 +498,7 @@ def check_levelist(levelist: list[str | int]):
         Level or set of levels to request. A single level can be
         parsed either as string or integer. A set of discrete
         levels can be parsed as list (or tuple) of integers or
-        strings. Mixing mixed lists of strings and integers are also
+        strings. Mixed lists of strings and integers are also
         allowed. Implicit level requests are not supported.
     """
     # Ensure single level in list
@@ -497,6 +520,40 @@ def check_levelist(levelist: list[str | int]):
             "(or tuple) of either integers or strings."
         )
 
+
+# Note: this logic is basically the same as check_levelist.
+# Some refactoring needed here.
+def check_steps(steps: list | str | int):
+    """
+    Check validity of the 'step' key.
+
+    Arguments
+    ---------
+    steps : list | str | int
+        Step or set of steps to request. A single step can be
+        parsed either as string or integer. A set of discrete
+        steps can be parsed as list (or tuple) of integers or
+        strings. Mixed lists of strings and integers are also
+        allowed. Implicit steps requests are not supported.
+    """
+    # Ensure single step in list
+    if isinstance(steps, int) or isinstance(steps, str):
+        steps = [steps]
+
+    # Explicit steps as list
+    if isinstance(steps, list) or isinstance(steps, tuple):
+        for step in steps:
+            check_level_valid(str(step))
+
+    else:
+        raise InvalidStepError(
+            steps,
+            f"Invalid value {steps} of type {type(steps)} "
+            "for key 'levelist'. "
+            "Levels must be parsed as integer or strings. "
+            "A set of discrete levels can be specified with a list "
+            "(or tuple) of either integers or strings."
+        )
 
 def check_requested_levels(request: dict):
     """
@@ -543,7 +600,7 @@ def check_request(request: Dict):
         MARS request to check
     """
     # Check compulsory fields
-    COMPULSORY_KEYS = ["date", "time", "param", "step", "levtype"]
+    COMPULSORY_KEYS = ["date", "time", "param", "levtype"]
     for key in COMPULSORY_KEYS:
         if key not in request:
             raise MissingKeyError(key)
@@ -555,6 +612,10 @@ def check_request(request: Dict):
 
     # Check levtype and levelist
     check_requested_levels(request)
+
+    # Check step
+    if "step" in request:
+        check_steps(request["step"])
 
     # Check output grid
     if "grid" in request:
@@ -789,6 +850,10 @@ def process_request(user_request: Dict[str, T.Any]) -> Dict[str, T.Any]:
     user_request["param"] = _render_params(user_request["param"])
     user_request["date"] = _render_dates(user_request["date"])
     user_request["time"] = _render_times(user_request["time"])
+
+    # Hardcode default step for fdb-test data
+    if "step" not in user_request:
+        user_request["step"] = "0"
 
     # Render output grid specification
     if "grid" in user_request:
