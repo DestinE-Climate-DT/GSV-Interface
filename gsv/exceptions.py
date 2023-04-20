@@ -58,6 +58,15 @@ class InvalidTimeError(InvalidValueError):
         super().__init__('time', self.value, self.message)
 
 
+class InvalidLevelError(InvalidValueError):
+
+    def __init__(self, value, message=None):
+        self.value = value
+        self.message = message if message \
+            else f"Invalid value {value} for key 'levelist'."
+        super().__init__('levelist', self.value, self.message)
+
+
 class InvalidShapeError(Exception):
 
     def __init__(self, grid_id, grid_points, value_points, message=None):
