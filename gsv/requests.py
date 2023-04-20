@@ -88,14 +88,11 @@ def split_request(request: Dict, ordered_keys: List) -> List:
         different requests.
     """
     # Search for keys to expands
-    keys_to_expand = []
-    for key in ordered_keys:
-        if key in request and  isinstance(request[key], list):
-            keys_to_expand.append(key)
-
     request_list = [request]
-    for key in keys_to_expand:
-        request_list = split_requests_one_key(request_list, key)
+    for key in ordered_keys:
+
+        if key in request and  isinstance(request[key], list):
+            request_list = split_requests_one_key(request_list, key)
 
     return request_list
 
