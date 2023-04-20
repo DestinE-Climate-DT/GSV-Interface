@@ -188,24 +188,24 @@ def check_time_valid(time: str, time_format: T.Optional[str]='%H%M'):
             )
 
 
-def check_level_valid(level: str | int):
+def check_level_valid(level: str):
     """
     Check vailidity of a given level.
 
     Arguments
     ---------
-    level : str | int
-        Level to be checked. Level can be parsed either as str
-        or as int. In both cases, it must represent a positive
-        integer.
+    level : str
+        Level to be checked. Level must be parsed  as str
+        representing a positive integer.
     """
     try:
-        level = int(str(level))
+        level = int(level)
     except ValueError:
         raise InvalidLevelError(
             level,
             f"Invalid value in 'levelist': '{level}'. "
-            f"Cannot convert {level} to integer."
+            "Levels must be integers or strings representing "
+            "positive integer numbers."
         )
     else:
         if level < 0:
@@ -469,13 +469,14 @@ def check_levelist(levelist: list[str | int]):
     # Explicit levels as list
     if isinstance(levelist, list) or isinstance(levelist, tuple):
         for level in levelist:
-            check_level_valid(level)
+            check_level_valid(str(level))
 
     else:
         raise InvalidLevelError(
             levelist,
-            f"Invalid type for key 'levelist'. "
-            "Single levels must be parsed as integer or strings. "
+            f"Invalid value {levelist} of type {type(levelist)} "
+            "for key 'levelist'. "
+            "Levels must be parsed as integer or strings. "
             "A set of discrete levels can be specified with a list "
             "(or tuple) of either integers or strings."
         )
