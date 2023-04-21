@@ -11,8 +11,7 @@ from gsv.message_iterator import MessageIterator
 from gsv.decoder import decode_message
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
 from gsv.grids import Grid, LonLatGrid
-from gsv.exceptions import InvalidInterpolationMethodError, \
-                           MissingDatasetError, MissingGSVMessageError
+from gsv.exceptions import MissingDatasetError, MissingGSVMessageError
 
 
 class GSVRetriever:
@@ -32,6 +31,9 @@ class GSVRetriever:
     request : dict
         Python dict containing the last processed request
         in a format pyfdb can read.
+    datareader : pyfdb.DataRetriever
+        File object returned by pyfdb that can access
+        all the messages matching the request parsed to pyfdb.
     input_grid : gsv.Grid
         Instance of gsv.Grid object representing input grid
         (source grid of data in GSV).
@@ -62,6 +64,7 @@ class GSVRetriever:
     def __init__(self):
         self.fdb = pyfdb.FDB()
         self.request = None
+        self.datareader = None
         self.input_grid = None
         self.output_grid = None
         self.interpolation_method = None
@@ -199,7 +202,7 @@ class GSVRetriever:
         nested dicrectory data_variables, with the corresponding
         variable name and vertical level as keys.
         """
-        if not hasattr(self, "datareader"):
+        if self.datareader is None:
             raise MissingDatasetError(self)
 
         iterator = MessageIterator(self.datareader)
@@ -246,6 +249,28 @@ class GSVRetriever:
                 da = xr.concat(list(level_dict.values()), dim="height")
 
             self.ds[name] = da
+
+    def check_messages_in_fdb(self, request, process_request=False):
+        """
+        Check that all requested messages are available in FDB.
+
+        Arguments
+        ---------
+        request : dict
+            Request to check
+        process_request : bool
+            If True, request checker and processer are runned before
+            checking messages in FDB. Default is False.
+        """
+        if process_request:
+            request = requests.parse_request(request)
+
+        request_list = requests.split_request(request, self.MARS_KEYS)
+        for req in request_list:
+            if not list(self._list(req)):
+                raise MissingGSVMessageError(
+                    f"Missing message in FDB for MARS request: {req}"
+                    )
 
     def request_data(
         self,
@@ -323,12 +348,7 @@ class GSVRetriever:
                     )
 
         # Check if messages are in FDB
-        request_list = requests.split_request(self.request, self.MARS_KEYS)
-        for req in request_list:
-            if not list(self._list(req)):
-                raise MissingGSVMessageError(
-                    f"Missing message in FDB for MARS request: {req}"
-                    )
+        self.check_messages_in_fdb(self.request)
 
         # Identify input grid
         self._get_input_grid()
