@@ -4,7 +4,7 @@ import pytest
 
 from gsv.retriever import GSVRetriever
 from gsv.grids import LonLatGrid
-from gsv.exceptions import MissingGSVMessageError
+from gsv.exceptions import MissingGSVMessageError, MissingDatasetError
 
 
 def test_get_input_grid(gsv_input_grid):
@@ -49,7 +49,7 @@ def test_fdb_retrieve(basic_request):
     assert reader.read(4) == b'GRIB'
 
 
-def test_fdb_retrieve_no_data():
+def test_fdb_retrieve_missing_data():
     gsv = GSVRetriever()
     reader = gsv._retrieve({"param": "165"})
     assert reader.read(1) == b''
@@ -59,7 +59,7 @@ def test_fdb_list(basic_request):
     field_list = list(gsv._list(basic_request))
     assert len(field_list) == 12
 
-def test_fdb_list_no_data(basic_request):
+def test_fdb_list_missing_data(basic_request):
     gsv = GSVRetriever()
     basic_request["date"] = "19970323"
     field_list = list(gsv._list(basic_request))
@@ -99,6 +99,13 @@ def test_decode_messages():
         assert np.isnan(gsv.ds["sst"].values).any()
 
 
+def test_decode_before_retrieve():
+    gsv = GSVRetriever()
+
+    with pytest.raises(MissingDatasetError):
+        gsv._decode_messages()
+
+
 def test_create_dataset_sfc(da_sfc_atmos):
     gsv = GSVRetriever()
     gsv._add_array(da_sfc_atmos)
@@ -118,6 +125,19 @@ def test_create_dataset_pl(da_pl_atmos):
     assert gsv.ds["2t"].dims == ("time", "height", "lat", "lon")
 
 
+def test_check_messages_in_fdb(basic_request):
+    gsv = GSVRetriever()
+    gsv.check_messages_in_fdb(basic_request)
+    gsv.check_messages_in_fdb(basic_request, process_request=True)
+
+
+def test_check_messages_in_fdb_missing(basic_request):
+    gsv = GSVRetriever()
+    basic_request["date"] = "19970323"
+
+    with pytest.raises(MissingGSVMessageError):
+        gsv.check_messages_in_fdb(basic_request)
+
 def test_request_data_sfc(basic_request):
     gsv = GSVRetriever()
     gsv.request_data(basic_request)
@@ -131,14 +151,6 @@ def test_request_data_sfc(basic_request):
     assert not np.isnan(gsv.ds["10u"].values).any()
     assert not np.isnan(gsv.ds["10v"].values).any()
     assert not np.isnan(gsv.ds["2t"].values).any()
-
-
-def test_request_data_missing(basic_request):
-    gsv = GSVRetriever()
-    basic_request["date"] = "19970323"
-
-    with pytest.raises(MissingGSVMessageError):
-        gsv.request_data(basic_request)
 
 
 def test_data_request_interpolation(basic_request):
@@ -187,10 +199,3 @@ def test_data_request_non_empty(gsv_with_data, basic_request):
     assert not np.isnan(gsv.ds["10u"].values).any()
     assert not np.isnan(gsv.ds["10v"].values).any()
     assert not np.isnan(gsv.ds["2t"].values).any()
-
-
-def test_no_datareader_fails():
-    gsv = GSVRetriever()
-
-    with pytest.raises(Exception):
-        gsv._decode_messages()
