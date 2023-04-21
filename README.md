@@ -1,7 +1,7 @@
 # GSV interface
 A tool for accessing the GSV data from `FDB` and converting it to `xarray`.
 
-**Disclaimer:** The `gsv` package is in a preliminar development phase and the public API can suffer from compatibility-breaking changes in the first realeases. Furthermore, some expected features are not implemented yet, and bugs are expected to occur. For any report feel free to open an issue at the GitLab repository:
+**Disclaimer:** The `gsv` package is in a preliminar development phase and the **public API can suffer from compatibility-breaking changes** in the first releases. Furthermore, some expected features are not implemented yet, and bugs are expected to occur. For any report feel free to open an issue at the GitLab repository:
 https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface
 
 The current released version can be found at tag: `v0.2.0`
