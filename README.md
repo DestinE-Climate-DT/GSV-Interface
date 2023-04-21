@@ -1,10 +1,10 @@
 # GSV interface
 A tool for accessing the GSV data from `FDB` and converting it to `xarray`.
 
-**Disclaimer:** The `gsv` package is in a preliminar development phase. Some expected features are not implemented yet, and bugs are expected to occur. For any report feel free to open an issue at the GitLab repository:
+**Disclaimer:** The `gsv` package is in a preliminar development phase and the public API can suffer from compatibility-breaking changes in the first realeases. Furthermore, some expected features are not implemented yet, and bugs are expected to occur. For any report feel free to open an issue at the GitLab repository:
 https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface
 
-The current released version can be found at tag: `v0.1.0`
+The current released version can be found at tag: `v0.2.0`
 
 ## Core idea
 The current approach can be summarized in three steps:
@@ -25,7 +25,7 @@ In **Lumi** this can be easily done cloning the repository directly:
 ```
 git clone https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface.git
 cd gsv_interface
-git checkout v0.1.0
+git checkout v0.2.0
 ```
 
 In **MareNostrum4** there is no outwards internet connection, so the code must be first cloned locally and then uploaded to the HPC.
@@ -55,7 +55,9 @@ For **Lumi**:
 ```
 source load_modules_lumi.sh
 ```
-**Note:** This script needs to be executed from the root directory of the repository, otherwise the `gsv` package path won't be correctly added to `PYTHONPATH`. This step will be skipped in future by providing some more automatic way of loading the `gsv` package 
+**Note:** This script needs to be executed from the root directory of the repository, otherwise the `gsv` package path won't be correctly added to `PYTHONPATH`. This step will be skipped in future by providing some more automatic way of loading the `gsv` package.
+
+**Note about new LUMI project:** Currently, all `gsv` dependencies as well as data on `fdb-test` are located into directories inside the old LUMI project `project_462000048`. This means that users without access to the old project cannot test the `gsv` interface on Lumi. This issue is being addressed and there is ongoing work to reinstall dependencies on the new project `project_465000454`.
 
 
 ## Data in fdb-test
@@ -73,5 +75,9 @@ All the needed configuration for `FDB` to work with `fdb-test` is automatically 
 
 ## Getting started
 A quick start guide can be found at the GitLab Wiki page: [Quick start](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Quick-start)
+
+Specifications about how requests are expected to be parsed can be found at:
+[GSV request syntax](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/GSV-request-syntax)
+
 
 For more information about what variables, timesteps, etc.  are available on `fdb-test` refer to wiki page: [Specification of fdb-test](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Specification-of-fdb-test)
