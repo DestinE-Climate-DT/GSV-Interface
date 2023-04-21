@@ -107,7 +107,6 @@ def split_request(request: Dict, ordered_keys: List) -> List:
         List of MARS requets with some (or all) keys expanded into
         different requests.
     """
-    # Search for keys to expands
     request_list = [request]
     for key in ordered_keys:
 
@@ -555,6 +554,75 @@ def check_steps(steps: list | str | int):
             "(or tuple) of either integers or strings."
         )
 
+
+def check_output_grid(grid: str | List):
+    """
+    Check validity of key 'grid'
+
+    Arguments
+    ---------
+    grid : str | list
+        Pair of float numbers describing resolution of the target grid
+        in degrees. If parsed as string, format must be '0.1/0.1'.
+        Lists are also allowed (e.g. [0.1, 0.1]).
+        """
+
+    # Convert MARS-like string to list
+    if isinstance(grid, str):
+        grid = list(grid.split("/"))
+
+    # Check length of list is 2
+    if  isinstance(grid, list) or isinstance(grid, tuple):
+        if len(grid) != 2:
+            raise InvalidTargetGridError(
+                grid,
+                f"Unexpected number of values for key 'grid': {grid}. "
+                f"{len(grid)} were given (2 were expected)."
+            )
+
+    else:
+        raise InvalidTargetGridError(
+            grid,
+            f"Invalid value {grid} of type {type(grid)} for key 'grid' "
+            "in request. Use list of two float values, or MARS-like string "
+            "with format 0.1/0.1."
+        )
+
+    # Ensure list elements are (or can be converted to) float
+    try:
+        grid = float(grid[0]), float(grid[1])
+    except ValueError:
+        raise InvalidTargetGridError(
+            grid,
+            f"Could not interpret key 'grid': {grid}. Grid must "
+            "parsed as a string with format '1.0/1.0' or as tuple of "
+            "floats."
+        )
+
+    # Exclude negative resolutions
+    if grid[0] <= 0 or grid[1] <= 0:
+        raise InvalidTargetGridError(
+            grid,
+            f"Invalid value for key 'grid': {grid}. "
+            "Grid values must be positive"
+        )
+
+
+def check_method(method: str):
+    """
+    Check validity of key 'method'.
+
+    Arguments
+    ---------
+    method : str
+        Description of requested interpolation method.
+        Options are: 'nn' (nearest neighbor) and 'con'
+        (first order conservative).
+    """
+    if method not in {'nn', 'con'}:
+        raise InvalidInterpolationMethodError(method)
+
+
 def check_requested_levels(request: dict):
     """
     Check if requested 'levtype' and 'levelist' keys are coherent.
@@ -589,6 +657,35 @@ def check_requested_levels(request: dict):
         check_levelist(request["levelist"])
 
 
+def check_requested_interpolation(request):
+    """
+    Check if requested 'grid' and 'method' are coherent.
+
+    If no 'grid' is requested, 'method' cannot be requested.
+    If 'grid' is requested, 'method' is optional. In case it is not
+    requested, default value is 'nn'.
+
+    Arguments
+    ---------
+    request : dict
+        Request to check
+    """
+    if "grid" in request:
+        check_output_grid(request["grid"])
+
+        # Check interpolation method
+        if "method" in request:
+            check_method(request["method"])
+
+    elif "method" in request:
+        raise UnexpectedKeyError(
+            "method",
+            f"Interpolation method {request['method']} was requested "
+            "without requested any target grid. Please specify 'grid' "
+            "key in request for interpolation."
+        )
+
+
 # Improve function and docstrigns.
 def check_request(request: Dict):
     """
@@ -614,44 +711,8 @@ def check_request(request: Dict):
     # Check levtype and levelist
     check_requested_levels(request)
 
-    # Check output grid
-    if "grid" in request:
-        grid = request["grid"]
-
-        if isinstance(grid, str):
-            grid = grid.split("/")
-
-        if isinstance(grid, tuple) or isinstance(grid, list):
-            if len(grid) != 2:
-                raise InvalidTargetGridError(
-                    grid,
-                    f"Unexpected number of values for key 'grid': {grid}. "
-                    f"{len(grid)} were given (2 were expected)."
-                )
-
-        try:
-            grid = float(grid[0]), float(grid[1])
-        except ValueError:
-            raise InvalidTargetGridError(
-                grid,
-                f"Could not interpret key 'grid': {grid}. Grid must "
-                "parsed as a string with format '1.0/1.0' or as tuple of "
-                "floats."
-            )
-
-        if grid[0] < 0 or grid[1] < 0:
-            raise InvalidTargetGridError(
-                grid,
-                f"Invalid value for key 'grid': {grid}. "
-                "Grid values must be positive"
-            )
-
-    # Check interpolation method
-    if "method" in request:
-        method = request["method"]
-
-        if method not in {'nn', 'con'}:
-            raise InvalidInterpolationMethodError(method)
+    # Check output grid and interpolation method
+    check_requested_interpolation(request)
 
 
 def _render_params(params: List[str | int] | str) -> List[str]:
@@ -787,20 +848,21 @@ def _render_times(times: List | str | int) -> List[str]:
         return time_list
 
 
-# NOW IMPROVE
-def _render_grid(grid):
+def _render_grid(grid: str | List):
     """
-    Convert grid specification to tuple of floats, if needed.
+    Convert grid specification to list of floats, if needed.
 
     Arguments:
     ----------
-    grid
-        Grid....
+    grid : str | list
+        Pair of float numbers describing resolution of the target grid
+        in degrees. If parsed as string, format must be '0.1/0.1'.
+        Lists are also allowed (e.g. [0.1, 0.1]).
     """
     if isinstance(grid, str):
-        grid = tuple(grid.split('/'))
+        grid = grid.split('/')
 
-    return float(grid[0]), float(grid[1])
+    return list((float(grid[0]), float(grid[1])))
 
 
 def load_yaml(path) -> Dict:
