@@ -4,9 +4,11 @@ A tool for accessing the GSV data from `FDB` and converting it to `xarray`.
 **Disclaimer:** The `gsv` package is in a preliminar development phase and the **public API can suffer from compatibility-breaking changes** in the first releases. Furthermore, some expected features are not implemented yet, and bugs are expected to occur. For any report feel free to open an issue at the GitLab repository:
 https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface
 
-The current released version can be found at tag: `v0.2.0`
+The latest released version can be found at branch [main](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/main) (currently [0.2.0](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/v0.2.0))
 
-Differences between versions can be tracked through the [changelog](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/blob/main/changelog.md)
+The most recent features can be found at branch [develop](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/develop) (this branch can have some non-tested features)
+
+Differences between versions can be tracked through the [changelog.md](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/blob/main/changelog.md)
 
 ## Core idea
 The current approach can be summarized in three steps:
