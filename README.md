@@ -29,7 +29,7 @@ In **Lumi** this can be easily done cloning the repository directly:
 ```
 git clone https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface.git
 cd gsv_interface
-git checkout v0.2.0
+git checkout main
 ```
 
 In **MareNostrum4** there is no outwards internet connection, so the code must be first cloned locally and then uploaded to the HPC.
