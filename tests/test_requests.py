@@ -246,7 +246,7 @@ def test_render_grid_list():
 
 
 def test_load_yaml(basic_request):
-    yaml_path = "request.yaml"
+    yaml_path = "tests/request_testing.yaml"
     loaded_request = requests.load_yaml(yaml_path)
     assert loaded_request == basic_request
 
@@ -261,7 +261,7 @@ def test_parse_request_dict(basic_request):
 
 
 def test_parse_request_yaml(basic_request):
-    yaml_path = "request.yaml"
+    yaml_path = "tests/request_testing.yaml"
     assert requests.parse_request(yaml_path) == basic_request
 
 
