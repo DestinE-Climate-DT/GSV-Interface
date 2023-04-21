@@ -21,29 +21,20 @@ def test_get_output_grid_interp(gsv_input_grid, request_interp_nn):
     assert gsv_input_grid.output_grid == LonLatGrid(5, 5)
 
 
-def test_get_interpolation_method(gsv_input_grid, basic_request):
+def test_get_interpolation_method_none(gsv_input_grid, basic_request):
     gsv_input_grid._get_interpolation_method(basic_request)
     assert gsv_input_grid.interpolation_method == None
 
 
-def test_get_interpolation_method_interp(gsv_input_grid, request_interp_nn):
+def test_get_interpolation_method_interp(
+    gsv_input_grid, request_interp_nn, request_interp_con
+    ):
     gsv_input_grid._get_interpolation_method(request_interp_nn)
     assert gsv_input_grid.interpolation_method == 'nn'
 
+    gsv_input_grid._get_interpolation_method(request_interp_con)
+    assert gsv_input_grid.interpolation_method == 'con'
 
-def test_get_interpolation_method_default(gsv_input_grid, request_interp_nn):
-    del(request_interp_nn["method"])
-    gsv_input_grid._get_interpolation_method(request_interp_nn)
-    assert gsv_input_grid.interpolation_method == 'nn'
-
-
-def test_method_without_grid(gsv_input_grid, request_interp_nn):
-    del(request_interp_nn["grid"])
-
-    with pytest.warns(UserWarning, match="Interpolation will be skipped"):
-        gsv_input_grid._get_interpolation_method(request_interp_nn)
-
-    assert gsv_input_grid.interpolation_method == None
 
 def test_get_output_region(basic_request):
     gsv = GSVRetriever()

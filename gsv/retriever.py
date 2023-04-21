@@ -112,30 +112,12 @@ class GSVRetriever:
         """
         Get the interpolation method from the request.
 
-        Interpolation method must one of 'nn' or 'con'. If the 'grid'
-        key is not specified in the request, the interpolation method
-        is set to None.
-
-        If no interpolation is specified, default one is 'nn'.
-
         Arguments
         ---------
         request : dict
             Data request in Python dict format.
         """
-        if 'grid' not in request:
-            self.interpolation_method = None
-
-            if 'method' in request:
-                warnings.warn(
-                    f"WARNING: Interpolation method '{request['method']}' "
-                    "was specified without requesting any target grid. "
-                    "Interpolation will be skipped. If interpolation "
-                    "is wanted, please specify 'grid' and 'method' keys "
-                    "in request."
-                )
-        else:
-            self.interpolation_method = request.get('method', 'nn')
+        self.interpolation_method = request.get('method')
 
     def _get_output_region(self, request: Dict[str, Any]):
         raise NotImplementedError(
