@@ -6,6 +6,8 @@ https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface
 
 The current released version can be found at tag: `v0.2.0`
 
+Differences between versions can be tracked through the [changelog](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/blob/main/changelog.md)
+
 ## Core idea
 The current approach can be summarized in three steps:
 
