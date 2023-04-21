@@ -164,13 +164,20 @@ def test_check_incorrect_target_grid(basic_request):
     incorrect_grids = [
         ("dummy", "dummy"), (1.0, 1.0, 1.0),
         (1.0, -1.0), ("dummy", 1.0), ["dummy"],
-        "0.1/0.1/0.1", "-0.1/0.1", "0.1b/0.1"
+        "0.1/0.1/0.1", "-0.1/0.1", "0.1b/0.1",
+        10, None, False
     ]
 
     for grid in incorrect_grids:
         basic_request["grid"] = grid
         with pytest.raises(InvalidTargetGridError):
             requests.check_request(basic_request)
+
+
+def test_check_method_without_grid(basic_request):
+    basic_request["method"] = "nn"
+    with pytest.raises(UnexpectedKeyError):
+        requests.check_request(basic_request)
 
 
 def test_check_incorrect_interpolation_method(request_interp_nn):
@@ -215,27 +222,27 @@ def test_render_explicit_times():
 def test_render_grid_str():
     user_grid  = "72.0/36.0"
     grid = requests._render_grid(user_grid)
-    assert grid == (72.0, 36.0)
+    assert grid == [72.0, 36.0]
 
 
 def test_render_grid_tuple():
     user_grid = (72.0, 36.0)
     grid = requests._render_grid(user_grid)
-    assert grid == (72.0, 36.0)
+    assert grid == [72.0, 36.0]
 
     user_grid = ("72.0", "36.0")
     grid = requests._render_grid(user_grid)
-    assert grid == (72.0, 36.0)
+    assert grid == [72.0, 36.0]
 
 
 def test_render_grid_list():
     user_grid = [72.0, 36.0]
     grid = requests._render_grid(user_grid)
-    assert grid == (72.0, 36.0)
+    assert grid == [72.0, 36.0]
 
     user_grid = ["72.0", "36.0"]
     grid = requests._render_grid(user_grid)
-    assert grid == (72.0, 36.0)
+    assert grid == [72.0, 36.0]
 
 
 def test_load_yaml(basic_request):
