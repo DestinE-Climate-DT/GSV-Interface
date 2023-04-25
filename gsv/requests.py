@@ -686,7 +686,6 @@ def check_requested_interpolation(request):
         )
 
 
-# Improve function and docstrigns.
 def check_request(request: Dict):
     """
     Check validity of request.
