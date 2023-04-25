@@ -5,12 +5,12 @@ class MessageIterator():
     """
     A class to iterate over GRIB message in a file-like object.
 
-    Both GRIB1 and GRIB2 standards are supportted.
+    Both GRIB1 and GRIB2 standards are supported.
 
     Attributes:
     -----------
     datareader : BinaryIO
-        File object containing the GRIB messages concatennated.
+        File object containing the GRIB messages concatenated.
         Can be any object with the basic IO methods .read()
         .seek() and .tell(). In special it can be a
         pyfdb.datareader object.
@@ -25,7 +25,7 @@ class MessageIterator():
         Parameters:
         -----------
         datareader : BinaryIO
-            File object containing the GRIB messages concatennated.
+            File object containing the GRIB messages concatenated.
             Can be any object with the basic IO methods .read()
             .seek() and .tell(). In special it can be a
             pyfdb.datareader object.
@@ -79,7 +79,7 @@ class MessageIterator():
         advances one position and the same check is repeated, until
         a valid message is found.
 
-        If process is repeated more than ``max_trailin_bytes`` times
+        If process is repeated more than ``max_trailing_bytes`` times
         an exception is raised. This might indicate that GRIB message
         is not correctly formatted and therefore that the iterator
         cannot properly understand it.
@@ -132,9 +132,9 @@ class MessageIterator():
         Returns:
         --------
         int
-            Total lenght of next available GRIB message in bytes
+            Total length of next available GRIB message in bytes
         """
-        # Ensure offset is on 5th byte of meesage
+        # Ensure offset is on 5th byte of message
         self.datareader.seek(self.next_message_offset + 4)
 
         # Read total length (assuming GRIB1) and edition number 

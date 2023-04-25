@@ -932,10 +932,10 @@ def parse_request(user_request: str | Dict[str, T.Any]) -> Dict[str, T.Any]:
     Returns:
     --------
     dict
-        Dictionary contian MARS request in pyfdb-readable format. 
+        Dictionary containing MARS request in pyfdb-readable format.
     """
     if isinstance(user_request, str) or isinstance(user_request, Path):
-        user_request =  load_yaml(user_request)
+        user_request = load_yaml(user_request)
     elif not isinstance(user_request, dict):
         raise InvalidRequestError(user_request)
 
