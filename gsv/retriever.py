@@ -1,16 +1,17 @@
 from typing import Dict, Tuple, List, Any, BinaryIO, Optional, Union
-import typing as T
+from pathlib import Path
+import warnings
+
 import numpy as np
 import xarray as xr
-from pathlib import Path
 import pyfdb
 
 from gsv import requests
 from gsv.message_iterator import MessageIterator
 from gsv.decoder import decode_message
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
-from gsv.grids import LonLatGrid
-from gsv.exceptions import InvalidInterpolationMethodError, MissingDatasetError
+from gsv.grids import Grid, LonLatGrid
+from gsv.exceptions import MissingDatasetError, MissingGSVMessageError
 
 
 class GSVRetriever:
@@ -30,6 +31,9 @@ class GSVRetriever:
     request : dict
         Python dict containing the last processed request
         in a format pyfdb can read.
+    datareader : pyfdb.DataRetriever
+        File object returned by pyfdb that can access
+        all the messages matching the request parsed to pyfdb.
     input_grid : gsv.Grid
         Instance of gsv.Grid object representing input grid
         (source grid of data in GSV).
@@ -48,15 +52,19 @@ class GSVRetriever:
     data_variables : dict[str, dict[str, xr.DataArray]]
         Nested dictionary to store all the decoded 2D DataArrays.
         Top level keys are variable names. Second level keys
-        are vertical levels. Ex. {"sst": {"1000": array_1, "500": array_2}}.
+        are vertical levels. Ex. {"sst": {"1000": array_1,
+        "500": array_2}}.
     ds : xr.Dataset
         Resulting dataset after merging all DataArrays
         stored in `data_variables`.
     """
 
+    MARS_KEYS = ['date', 'time', 'levtype', 'level', 'step', 'param']
+
     def __init__(self):
         self.fdb = pyfdb.FDB()
         self.request = None
+        self.datareader = None
         self.input_grid = None
         self.output_grid = None
         self.interpolation_method = None
@@ -68,21 +76,74 @@ class GSVRetriever:
         """
         Get the original grid in which GSV is written.
 
-        Note: currently it is harcoded to return LonLatGrid(5000, 2500), as
-        it is the grid in which testing FDB has been set. This implementation
-        could change depending on what grid(s) we choose to store the final
-        GSV data in. In the final version, some logic could be needed
-        in order to identify the input_grid.
+        Note: currently it is harcoded to return LonLatGrid(5000, 2500)
+        as that is the grid in which testing FDB has been set.
+        This implementation could change depending on what grid(s)
+        we choose to store the final GSV data in. In the final version,
+        some logic could be needed in order to identify the input_grid.
         """
         self.input_grid = LonLatGrid(5000, 2500)
 
-    def _list(self, list_request=None) -> pyfdb.ListIterator:
+    def _get_output_grid(self, request: Dict[str, Any]):
         """
-        Docstrings
+        Get the output grid from the request.
+
+        If the 'grid' key is present in request, target grid is
+        interpretedas a regular lon/lat with the corresponding
+        resolution in degrees. Value of 'grid' must be a list
+        (or tuple) of two float numbers, representing the resolution
+        (in degrees) along dimensions lon and lat respectively.
+
+        If the 'grid' key is not present, target grid is equal to
+        input grid.
+
+        Arguments
+        ---------
+        request : dict
+            Data request in Python dict format.
         """
-        if list_request is not None:
-            return self.fdb.list(list_request)
-        return self.fdb.list()
+        if 'grid' in request:
+            deg_lon, deg_lat = request["grid"]
+            ni = int(360.0 / deg_lon)
+            nj = int(180.0 / deg_lat)
+            self.output_grid = LonLatGrid(ni, nj)
+
+        else:
+            self.output_grid = self.input_grid
+
+    def _get_interpolation_method(self, request: Dict[str, Any]):
+        """
+        Get the interpolation method from the request.
+
+        Arguments
+        ---------
+        request : dict
+            Data request in Python dict format.
+        """
+        self.interpolation_method = request.get('method')
+
+    def _get_output_region(self, request: Dict[str, Any]):
+        raise NotImplementedError(
+            f"Selecting an output region is not supported."
+        )
+
+    def _list(self, request) -> pyfdb.ListIterator:
+        """
+        Call fdb-list to get a list of FDB messages matching request.
+
+        Arguments
+        ---------
+        request: dict
+            Dictionary with MARS keys to request.
+
+        Returns
+        -------
+        pyfdb.ListIterator
+            Iterator that runs over all the messages that match the
+            given request, without reading the message content.
+        """
+        mars_request = requests.filter_request(request, self.MARS_KEYS)
+        return self.fdb.list(mars_request)
 
     def _retrieve(self, request) -> pyfdb.DataRetriever:
         """
@@ -91,18 +152,17 @@ class GSVRetriever:
         Arguments
         ---------
         request : dict
-            Dictionary with MARS keys to requests
-            MARS key values must be either strings
-            or list of strings.
+            Dictionary with MARS keys to requests.
         
         Returns
         -------
         pyfdb.Datareader
             File-like object that can be used to read
-            over all the GRIB messages in FDB that matches
-            the request
+            over all the GRIB messages in FDB that match
+            the request.
         """
-        return self.fdb.retrieve(request)
+        mars_request = requests.filter_request(request, self.MARS_KEYS)
+        return self.fdb.retrieve(mars_request)
 
     def _add_array(self, da: xr.DataArray):
         """
@@ -115,7 +175,7 @@ class GSVRetriever:
             directory
         """
         name = da.name
-        level = da.height.values[0]
+        level = da.height.values[0] if 'height' in da.dims else "sfc"
 
         if name not in self.data_variables:
             self.data_variables[name] = {}
@@ -142,8 +202,8 @@ class GSVRetriever:
         nested dicrectory data_variables, with the corresponding
         variable name and vertical level as keys.
         """
-        if not hasattr(self, "datareader"):
-            raise Exception("No data to retrieve from GSV")
+        if self.datareader is None:
+            raise MissingDatasetError(self)
 
         iterator = MessageIterator(self.datareader)
 
@@ -164,13 +224,15 @@ class GSVRetriever:
                     self.weights[weights_name] = weights
 
                 da = smmregrid.regrid(da, weights=self.weights[weights_name])
+
             self._add_array(da)
 
             # Report result
+            level = da.height.values[0] if 'height' in da.dims else "sfc"
             timestamp = np.datetime_as_string(da.time.values[0], unit='s')
             print(
                 f"Correctly decoded {da.name: <6} on level " \
-                f"{da.height.values[0]: <6} at {timestamp}"
+                f"{level: <6} at {timestamp}"
                 )
 
     def _create_dataset(self):
@@ -180,8 +242,35 @@ class GSVRetriever:
         self.ds = xr.Dataset()
 
         for name, level_dict in self.data_variables.items():
-            da = xr.concat(list(level_dict.values()), dim="height")
+
+            if "sfc" in level_dict:
+                da = level_dict["sfc"]
+            else:
+                da = xr.concat(list(level_dict.values()), dim="height")
+
             self.ds[name] = da
+
+    def check_messages_in_fdb(self, request, process_request=False):
+        """
+        Check that all requested messages are available in FDB.
+
+        Arguments
+        ---------
+        request : dict
+            Request to check
+        process_request : bool
+            If True, request checker and processer are runned before
+            checking messages in FDB. Default is False.
+        """
+        if process_request:
+            request = requests.parse_request(request)
+
+        request_list = requests.split_request(request, self.MARS_KEYS)
+        for req in request_list:
+            if not list(self._list(req)):
+                raise MissingGSVMessageError(
+                    f"Missing message in FDB for MARS request: {req}"
+                    )
 
     def request_data(
         self,
@@ -206,16 +295,18 @@ class GSVRetriever:
         Arguments
         ---------
         request : dict or str
-            MARS request with data to retrieve.
+            Request with data to retrieve.
             If dict, request is parsed as a Python dict
             If str, a path to Yaml file containing request
             is interpreted
         interpolate : (int, int), optional
+            DEPRECATED. Please use instead a 'grid' value in request.
             Resolution of the output Grid. Tuple is interpreted
             as (Ni, Nj), where Ni is the number of points along
             x-direction and Nj, number of points along y-direction.
             If None, no interpolation is performed
         method : str, optional
+            DEPRECATED. Please use instead a 'method' value in request.
             Interpolation method to use.
             Options are: 'nn' for 'nearest neighbor' or
             'con' for 'first order conservative'
@@ -226,27 +317,45 @@ class GSVRetriever:
             A dataset containing all the variables, timesteps,
             and levels requested.
         """
-        if method not in {'nn', 'con'}:
-            raise InvalidInterpolationMethodError(method)
-
         # Clean previous requests
         if self.ds is not None:
             self.clear_data()
 
         # Check and process request
-        request = requests.parse_request(request)
-        self.request = request
+        self.request = requests.parse_request(request)
+
+        # Deprecation warning for old API -> Remove block in release 0.3.0
+        if interpolate is not None:
+            print(
+                "DEPRECATION WARNING: Keyword arguments 'interpolate' "
+                "and 'method' are deprecated and will not be supported "
+                "in next releases. Please use instead the 'grid' and 'method' "
+                "keys in the request."
+                )
+            if "grid" not in self.request:
+                print(
+                    "No 'grid' found on request. Keyword arguments "
+                    "'interpolate', and 'method' will be used for "
+                    "this request."
+                    )
+                ni, nj = interpolate
+                self.request["grid"] =  (360.0/ni, 180.0/nj)
+                self.method = method
+            else:
+                print(
+                    "Found 'grid' on request. Keyword arguments "
+                    "'interpolate' and 'method' will be omitted."
+                    )
+
+        # Check if messages are in FDB
+        self.check_messages_in_fdb(self.request)
 
         # Identify input grid
         self._get_input_grid()
 
         # Set up interpolation if needed
-        if interpolate is not None:
-            self.output_grid = LonLatGrid(*interpolate)
-            self.interpolation_method = method
-        else:
-            self.output_grid = self.input_grid
-            self.interpoaltion_method = None
+        self._get_output_grid(self.request)
+        self._get_interpolation_method(self.request)
 
         # Retrieve and process data
         self.datareader = self._retrieve(self.request)

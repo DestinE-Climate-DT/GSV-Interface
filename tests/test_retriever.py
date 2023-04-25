@@ -1,28 +1,87 @@
 import numpy as np
+import xarray as xr
 import pytest
 
 from gsv.retriever import GSVRetriever
 from gsv.grids import LonLatGrid
-from gsv.exceptions import InvalidInterpolationMethodError
+from gsv.exceptions import MissingGSVMessageError, MissingDatasetError
 
 
-request = {
-    "time": ["0000"],
-    "date": ["20050401"],
-    "levtype": "sfc",
-    "param": ["167", "165"],
-    "step": "0"
-}
-
-# def test_count_timesteps():
-#     assert gsv.ntimesteps == 4 * 2
+def test_get_input_grid(gsv_input_grid):
+    assert gsv_input_grid.input_grid == LonLatGrid(5000, 2500)
 
 
-# def test_count_levels():
-#     assert gsv.nlevels == 1
+def test_get_output_grid(gsv_input_grid, basic_request):
+    gsv_input_grid._get_output_grid(basic_request)
+    assert gsv_input_grid.output_grid == LonLatGrid(5000, 2500)
 
 
-def test_message_decoding():
+def test_get_output_grid_interp(gsv_input_grid, request_interp_nn):
+    gsv_input_grid._get_output_grid(request_interp_nn)
+    assert gsv_input_grid.output_grid == LonLatGrid(5, 5)
+
+
+def test_get_interpolation_method_none(gsv_input_grid, basic_request):
+    gsv_input_grid._get_interpolation_method(basic_request)
+    assert gsv_input_grid.interpolation_method == None
+
+
+def test_get_interpolation_method_interp(
+    gsv_input_grid, request_interp_nn, request_interp_con
+    ):
+    gsv_input_grid._get_interpolation_method(request_interp_nn)
+    assert gsv_input_grid.interpolation_method == 'nn'
+
+    gsv_input_grid._get_interpolation_method(request_interp_con)
+    assert gsv_input_grid.interpolation_method == 'con'
+
+
+def test_get_output_region(basic_request):
+    gsv = GSVRetriever()
+    basic_request["area"] = (70.0, -10.0, 30.0, 40.0)
+    with pytest.raises(NotImplementedError):
+        gsv._get_output_region(basic_request)
+
+
+def test_fdb_retrieve(basic_request):
+    gsv = GSVRetriever()
+    reader = gsv._retrieve(basic_request)
+    assert reader.read(4) == b'GRIB'
+
+
+def test_fdb_retrieve_missing_data():
+    gsv = GSVRetriever()
+    reader = gsv._retrieve({"param": "165"})
+    assert reader.read(1) == b''
+
+def test_fdb_list(basic_request):
+    gsv = GSVRetriever()
+    field_list = list(gsv._list(basic_request))
+    assert len(field_list) == 12
+
+def test_fdb_list_missing_data(basic_request):
+    gsv = GSVRetriever()
+    basic_request["date"] = "19970323"
+    field_list = list(gsv._list(basic_request))
+    assert not field_list
+
+def test_add_array_sfc(da_sfc_atmos):
+    gsv = GSVRetriever()
+    gsv._add_array(da_sfc_atmos)
+    assert '2t' in gsv.data_variables
+    assert 'sfc' in gsv.data_variables["2t"]
+    assert isinstance(gsv.data_variables["2t"]["sfc"], xr.DataArray)
+
+
+def test_add_array_pl(da_pl_atmos):
+    gsv = GSVRetriever()
+    gsv._add_array(da_pl_atmos)
+    assert '2t' in gsv.data_variables
+    assert 0 in gsv.data_variables["2t"]
+    assert isinstance(gsv.data_variables["2t"][0], xr.DataArray)
+
+
+def test_decode_messages():
     gsv = GSVRetriever()
     filename = "tfiles/sst_small.grb"
     with open(filename, 'rb') as f:
@@ -37,55 +96,106 @@ def test_message_decoding():
         assert gsv.output_grid.grid_id == "r180x91"
         assert 'sst' in gsv.data_variables
         assert set(gsv.ds.data_vars) == {"sst"}
+        assert np.isnan(gsv.ds["sst"].values).any()
 
 
-def test_data_request():
-    gsv = GSVRetriever()
-    gsv.request_data(request)
-
-    assert gsv.output_grid.grid_id == "r5000x2500"
-    assert '10u' in gsv.data_variables
-    assert '2t' in gsv.data_variables
-    assert set(gsv.ds.data_vars) == {"10u", "2t"}
-    assert not np.isnan(gsv.ds["10u"].values).any()
-    assert not np.isnan(gsv.ds["2t"].values).any()
-
-def test_data_request_interpolation():
-    gsv = GSVRetriever()
-    interpolate = (180, 91)
-    gsv.request_data(request, interpolate, method='nn')
-
-    assert gsv.output_grid.grid_id == "r180x91"
-    assert gsv.interpolation_method == 'nn'
-    assert '10u' in gsv.data_variables
-    assert '2t' in gsv.data_variables
-    assert set(gsv.ds.data_vars) == {"10u", "2t"}
-    assert "weights_nn_r5000x2500_r180x91_atmos" in gsv.weights
-    assert not np.isnan(gsv.ds["10u"].values).any()
-    assert not np.isnan(gsv.ds["2t"].values).any()
-
-    # # This part of the test is veeery time consuming. Uncomment to enable
-    # # This block alsom checks resetting
-    # gsv.request_data(request, interpolate, method='con')
-    # assert gsv.interpolation_method == 'con'
-    # assert 'sst' in gsv.data_variables
-    # assert '2t' in gsv.data_variables
-    # assert set(gsv.ds.data_vars) == {"sst", "2t"}
-    # assert "weights_nn_r2560x1280_r180x91_atmos" in gsv.weights
-    # assert "weights_nn_r2560x1280_r180x91_ocean_0" in gsv.weights
-
-
-def test_no_datareader_fails():
+def test_decode_before_retrieve():
     gsv = GSVRetriever()
 
-    with pytest.raises(Exception):
+    with pytest.raises(MissingDatasetError):
         gsv._decode_messages()
 
 
-def test_invalid_method_fail():
+def test_create_dataset_sfc(da_sfc_atmos):
     gsv = GSVRetriever()
-    interpolate = (180, 91)
-    method = 'dummy'
+    gsv._add_array(da_sfc_atmos)
+    gsv._create_dataset()
 
-    with pytest.raises(InvalidInterpolationMethodError):
-        gsv.request_data(request, interpolate, method)
+    assert isinstance(gsv.ds, xr.Dataset)
+    assert isinstance(gsv.ds["2t"], xr.DataArray)
+    assert gsv.ds["2t"].dims == ("time", "lat", "lon")
+
+def test_create_dataset_pl(da_pl_atmos):
+    gsv = GSVRetriever()
+    gsv._add_array(da_pl_atmos)
+    gsv._create_dataset()
+
+    assert isinstance(gsv.ds, xr.Dataset)
+    assert isinstance(gsv.ds["2t"], xr.DataArray)
+    assert gsv.ds["2t"].dims == ("time", "height", "lat", "lon")
+
+
+def test_check_messages_in_fdb(basic_request):
+    gsv = GSVRetriever()
+    gsv.check_messages_in_fdb(basic_request)
+    gsv.check_messages_in_fdb(basic_request, process_request=True)
+
+
+def test_check_messages_in_fdb_missing(basic_request):
+    gsv = GSVRetriever()
+    basic_request["date"] = "19970323"
+
+    with pytest.raises(MissingGSVMessageError):
+        gsv.check_messages_in_fdb(basic_request)
+
+def test_request_data_sfc(basic_request):
+    gsv = GSVRetriever()
+    gsv.request_data(basic_request)
+
+    assert gsv.output_grid.grid_id == "r5000x2500"
+    assert gsv.interpolation_method == None
+    assert '10u' in gsv.data_variables
+    assert '10v' in gsv.data_variables
+    assert '2t' in gsv.data_variables
+    assert set(gsv.ds.data_vars) == {"10u", "2t", "10v"}
+    assert not np.isnan(gsv.ds["10u"].values).any()
+    assert not np.isnan(gsv.ds["10v"].values).any()
+    assert not np.isnan(gsv.ds["2t"].values).any()
+
+
+def test_data_request_interpolation(basic_request):
+    gsv = GSVRetriever()
+    basic_request["grid"] = (72.0, 36.0)
+    gsv.request_data(basic_request)
+
+    assert gsv.output_grid.grid_id == "r5x5"
+    assert gsv.interpolation_method == 'nn'
+    assert '10u' in gsv.data_variables
+    assert '2t' in gsv.data_variables
+    assert set(gsv.ds.data_vars) == {"10u", "10v", "2t"}
+    assert "weights_nn_r5000x2500_r5x5_atmos" in gsv.weights
+    assert not np.isnan(gsv.ds["10u"].values).any()
+    assert not np.isnan(gsv.ds["2t"].values).any()
+
+
+def test_clear_data(gsv_with_data):
+    gsv_with_data.clear_data()
+
+    assert gsv_with_data.output_grid == None
+    assert gsv_with_data.interpolation_method == None
+    assert gsv_with_data.data_variables == {}
+    assert 'dummy' in gsv_with_data.weights
+
+
+def test_clear_data_weights(gsv_with_data):
+    gsv_with_data.clear_data(clear_weights=True)
+
+    assert gsv_with_data.output_grid == None
+    assert gsv_with_data.interpolation_method == None
+    assert gsv_with_data.data_variables == {}
+    assert gsv_with_data.weights == {}
+
+
+def test_data_request_non_empty(gsv_with_data, basic_request):
+    gsv = gsv_with_data
+    gsv.request_data(basic_request)
+
+    assert gsv.output_grid.grid_id == "r5000x2500"
+    assert gsv.interpolation_method == None
+    assert '10u' in gsv.data_variables
+    assert '2t' in gsv.data_variables
+    assert set(gsv.ds.data_vars) == {"10u", "10v", "2t"}
+    assert 'dummy' in gsv.weights
+    assert not np.isnan(gsv.ds["10u"].values).any()
+    assert not np.isnan(gsv.ds["10v"].values).any()
+    assert not np.isnan(gsv.ds["2t"].values).any()

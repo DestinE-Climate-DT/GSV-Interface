@@ -53,6 +53,34 @@ VARIABLE_TYPES = {
 }
 
 
+def flatten(da: xr.DataArray) -> xr.DataArray:
+    """
+    Flatten a 3D or 4D data array into a flat
+    array by selecting only its first timestep,
+    and first vertical level (for 4D variables).
+
+    The resulting array will only have the
+    horizonlat dimensions (which may depend on
+    the grid).
+
+    Arguments:
+    ----------
+    da : xr.DataArray
+        3D or 4D dataArray
+
+    Returns:
+    --------
+    xr.DataArray
+        Flat data Array
+    """
+    if "time" in da.dims:
+        da = da.isel(time=0)
+    if "height" in da.dims:
+        da = da.isel(height=0)
+
+    return da
+
+
 def get_variable_type(variable: str) -> str:
     """
     Get the variable type 'atmos' for 'ocean'
@@ -116,7 +144,7 @@ def get_weights_name(
         Unique identifier of weights dataset.
     """
     vartype = get_variable_type(da.name)
-    level = da.coords["height"].values[0]
+    level = da.height.values[0] if "height" in da.dims else "sfc"
     mask_id = f"ocean_{level}" if vartype == "ocean" else "atmos"
 
     return f"weights_{method}_{input_grid.grid_id}_" \
@@ -231,7 +259,7 @@ def get_weights(
     if not weights_file.is_file():
         print(f"Missing weights file {weights_file}. Computing weights")
         return compute_weights(
-            da.isel(time=0, height=0), output_grid, method
+            flatten(da), output_grid, method
         )
         
     print(f"Loading weights file: {weights_file}")

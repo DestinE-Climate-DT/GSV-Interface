@@ -78,7 +78,7 @@ def read_datetime(msgid: int) -> datetime:
         minute=int(time_str[2:4]), second=0
     )
 
-    
+
 def decode_message(message: bytes, grid: Grid):
     """
     Decode GRIB message into xarray.DataArray.
@@ -127,18 +127,13 @@ def decode_message(message: bytes, grid: Grid):
     time = read_datetime(msgid)
 
     # Get vertical level
-    levtype = ecc.codes_get(msgid, "levtype")
     level = ecc.codes_get(msgid, "level")
-
-    # Workaround to fix broadcasting different level sfc variables
-    if levtype == "sfc":
-        level = 0
 
     # Create Xarray Metadata
     coords = {
-        **spatial_coords,
+        "time": [time],
         "height": [level],
-        "time": [time]
+        **spatial_coords
     }
     dims = grid.dims
 
@@ -147,6 +142,10 @@ def decode_message(message: bytes, grid: Grid):
     da = xr.DataArray(
         data=values, dims=dims, coords=coords, name=short_name ,attrs=attrs
         )    
+
+    # Flatten if variable is 2D
+    if ecc.codes_get(msgid, "levtype") == "sfc":
+        da = da.isel(height=0).drop_vars("height")
 
     # Release handle
     ecc.codes_release(msgid)

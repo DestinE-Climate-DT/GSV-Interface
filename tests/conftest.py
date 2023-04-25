@@ -1,0 +1,196 @@
+import pytest
+
+import numpy as np
+import xarray as xr
+
+from gsv import GSVRetriever
+from gsv import requests
+from gsv.grids import LonLatGrid, HealpixGrid
+
+
+@pytest.fixture
+def lonlat_grid_r10x10():
+    return LonLatGrid(10, 10)
+
+
+@pytest.fixture
+def healpix_grid_hp4r():
+    return HealpixGrid(4, False)
+
+
+@pytest.fixture
+def basic_request():
+    return {
+        "levtype": "sfc",
+        "date": ["20050401"],
+        "time": ["0000", "0600", "1200", "1800"],
+        "step": "0",
+        "param": ["165", "166", "167"]
+    }
+
+
+@pytest.fixture
+def minimal_reques_sfc():
+    return {
+        "levtype": "sfc",
+        "date": ["20050401"],
+        "time": ["0000"],
+        "step": "0",
+        "param": ["167"]
+    }
+
+
+@pytest.fixture
+def minimal_request_pl():
+    return {
+        "levtype": "pl",
+        "levelist": "1000",
+        "date": "20050401",
+        "time": "0000",
+        "step": "0",
+        "param": "z"
+    }
+
+
+@pytest.fixture
+def request_interp_nn():
+    return {
+        "levtype": "sfc",
+        "date": ["20050401"],
+        "time": ["0000", "0600", "1200", "1800"],
+        "step": "0",
+        "param": ["165", "166", "167"],
+        "grid": (72.0, 36.0),
+        "method": "nn"
+    }
+
+
+@pytest.fixture
+def request_interp_con():
+    return {
+        "levtype": "sfc",
+        "date": ["20050401"],
+        "time": ["0000", "0600", "1200", "1800"],
+        "step": "0",
+        "param": ["165", "166", "167"],
+        "grid": (72.0, 36.0),
+        "method": "con"
+    }
+
+
+@pytest.fixture
+def shortname_request():
+    request = {
+        "levtype": "sfc",
+        "date": ["20050401"],
+        "time": ["0000", "0600", "1200", "1800"],
+        "step": "0",
+        "param": ["10u", "10v", "2t"]
+    }
+    return request
+
+
+@pytest.fixture
+def gsv_input_grid():
+    gsv = GSVRetriever()
+    gsv._get_input_grid()
+    return gsv
+
+
+@pytest.fixture
+def gsv_with_data():
+    gsv = GSVRetriever()
+    gsv.ds = xr.Dataset()
+    gsv.request = basic_request
+    gsv.data_variables = {"dummy": xr.Dataset}
+    gsv.weights = {"dummy": xr.Dataset()}
+    return gsv
+
+
+@pytest.fixture
+def mars_keys():
+    return ["date", "time", "levtype", "levelist", "step", "param"]
+
+
+@pytest.fixture
+def lat_coord():
+    return xr.DataArray(
+        data=np.linspace(90.0, -90.0, 10),
+        dims={'lat': 10},
+        attrs={
+            "standard_name": "latitudes",
+            "units": "degrees"
+        },
+        name="lat"
+    )
+
+
+@pytest.fixture
+def lon_coord():
+    return xr.DataArray(
+        data=np.linspace(0.0, 360.0, 10, endpoint=False),
+        dims={'lon': 10},
+        attrs={
+            "standard_name": "longitude",
+            "units": "degrees"
+        },
+        name="lon"
+    )
+
+
+@pytest.fixture
+def da_sfc_atmos(lat_coord, lon_coord):
+    return xr.DataArray(
+        name='2t', dims={'time': 1, 'lat':10, 'lon':10},
+        coords={
+            'time': [0],
+            'lat': lat_coord,
+            'lon': lon_coord
+            },
+        data=np.random.rand(1, 10 ,10)
+    )
+
+
+@pytest.fixture
+def da_pl_atmos(lat_coord, lon_coord):
+    return xr.DataArray(
+        name='2t', dims={'time': 1, 'height': 1, 'lat':10, 'lon':10},
+        coords={
+            'time': [0],
+            'height': [0],
+            'lat': lat_coord,
+            'lon': lon_coord
+            },
+        data=np.random.rand(1, 1, 10 ,10)
+    )
+
+
+@pytest.fixture
+def da_sfc_ocean(lat_coord, lon_coord):
+    array =  xr.DataArray(
+        name='sst', dims={'time': 1, 'lat':10, 'lon':10},
+        coords={
+            'time': [0],
+            'lat': lat_coord,
+            'lon': lon_coord
+            },
+        data=np.random.rand(1, 10 ,10)
+    )
+    array.values[:, :, 0] = np.nan
+    return array
+
+
+@pytest.fixture
+def da_pl_ocean(lat_coord, lon_coord):
+    array = xr.DataArray(
+        name='sst', dims={'time': 1, 'height': 1, 'lat':10, 'lon':10},
+        coords={
+            'time': [0],
+            'height': [0],
+            'lat': lat_coord,
+            'lon': lon_coord
+            },
+        data=np.random.rand(1, 1, 10 ,10)
+    )
+    array.values[:, :, :, 0] = np.nan
+    return array

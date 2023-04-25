@@ -1,0 +1,271 @@
+import pytest
+
+from gsv import requests
+from gsv.exceptions import InvalidRequestError, InvalidTargetGridError, \
+                           InvalidInterpolationMethodError, MissingKeyError, \
+                           InvalidKeyError, UnexpectedKeyError, \
+                           InvalidTimeError, InvalidDateError, \
+                           UnknownVariableError, InvalidLevelError, \
+                           InvalidStepError
+
+def test_split_request(basic_request):
+    ordered_keys = ["step", "param", "date", "time", "levtype", "levelist"]
+    splitted_request = requests.split_request(basic_request, ordered_keys)
+    assert len(splitted_request) == 12
+    for i, req in enumerate(splitted_request):
+        assert req["step"] == "0"
+        assert req["date"] == "20050401"
+        assert req["levtype"] == "sfc"
+
+        if i < 4:
+            assert req["param"] == "165"
+        elif i < 8:
+            assert req["param"] == "166"
+        else:
+            assert req["param"] == "167"
+
+        if i%4 == 0:
+            assert req["time"] == "0000"
+        elif i%4 == 1:
+            assert req["time"] == "0600"
+        elif i%4 == 2:
+            assert req["time"] == "1200"
+        else:
+            assert req["time"] == "1800"
+
+def test_filter_request(basic_request, request_interp_nn, mars_keys):
+    filtered_request = requests.filter_request(request_interp_nn, mars_keys)
+    assert filtered_request == basic_request
+
+
+def test_count_combinations(basic_request, mars_keys):
+    combinations = requests.count_combinations(basic_request, mars_keys)
+    assert combinations == 12
+
+
+def test_check_missing_key():
+    with pytest.raises(MissingKeyError):
+        requests.check_request({"param": "165"})
+
+
+def test_check_invalid_param():
+    incorrect_params = ["00", ["00", 0], "dummy", ["dummy", "dummy"]]
+    for param in incorrect_params:
+        with pytest.raises(UnknownVariableError):
+            requests.check_params(param)
+
+
+def test_check_invalid_explicit_date():
+    incorrect_dates = ["dummy", "2015022", 2015022, "20150431",
+                       20150431, ["20050101", "dummy"]]
+    for date in incorrect_dates:
+        with pytest.raises(InvalidDateError):
+            requests.check_dates(date)
+
+def test_check_invalid_implicit_date():
+    dates = ["20050101/to/20050105/by/4a", "20050101/by/2",
+             "20050101/to/2005011", "20050105/to/20050101",
+             "20050431/to/20050501", "20050430/to/20050431"
+             ]
+    for date in dates:
+        with pytest.raises(InvalidDateError):
+            requests.check_dates(date)
+
+def test_check_invalid_type_date():
+    incorrect_dates = [None, 6.0, False]
+    for date in incorrect_dates:
+        with pytest.raises(InvalidDateError):
+            requests.check_dates(date)
+
+def test_check_invalid_explicit_time():
+    incorrect_times = ["dummy", "600", 600, ["0600", 600]]
+    for time in incorrect_times:
+        with pytest.raises(InvalidTimeError):
+            requests.check_times(time)
+
+def test_check_invalid_implicit_time():
+    incorrect_times = [
+        "0000/to/0600/by/4a", "0000/by/400",
+        "0000/to/123", "0600/to/0000",
+        "0061/to/0600"
+    ]
+    for time in incorrect_times:
+        with pytest.raises(InvalidTimeError):
+            requests.check_times(time)
+
+
+def test_check_invalid_type_time():
+    incorrect_times = [
+        None, 60.0, False
+    ]
+    for time in incorrect_times:
+        with pytest.raises(InvalidTimeError):
+            requests.check_times(time)
+
+def test_check_invalid_step():
+    incorrect_steps = [
+        "2a", "2.5", 2.0, [100, 3.5], False, None, "-100"
+    ]
+    for step in incorrect_steps:
+        with pytest.raises(InvalidStepError):
+            requests.check_steps(step)
+
+def test_check_invalid_levtype(basic_request):
+    basic_request["levtype"] = "dummy"
+    with pytest.raises(InvalidKeyError):
+        requests.check_request(basic_request)
+
+
+def test_check_multiple_levtypes(basic_request):
+    basic_request["levtype"] = ["sfc", "pl"]
+    with pytest.raises(NotImplementedError):
+        requests.check_request(basic_request)
+
+
+def test_check_levtype_aslist(basic_request):
+    basic_request["levtype"] = ["sfc"]
+    requests.check_request(basic_request)
+
+
+def test_check_unexpected_levelist(basic_request):
+    basic_request["levelist"] = ["0"]
+    with pytest.raises(UnexpectedKeyError):
+        requests.check_request(basic_request)
+
+
+def test_check_missing_levelist(basic_request):
+    basic_request["levtype"] = "pl"
+    with pytest.raises(MissingKeyError):
+        requests.check_request(basic_request)
+
+
+def test_check_invalid_levelist(basic_request):
+    basic_request["levtype"] = "pl"
+    incorrect_levelists = [
+        "2a", "2.5", 2.0, [100, 3.5], False, None, "-100"
+    ]
+    for levelist in incorrect_levelists:
+        basic_request["levelist"] = levelist
+        with pytest.raises(InvalidLevelError):
+            requests.check_request(basic_request)
+
+
+def test_check_correct_levelsits(basic_request):
+    basic_request["levtype"] = "pl"
+    correct_levelists = [
+        100, "100", [100, 300], ("100", "300"), (100, "300")
+    ]
+    for levelist in correct_levelists:
+        basic_request["levelist"] = levelist
+        requests.check_request(basic_request)
+
+
+def test_check_incorrect_target_grid(basic_request):
+    incorrect_grids = [
+        ("dummy", "dummy"), (1.0, 1.0, 1.0),
+        (1.0, -1.0), ("dummy", 1.0), ["dummy"],
+        "0.1/0.1/0.1", "-0.1/0.1", "0.1b/0.1",
+        10, None, False
+    ]
+
+    for grid in incorrect_grids:
+        basic_request["grid"] = grid
+        with pytest.raises(InvalidTargetGridError):
+            requests.check_request(basic_request)
+
+
+def test_check_method_without_grid(basic_request):
+    basic_request["method"] = "nn"
+    with pytest.raises(UnexpectedKeyError):
+        requests.check_request(basic_request)
+
+
+def test_check_incorrect_interpolation_method(request_interp_nn):
+    request_interp_nn["method"] = "dummy"
+
+    with pytest.raises(InvalidInterpolationMethodError):
+        requests.check_request(request_interp_nn)
+
+
+def test_render_param():
+    short_names = ["10u", "10v", "2t"]
+    params = ["165", "166", "167"]
+    assert requests._render_params(short_names) == params
+
+    # Check one element creates list
+    assert requests._render_params('tp') == ["228"]
+
+
+def test_render_implicit_dates():
+    implicit_dates = "20050401/to/20050405/by/2"
+    explicit_dates = ["20050401", "20050403", "20050405"]
+    assert requests._render_dates(implicit_dates) == explicit_dates
+
+def test_render_explicit_dates():
+    explicit_dates = ["20050401", "20050403", 20050405]
+    expected_dates = ["20050401", "20050403", "20050405"]
+    assert requests._render_dates(explicit_dates) == expected_dates
+    assert requests._render_dates(20050401) == ["20050401"]
+
+def test_render_implicit_times():
+    implicit_times = "0000/to/1800/by/600"
+    explicit_times = ["0000", "0600", "1200", "1800"]
+    assert requests._render_times(implicit_times) == explicit_times
+
+def test_render_explicit_times():
+    explicit_times = ["0600", "1200", 1800]
+    expected_times = ["0600", "1200", "1800"]
+    assert requests._render_times(explicit_times) == expected_times
+    assert requests._render_times(1200) == ["1200"]
+
+
+def test_render_grid_str():
+    user_grid  = "72.0/36.0"
+    grid = requests._render_grid(user_grid)
+    assert grid == [72.0, 36.0]
+
+
+def test_render_grid_tuple():
+    user_grid = (72.0, 36.0)
+    grid = requests._render_grid(user_grid)
+    assert grid == [72.0, 36.0]
+
+    user_grid = ("72.0", "36.0")
+    grid = requests._render_grid(user_grid)
+    assert grid == [72.0, 36.0]
+
+
+def test_render_grid_list():
+    user_grid = [72.0, 36.0]
+    grid = requests._render_grid(user_grid)
+    assert grid == [72.0, 36.0]
+
+    user_grid = ["72.0", "36.0"]
+    grid = requests._render_grid(user_grid)
+    assert grid == [72.0, 36.0]
+
+
+def test_load_yaml(basic_request):
+    yaml_path = "tests/request_testing.yaml"
+    loaded_request = requests.load_yaml(yaml_path)
+    assert loaded_request == basic_request
+
+
+def test_process_request(basic_request, shortname_request):
+    request = requests.process_request(shortname_request)
+    assert request == basic_request
+
+
+def test_parse_request_dict(basic_request):
+    assert requests.parse_request(basic_request) == basic_request
+
+
+def test_parse_request_yaml(basic_request):
+    yaml_path = "tests/request_testing.yaml"
+    assert requests.parse_request(yaml_path) == basic_request
+
+
+def test_parse_request_incorrect():
+    request = 5
+    with pytest.raises(InvalidRequestError):
+        requests.parse_request(request)
