@@ -153,6 +153,20 @@ def test_request_data_sfc(basic_request):
     assert not np.isnan(gsv.ds["2t"].values).any()
 
 
+def test_request_data_pl(basic_request):
+    basic_request["param"] = "129"
+    basic_request["levtype"] = "pl"
+    basic_request["levelist"] = ["1000", "500"]
+    gsv = GSVRetriever()
+    gsv.request_data(basic_request)
+
+    assert gsv.output_grid.grid_id == "r5000x2500"
+    assert gsv.interpolation_method == None
+    assert 'z' in gsv.data_variables
+    assert set(gsv.ds.data_vars) == {"z"}
+    assert not np.isnan(gsv.ds["z"].values).any()
+
+
 def test_data_request_interpolation(basic_request):
     gsv = GSVRetriever()
     basic_request["grid"] = (72.0, 36.0)

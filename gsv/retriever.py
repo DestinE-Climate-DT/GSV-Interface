@@ -59,7 +59,7 @@ class GSVRetriever:
         stored in `data_variables`.
     """
 
-    MARS_KEYS = ['date', 'time', 'levtype', 'level', 'step', 'param']
+    MARS_KEYS = ['date', 'time', 'levtype', 'levelist', 'step', 'param']
 
     def __init__(self):
         self.fdb = pyfdb.FDB()
