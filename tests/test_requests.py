@@ -1,6 +1,6 @@
 import pytest
 
-from gsv import requests
+from gsv.requests import requests
 from gsv.exceptions import InvalidRequestError, InvalidTargetGridError, \
                            InvalidInterpolationMethodError, MissingKeyError, \
                            InvalidKeyError, UnexpectedKeyError, \

@@ -6,7 +6,10 @@ import numpy as np
 import xarray as xr
 import pyfdb
 
-from gsv import requests
+from gsv.requests import requests
+from gsv.requests.request_parser import parse_request
+from gsv.requests.request_checker import check_request
+from gsv.requests.request_processor import process_request
 from gsv.message_iterator import MessageIterator
 from gsv.decoder import decode_message
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
@@ -322,7 +325,9 @@ class GSVRetriever:
             self.clear_data()
 
         # Check and process request
-        self.request = requests.parse_request(request)
+        request = parse_request(request)
+        check_request(request)
+        request = process_request(request)
 
         # Deprecation warning for old API -> Remove block in release 0.3.0
         if interpolate is not None:
