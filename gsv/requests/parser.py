@@ -1,7 +1,8 @@
 from pathlib import Path
 import typing as T
+import yaml
 
-from gsv.requests import load_yaml
+from gsv.exceptions import InvalidRequestError
 
 
 def parse_request(request: str | T.Dict[str, T.Any]) -> T.Dict[str, T.Any]:
@@ -30,10 +31,13 @@ def _get_parser(request):
         return _parse_from_yaml
     elif isinstance(request, dict):
         return _parse_from_dict
+    else:
+        raise InvalidRequestError(request)
 
 
-def _parse_from_yaml(request):
-    request = load_yaml(request)
+def _parse_from_yaml(request_file):
+    with open(request_file) as f:
+        request = yaml.safe_load(f)
     return request
 
 

@@ -4,7 +4,6 @@ import numpy as np
 import xarray as xr
 
 from gsv import GSVRetriever
-from gsv.requests import requests
 from gsv.grids import LonLatGrid, HealpixGrid
 
 
