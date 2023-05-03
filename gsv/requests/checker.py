@@ -8,38 +8,9 @@ from gsv.exceptions import (
     InvalidKeyError, UnexpectedKeyError,
     InvalidInterpolationMethodError, InvalidTargetGridError
 )
-
-
-shortname2grib = {
-    "z": "129",
-    "sf": "144",
-    "sshf": "146",
-    "slhf": "147",
-    "msl": "151",
-    "r": "157",
-    "tcc": "164",
-    "10u": "165",
-    "10v": "166",
-    "2t": "167",
-    "2d": "168",
-    "ssrd": "169",
-    "strd": "175",
-    "ssr": "176",
-    "str": "177",
-    "tsr": "178",
-    "ttr": "179",
-    "10si": "207",
-    "tp": "228",
-    "skt": "235",
-    "nsf": "150171",
-    "100u": "228246",
-    "100v": "228247",
-    "100si": "228249",
-    "10wdir": "260260"
-}
-
-IMPLICIT_DATE_PATTERN = r'^(\d{8})(/to/(\d{8})|/to/(\d{8})/by/(\d+))?$'
-IMPLICIT_TIME_PATTERN = r'^(\d{4})(/to/(\d{4})|/to/(\d{4})/by/(\d+))?$'
+from gsv.requests.utils import (
+    shortname2grib, IMPLICIT_DATE_PATTERN, IMPLICIT_TIME_PATTERN
+)
 
 
 def check_date_valid(date: str):
