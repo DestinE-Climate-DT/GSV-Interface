@@ -193,7 +193,7 @@ def test_render_param():
     assert requests._render_params(short_names) == params
 
     # Check one element creates list
-    assert requests._render_params('tp') == ["228"]
+    assert requests._render_params('2d') == ["168"]
 
 
 def test_render_implicit_dates():
