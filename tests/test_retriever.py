@@ -215,22 +215,12 @@ def test_data_request_non_empty(gsv_with_data, basic_request):
     assert not np.isnan(gsv.ds["2t"].values).any()
 
 
-def test_all_data_available():
+def test_all_data_available(complete_request_sfc, complete_request_pl):
     gsv = GSVRetriever()
-    request = {}
-    request["levtype"] = "sfc"
-    request["step"] = "0"
-    request["date"] = [f"{20050401 + i:8d}" for i in range(5)]
-    request["time"] = [f"{100 * i:04d}" for i in range(24)]
-    request["param"] = [
-    "sf", "sshf", "slhf", "msl", "tcc", "10u", "10v", "2t",
-    "2d", "ssrd", "strd", "ssr", "str", "tsr", "ttr", "10si", "tp",
-    "skt", "nsf", "100u", "100v", "100si", "10wdir"
-    ]
 
-    gsv.check_messages_in_fdb(request, process_request=True)
-
-    request["levtype"] = "pl"
-    request["levelist"] = ["1000", "500", "300"]
-    request["param"] = ["z", "r"]
-    gsv.check_messages_in_fdb(request, process_request=True)
+    gsv.check_messages_in_fdb(
+        complete_request_sfc, process_request=True
+        )
+    gsv.check_messages_in_fdb(
+        complete_request_pl, process_request=True
+    )
