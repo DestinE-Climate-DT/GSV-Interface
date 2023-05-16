@@ -89,7 +89,7 @@ class GSVRetriever:
         Get the output grid from the request.
 
         If the 'grid' key is present in request, target grid is
-        interpretedas a regular lon/lat with the corresponding
+        interpreted as a regular lon/lat with the corresponding
         resolution in degrees. Value of 'grid' must be a list
         (or tuple) of two float numbers, representing the resolution
         (in degrees) along dimensions lon and lat respectively.
@@ -274,7 +274,7 @@ class GSVRetriever:
 
     def request_data(
         self,
-        request: Dict,
+        request: Union[Dict, str],
         interpolate: Optional[Tuple[int]] = None,
         method: Optional[str] = 'nn'
         ) -> xr.Dataset:
