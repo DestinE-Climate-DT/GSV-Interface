@@ -12,19 +12,19 @@ TESTPATH = Path("tfiles")
 def test_message_iterator():
     """
     Test MessageIterator with a GRIB file
-    containing 10 mesages. Test that all
+    containing 10 messages. Test that all
     messages are correctly retrieved by
     checking the header and tail of each
-    messages. Test that after the last messages
+    message. Test that after the last messages
     a StopIteration is raised.
     """
     filename = TESTPATH / "sst_small.grb"
 
-    with  open(filename, 'rb') as f:
+    with open(filename, 'rb') as f:
         iterator = MessageIterator(f)
         N_MESSAGES = 10
 
-        # Check messages are corectly retrieved
+        # Check messages are correctly retrieved
         for i in range(N_MESSAGES):
             msg = next(iterator)
             assert msg[:4] == b'GRIB'  # Check GRIB header
@@ -44,7 +44,7 @@ def test_grib2():
     with open(filename, 'rb') as f:
         iterator = MessageIterator(f)
 
-        # Check messages are corectly retrieved
+        # Check messages are correctly retrieved
         for msg in iterator:
             assert msg[:4] == b'GRIB'  # Check GRIB header
             assert msg[-4:] == b'7777'  # Check GRIB tail
@@ -63,7 +63,7 @@ def test_skip_trailling():
     with open(filename, 'rb') as f:
         iterator = MessageIterator(f)
 
-        # Check messages are corectly retrieved
+        # Check messages are correctly retrieved
         msg = next(iterator)
         assert msg[:4] == b'GRIB'  # Check GRIB header
         assert msg[-4:] == b'7777'  # Check GRIB tail

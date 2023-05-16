@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Use ClimateDT paths
-module use /project/project_462000048/devaraju/EasyBuild/modules/LUMI/22.08/C
+module use /project/project_465000454/devaraju/modules/LUMI/22.08/C
 
 # Load modules
 module purge
@@ -9,8 +9,8 @@ module load fdb/5.11.3-cpeCray-22.08 multio/1.7.0-cpeCray-22.08 cdsapi/0.5.1-cpe
 module load healpy
 
 # Config FDB5
-export FDB5_CONFIG_FILE=/scratch/project_462000048/igonzalez/fdb-test/config.yaml
-export GSV_WEIGHTS_PATH=/scratch/project_462000048/igonzalez/gsv_weights
+export FDB5_CONFIG_FILE=/scratch/project_465000454/igonzalez/fdb-test/config.yaml
+export GSV_WEIGHTS_PATH=/scratch/project_465000454/igonzalez/gsv_weights
 
 # Load interface src
 SRC_DIR=$PWD/

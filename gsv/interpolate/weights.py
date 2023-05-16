@@ -160,7 +160,7 @@ def get_weights_filename(
 
     The filename is just the output from .get_weights_name()
     with the path to weights files prepended and the '.nc'
-    file extesion for netCDF appended.
+    file extension for netCDF appended.
 
     Arguments:
     ----------
@@ -206,7 +206,7 @@ def compute_weights(
     output_grid : gsv.Grid
         gsv.Grid object representing the target grid.
     method : str
-        Interpolation methos used to calculate weights: 'nn' or 'con'.
+        Interpolation method used to calculate weights: 'nn' or 'con'.
 
     Returns:
     --------
@@ -223,11 +223,11 @@ def get_weights(
     """
     Get interpolation weights dataset.
 
-    The interpoation weights unique identifier
+    The interpolation weights unique identifier
     is obtained using the information on the source
-    DataArray, input_grid, output_grid and inteprolation method.
+    DataArray, input_grid, output_grid and interpolation method.
 
-    If a dataset netCDF file exists with that name, the inteprolation
+    If a dataset netCDF file exists with that name, the interpolation
     weights are read from file.
 
     If dataset netCDF file does not exist, it is then calculated.
@@ -247,7 +247,7 @@ def get_weights(
     Returns:
     --------
     xr.Dataset
-        Interpolation weightsw dataset
+        Interpolation weights dataset
     """
     if method not in ['nn', 'con']:
         raise InvalidInterpolationMethodError(method)
