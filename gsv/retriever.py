@@ -18,7 +18,7 @@ class GSVRetriever:
     """
     Class to manage retrieval of GSV data from FDB.
     
-    This class collects the basuc functionalities of
+    This class collects the basic functionalities of
     GSV interface for reading, decoding, and interpolating
     GRIB data stored in FDB.
     
@@ -39,13 +39,13 @@ class GSVRetriever:
         (source grid of data in GSV).
     output_grid : gsv.Grid
         Instance of gsv.Grid object representing output grid
-        (target grid if interpoaltion is requested).
+        (target grid if interpolation is requested).
         If no interpolation is requested, it defaults to input_grid.
     interpolation_method : str
-        Descriptor of inteprolation method used if interpolation
+        Descriptor of interpolation method used if interpolation
         is requested. Options are 'nn' (nearest neighbor) and
         'con' (first order conservative).
-        If no interpolation is requested, it defualts to None.
+        If no interpolation is requested, it defaults to None.
     weights : dict[str, xr.Dataset]
         Dictionary to store weights datasets used during interpolation
         process.
@@ -59,7 +59,7 @@ class GSVRetriever:
         stored in `data_variables`.
     """
 
-    MARS_KEYS = ['date', 'time', 'levtype', 'level', 'step', 'param']
+    MARS_KEYS = ['date', 'time', 'levtype', 'levelist', 'step', 'param']
 
     def __init__(self):
         self.fdb = pyfdb.FDB()
@@ -76,7 +76,7 @@ class GSVRetriever:
         """
         Get the original grid in which GSV is written.
 
-        Note: currently it is harcoded to return LonLatGrid(5000, 2500)
+        Note: currently it is hard-coded to return LonLatGrid(5000, 2500)
         as that is the grid in which testing FDB has been set.
         This implementation could change depending on what grid(s)
         we choose to store the final GSV data in. In the final version,
@@ -195,11 +195,11 @@ class GSVRetriever:
         Decode the GRIB messages contained in self.datareader.
 
         Iterate over all the GRIB messages contained in the
-        flle-like object self.datareader and decode each message
-        individually to cenvert it in a xarray.DataArray.
+        file-like object self.datareader and decode each message
+        individually to convert it in a xarray.DataArray.
 
         Each of the resulting DataArray is added to the 
-        nested dicrectory data_variables, with the corresponding
+        nested directory data_variables, with the corresponding
         variable name and vertical level as keys.
         """
         if self.datareader is None:
@@ -368,7 +368,7 @@ class GSVRetriever:
         """
         Dump the retrieved dataset into netCDF files.
 
-        Differet variables are stored as separated files
+        Different variables are stored as separated files
         for convenience.
 
         Files are automatically named with a regular pattern:
@@ -376,7 +376,7 @@ class GSVRetriever:
 
         Arguments
         ---------
-        Path : str, optional
+        path : str, optional
             Path of the directory where all
             the resulting netCDF will be written.
             Default value is '.' (current directory)

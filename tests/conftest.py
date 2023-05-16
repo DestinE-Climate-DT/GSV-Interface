@@ -30,6 +30,32 @@ def basic_request():
 
 
 @pytest.fixture
+def complete_request_sfc():
+    return {
+    "levtype": "sfc",
+    "step": "0",
+    "date": [f"{20050401 + i:8d}" for i in range(5)],
+    "time": [f"{100 * i:04d}" for i in range(24)],
+    "param":  [
+        "sf", "sshf", "slhf", "msl", "tcc", "10u", "10v", "2t",
+        "2d", "ssrd", "strd", "ssr", "str", "tsr", "ttr", "10si", "tp",
+        "skt", "nsf", "100u", "100v", "100si", "10wdir"
+        ]
+    }
+
+
+@pytest.fixture
+def complete_request_pl():
+    return {
+        "levtype": "pl",
+        "levelist": ["300", "500", "1000"],
+        "step": "0",
+        "date": [f"{20050401 + i:8d}" for i in range(5)],
+        "time": [f"{100 * i:04d}" for i in range(24)],
+        "param": ["z", "r"]
+    }
+
+@pytest.fixture
 def minimal_reques_sfc():
     return {
         "levtype": "sfc",
