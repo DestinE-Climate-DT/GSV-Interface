@@ -117,9 +117,17 @@ def shortname_request():
 
 
 @pytest.fixture
+def gsv_with_datareader():
+    gsv = GSVRetriever()
+    with open("tfiles/sst_small.grb", 'rb') as f:
+        gsv.datareader = f
+        gsv._get_input_grid()
+        yield gsv
+
+@pytest.fixture
 def gsv_input_grid():
     gsv = GSVRetriever()
-    gsv._get_input_grid()
+    gsv.input_grid = LonLatGrid(5000, 2500)
     return gsv
 
 
