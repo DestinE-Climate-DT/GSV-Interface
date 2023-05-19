@@ -2,6 +2,7 @@ import pytest
 
 import numpy as np
 import xarray as xr
+import eccodes as ecc
 
 from gsv import GSVRetriever
 from gsv import requests
@@ -228,3 +229,13 @@ def da_pl_ocean(lat_coord, lon_coord):
     )
     array.values[:, :, :, 0] = np.nan
     return array
+
+
+@pytest.fixture
+def grib_message():
+    filename = "tfiles/sst_small.grb"
+    with open(filename, 'rb') as f:
+        msgid = ecc.codes_new_from_file(f, 0)
+        msg = ecc.codes_get_message(msgid)
+        yield msg
+        ecc.codes_release(msgid)
