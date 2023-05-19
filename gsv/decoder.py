@@ -1,4 +1,5 @@
 from datetime import datetime
+import typing as T
 from typing import List, Dict, Any
 
 import numpy as np
@@ -29,22 +30,87 @@ grib_attributes = [
 ""
 
 
+def _read_lonlat_grid(msgid: int) -> LonLatGrid:
+    """
+    Read the grid information of a global Regular LonLat grid.
+
+    Global regular LonLat grid is defined by the number of points
+    along lon (Ni) and along lat (Nj).
+
+    Arguments:
+    ----------
+    msgid : int
+        ecCodes message handle.
+
+    Returns:
+    --------
+    LonLatGrid
+        Object representation of the source LonLat grid.
+    """
+    ni = ecc.codes_get(msgid, "Ni")
+    nj = ecc.codes_get(msgid, "Nj")
+    return LonLatGrid(ni, nj)
+
+
+def _read_healpix_grid(msgid: int) -> HealpixGrid:
+    """
+    Read the grid information of a HEALPix grid.
+
+    HEALPix grid is defined by the Nside parameter (number of pixels
+    in a side of one of the 12 primitive pixels), and ordering 
+    (ordering scheme for the pixels).
+
+    Arguments:
+    ----------
+    msgid : int
+        ecCodes message handle.
+
+    Returns:
+    --------
+    HealpixGrid
+        Object representation of the source HERALPix grid.
+    """
+    nside = ecc.codes_get(msgid, "Nside")
+    nest = ecc.codes_get(msgid, "ordering")
+    return HealpixGrid(nside, nest)
+
+
+def _get_grid_reader(msgid: int) -> T.Callable:
+    """
+    Get the specific implementation of the grid reader function.
+
+    Implementation depends on the grid type which can be either
+    regular_ll (Regualr LonLat grid) or healpix (HEALPix grid).
+
+    Arguments:
+    ----------
+    msgid : int
+        ecCodes message handle.
+
+    Returns:
+    --------
+    Callable
+        Function with specific implementation for grid reader.
+    """
+    grid_type = ecc.codes_get(msgid, "gridType")
+    if grid_type == "regular_ll":
+        return _read_lonlat_grid
+    elif grid_type == "healpix":
+        return _read_healpix_grid
+    else:
+        raise Exception("Only Regular lonlat and healpix grid are supported")
+
+
 def read_grid(msgid: int) -> Grid:
     """
-    Docstrings
+    Read the Grid definition from the ecCodes handle.
+
+    A specific implementation of grid_reader is used, depending on
+    the type of grid (regular lonlat or HEALPix)
     """
-    gridType = ecc.codes_get(msgid, "gridType")
-    if gridType == "regular_ll":
-        ni = ecc.codes_get(msgid, "Ni")
-        nj = ecc.codes_get(msgid, "Nj")
-        return LonLatGrid(ni, nj)
-    elif gridType == "hp":
-        raise NotImplementedError("Automatic detection of HEALPix grid is not supported")
-        nside = ecc.codes_get(msgid, "Nside")
-        nest = ecc.codes_get(msgid, "ordering")
-        return HealpixGrid(nside, nest)
-    else:
-        raise Exception("Invalid Grid. It must be regular_ll or HEALPix")
+    grid_reader = _get_grid_reader(msgid)
+    return grid_reader(msgid)
+
 
 def read_GRIB_attributes(msgid: int, attributes: List[str]) -> Dict[str, Any]:
     """
@@ -105,7 +171,7 @@ def decode_grid(message: bytes):
     ecc.codes_release(msgid)
     return grid
 
-def decode_message(message: bytes, grid: Grid):
+def decode_message(message: bytes, grid: T.Optional[Grid]=None):
     """
     Decode GRIB message into xarray.DataArray.
 
@@ -133,6 +199,10 @@ def decode_message(message: bytes, grid: Grid):
 
     # Get variable name
     short_name = ecc.codes_get(msgid, "shortName")
+
+    # Get grid if not provided
+    if grid is None:
+        grid = read_grid(msgid)
 
     # Get values
     values = grid.read_values(msgid)
