@@ -7,8 +7,8 @@ from gsv.grids import LonLatGrid
 from gsv.exceptions import MissingGSVMessageError, MissingDatasetError
 
 
-def test_get_input_grid(gsv_input_grid):
-    assert gsv_input_grid.input_grid == LonLatGrid(5000, 2500)
+def test_get_input_grid(gsv_with_datareader):
+    assert gsv_with_datareader.input_grid == LonLatGrid(180, 91)
 
 
 def test_get_output_grid(gsv_input_grid, basic_request):
