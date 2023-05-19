@@ -5,7 +5,7 @@ import numpy as np
 import xarray as xr
 import eccodes as ecc
 
-from gsv.grids import Grid
+from gsv.grids import Grid, LonLatGrid, HealpixGrid
 
 
 grib_attributes = [
@@ -26,7 +26,25 @@ grib_attributes = [
     "gridType",
     "gridDefinitionDescription"
 ]
+""
 
+
+def read_grid(msgid: int) -> Grid:
+    """
+    Docstrings
+    """
+    gridType = ecc.codes_get(msgid, "gridType")
+    if gridType == "regular_ll":
+        ni = ecc.codes_get(msgid, "Ni")
+        nj = ecc.codes_get(msgid, "Nj")
+        return LonLatGrid(ni, nj)
+    elif gridType == "hp":
+        raise NotImplementedError("Automatic detection of HEALPix grid is not supported")
+        nside = ecc.codes_get(msgid, "Nside")
+        nest = ecc.codes_get(msgid, "ordering")
+        return HealpixGrid(nside, nest)
+    else:
+        raise Exception("Invalid Grid. It must be regular_ll or HEALPix")
 
 def read_GRIB_attributes(msgid: int, attributes: List[str]) -> Dict[str, Any]:
     """
@@ -78,6 +96,14 @@ def read_datetime(msgid: int) -> datetime:
         minute=int(time_str[2:4]), second=0
     )
 
+def decode_grid(message: bytes):
+    """
+    Docstrings
+    """
+    msgid = ecc.codes_new_from_message(message)
+    grid = read_grid(msgid)
+    ecc.codes_release(msgid)
+    return grid
 
 def decode_message(message: bytes, grid: Grid):
     """
