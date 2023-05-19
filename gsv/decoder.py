@@ -7,6 +7,7 @@ import xarray as xr
 import eccodes as ecc
 
 from gsv.grids import Grid, LonLatGrid, HealpixGrid
+from gsv.exceptions import InvalidSourceGridError
 
 
 grib_attributes = [
@@ -96,9 +97,12 @@ def _get_grid_reader(msgid: int) -> T.Callable:
     if grid_type == "regular_ll":
         return _read_lonlat_grid
     elif grid_type == "healpix":
+        raise NotImplementedError(
+            "Decoding GRIB messages in HEALPix grid is not supported yet."
+        )
         return _read_healpix_grid
     else:
-        raise Exception("Only Regular lonlat and healpix grid are supported")
+        raise InvalidSourceGridError(grid_type)
 
 
 def read_grid(msgid: int) -> Grid:

@@ -3,7 +3,7 @@ import eccodes as ecc
 
 from gsv.decoder import decode_message
 from gsv.grids import LonLatGrid
-
+from gsv.exceptions import InvalidShapeError
 
 def test_decode_message_without_grid(grib_message):
     da = decode_message(grib_message)
@@ -22,7 +22,7 @@ def test_decode_message_correct_grid(grib_message):
 
 def test_decode_message_incorrect_grid(grib_message):
     input_grid = LonLatGrid(5,5)
-    with pytest.raises(Exception):
+    with pytest.raises(InvalidShapeError):
         da = decode_message(grib_message, input_grid)
 
 
