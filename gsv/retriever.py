@@ -8,7 +8,7 @@ import pyfdb
 
 from gsv import requests
 from gsv.message_iterator import MessageIterator
-from gsv.decoder import decode_message
+from gsv.decoder import decode_message, decode_grid
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
 from gsv.grids import Grid, LonLatGrid
 from gsv.exceptions import MissingDatasetError, MissingGSVMessageError
@@ -82,14 +82,21 @@ class GSVRetriever:
         we choose to store the final GSV data in. In the final version,
         some logic could be needed in order to identify the input_grid.
         """
-        self.input_grid = LonLatGrid(5000, 2500)
+        # Fail if no datareader has been used
+        if self.datareader is None:
+            raise MissingDatasetError(self)
+
+        iterator = MessageIterator(self.datareader)
+        message = next(iterator)
+        self.datareader.seek(0)
+        self.input_grid = decode_grid(message)
 
     def _get_output_grid(self, request: Dict[str, Any]):
         """
         Get the output grid from the request.
 
         If the 'grid' key is present in request, target grid is
-        interpretedas a regular lon/lat with the corresponding
+        interpreted as a regular lon/lat with the corresponding
         resolution in degrees. Value of 'grid' must be a list
         (or tuple) of two float numbers, representing the resolution
         (in degrees) along dimensions lon and lat respectively.
@@ -274,7 +281,7 @@ class GSVRetriever:
 
     def request_data(
         self,
-        request: Dict,
+        request: Union[Dict, str],
         interpolate: Optional[Tuple[int]] = None,
         method: Optional[str] = 'nn'
         ) -> xr.Dataset:
@@ -350,15 +357,17 @@ class GSVRetriever:
         # Check if messages are in FDB
         self.check_messages_in_fdb(self.request)
 
-        # Identify input grid
+        # Retrieve data from FDB
+        self.datareader = self._retrieve(self.request)
+
+        # Identify input grid from datareader
         self._get_input_grid()
 
         # Set up interpolation if needed
         self._get_output_grid(self.request)
         self._get_interpolation_method(self.request)
 
-        # Retrieve and process data
-        self.datareader = self._retrieve(self.request)
+        # Read and decode messages as xarray dataset
         self._decode_messages()
         self._create_dataset()
         
