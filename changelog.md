@@ -1,0 +1,35 @@
+# Changelog
+
+## v0.2.1 (16-05-2023)
+
+### Bug fixes
+ - Retrieval of `pl` variables does not raise errors.
+ - Retrieval of variable `tp` does not raise errors.
+
+### Environment
+ - FDB has been ported to new Lumi project
+
+
+## v0.2.0 (21-04-2023)
+
+### API breaking changes
+ - Output grid and interpolation method are **parsed through request** and not as method arguments (see [GSV request syntax](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/GSV-request-syntax))
+ - Output grid is specified by **resolution** along lon and lat dimensions **in degrees**, and not as number os points along lon and lat dimensions.
+
+### New features
+ - **Variables** can be requested with GRIB shortnames or GRIB2 codes.
+ - **Dates** and **times** can be requested implicitly, with MARS-like syntax, e.g. "20050401/to/20050405/by/2"
+ - Requested messages are **checked to be in FDB** before trying to retrive data.
+
+ ### Bug fixes
+ - 3D varaible **dimension** order is standarized to ("time", "height", "lat", "lon").
+ - 2D variable are returned **without height dimension singleton**.
+
+
+## v0.1.0 (22-03-2023)
+
+### New features
+
+ - Retrieve GRIB messages from `FDB` using `pyfdb`
+ - Decode GRIB messages into `xarray` Datasets using `eccodes-python`
+ - Interpolate from source grid to regular LonLat grid of any resolution.
