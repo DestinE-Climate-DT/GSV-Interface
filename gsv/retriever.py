@@ -9,7 +9,7 @@ import pyfdb
 
 from gsv.requests.checker import check_request
 from gsv.requests.parser import parse_request
-from gsv.requests.processor import process_request
+from gsv.requests import processor
 from gsv.requests.utils import (
     split_request, filter_request
 )
@@ -277,6 +277,8 @@ class GSVRetriever:
         """
         if process_request:
             request = parse_request(request)
+            check_request(request)
+            request = processor.process_request(request)
 
         request_list = split_request(request, self.MARS_KEYS)
         for req in request_list:
@@ -337,7 +339,7 @@ class GSVRetriever:
         # Check and process request
         request = parse_request(request)
         check_request(request)
-        self.request = process_request(request)
+        self.request = processor.process_request(request)
 
         # Deprecation warning for old API -> Remove block in release 0.3.0
         if interpolate is not None:
