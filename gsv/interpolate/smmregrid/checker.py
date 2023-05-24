@@ -1,7 +1,6 @@
 import xarray as xr
 import numpy as np
-import xarray as xr
-from smmregrid import cdo_generate_weights, Regridder
+from . import cdo_generate_weights, Regridder
 
 from cdo import Cdo
 cdo = Cdo()
