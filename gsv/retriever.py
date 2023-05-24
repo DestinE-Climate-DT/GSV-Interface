@@ -6,7 +6,13 @@ import numpy as np
 import xarray as xr
 import pyfdb
 
-from gsv import requests
+
+from gsv.requests.checker import check_request
+from gsv.requests.parser import parse_request
+from gsv.requests import processor
+from gsv.requests.utils import (
+    split_request, filter_request
+)
 from gsv.message_iterator import MessageIterator
 from gsv.decoder import decode_message, decode_grid
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
@@ -149,7 +155,7 @@ class GSVRetriever:
             Iterator that runs over all the messages that match the
             given request, without reading the message content.
         """
-        mars_request = requests.filter_request(request, self.MARS_KEYS)
+        mars_request = filter_request(request, self.MARS_KEYS)
         return self.fdb.list(mars_request)
 
     def _retrieve(self, request) -> pyfdb.DataRetriever:
@@ -168,7 +174,7 @@ class GSVRetriever:
             over all the GRIB messages in FDB that match
             the request.
         """
-        mars_request = requests.filter_request(request, self.MARS_KEYS)
+        mars_request = filter_request(request, self.MARS_KEYS)
         return self.fdb.retrieve(mars_request)
 
     def _add_array(self, da: xr.DataArray):
@@ -270,9 +276,11 @@ class GSVRetriever:
             checking messages in FDB. Default is False.
         """
         if process_request:
-            request = requests.parse_request(request)
+            request = parse_request(request)
+            check_request(request)
+            request = processor.process_request(request)
 
-        request_list = requests.split_request(request, self.MARS_KEYS)
+        request_list = split_request(request, self.MARS_KEYS)
         for req in request_list:
             if not list(self._list(req)):
                 raise MissingGSVMessageError(
@@ -329,7 +337,9 @@ class GSVRetriever:
             self.clear_data()
 
         # Check and process request
-        self.request = requests.parse_request(request)
+        request = parse_request(request)
+        check_request(request)
+        self.request = processor.process_request(request)
 
         # Deprecation warning for old API -> Remove block in release 0.3.0
         if interpolate is not None:

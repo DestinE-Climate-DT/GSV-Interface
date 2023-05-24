@@ -5,7 +5,6 @@ import xarray as xr
 import eccodes as ecc
 
 from gsv import GSVRetriever
-from gsv import requests
 from gsv.grids import LonLatGrid, HealpixGrid
 
 
