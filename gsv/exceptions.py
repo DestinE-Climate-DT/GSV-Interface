@@ -133,6 +133,16 @@ class InvalidRequestError(Exception):
         super().__init__(self.message)
 
 
+class InvalidSourceGridError(Exception):
+
+    def __init__(self, grid, message=None):
+        self.grid = grid
+        self.message = message if message \
+            else f"Cannot decode message with gridType {grid}." \
+                 f"Suported grid types are r'regular_ll' and 'healpix'."
+        super().__init__(self.message)
+
+
 class InvalidTargetGridError(Exception):
 
     def __init__(self, grid, message=None):

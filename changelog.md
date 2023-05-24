@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.2.1 (16-05-2023)
+
+### Bug fixes
+ - Retrieval of `pl` variables does not raise errors.
+ - Retrieval of variable `tp` does not raise errors.
+
+### Environment
+ - FDB has been ported to new Lumi project
+
+
 ## v0.2.0 (21-04-2023)
 
 ### API breaking changes

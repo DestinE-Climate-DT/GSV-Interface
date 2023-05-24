@@ -2,6 +2,7 @@ import pytest
 
 import numpy as np
 import xarray as xr
+import eccodes as ecc
 
 from gsv import GSVRetriever
 from gsv.grids import LonLatGrid, HealpixGrid
@@ -27,6 +28,32 @@ def basic_request():
         "param": ["165", "166", "167"]
     }
 
+
+@pytest.fixture
+def complete_request_sfc():
+    return {
+    "levtype": "sfc",
+    "step": "0",
+    "date": [f"{20050401 + i:8d}" for i in range(5)],
+    "time": [f"{100 * i:04d}" for i in range(24)],
+    "param":  [
+        "sf", "sshf", "slhf", "msl", "tcc", "10u", "10v", "2t",
+        "2d", "ssrd", "strd", "ssr", "str", "tsr", "ttr", "10si", "tp",
+        "skt", "nsf", "100u", "100v", "100si", "10wdir"
+        ]
+    }
+
+
+@pytest.fixture
+def complete_request_pl():
+    return {
+        "levtype": "pl",
+        "levelist": ["300", "500", "1000"],
+        "step": "0",
+        "date": [f"{20050401 + i:8d}" for i in range(5)],
+        "time": [f"{100 * i:04d}" for i in range(24)],
+        "param": ["z", "r"]
+    }
 
 @pytest.fixture
 def minimal_reques_sfc():
@@ -90,9 +117,17 @@ def shortname_request():
 
 
 @pytest.fixture
+def gsv_with_datareader():
+    gsv = GSVRetriever()
+    with open("tfiles/sst_small.grb", 'rb') as f:
+        gsv.datareader = f
+        gsv._get_input_grid()
+        yield gsv
+
+@pytest.fixture
 def gsv_input_grid():
     gsv = GSVRetriever()
-    gsv._get_input_grid()
+    gsv.input_grid = LonLatGrid(5000, 2500)
     return gsv
 
 
@@ -193,3 +228,13 @@ def da_pl_ocean(lat_coord, lon_coord):
     )
     array.values[:, :, :, 0] = np.nan
     return array
+
+
+@pytest.fixture
+def grib_message():
+    filename = "tfiles/sst_small.grb"
+    with open(filename, 'rb') as f:
+        msgid = ecc.codes_new_from_file(f, 0)
+        msg = ecc.codes_get_message(msgid)
+        yield msg
+        ecc.codes_release(msgid)

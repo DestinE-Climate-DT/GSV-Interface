@@ -7,8 +7,8 @@ from gsv.grids import LonLatGrid
 from gsv.exceptions import MissingGSVMessageError, MissingDatasetError
 
 
-def test_get_input_grid(gsv_input_grid):
-    assert gsv_input_grid.input_grid == LonLatGrid(5000, 2500)
+def test_get_input_grid(gsv_with_datareader):
+    assert gsv_with_datareader.input_grid == LonLatGrid(180, 91)
 
 
 def test_get_output_grid(gsv_input_grid, basic_request):
@@ -213,3 +213,14 @@ def test_data_request_non_empty(gsv_with_data, basic_request):
     assert not np.isnan(gsv.ds["10u"].values).any()
     assert not np.isnan(gsv.ds["10v"].values).any()
     assert not np.isnan(gsv.ds["2t"].values).any()
+
+
+def test_all_data_available(complete_request_sfc, complete_request_pl):
+    gsv = GSVRetriever()
+
+    gsv.check_messages_in_fdb(
+        complete_request_sfc, process_request=True
+        )
+    gsv.check_messages_in_fdb(
+        complete_request_pl, process_request=True
+    )
