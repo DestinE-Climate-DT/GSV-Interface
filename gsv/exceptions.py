@@ -113,6 +113,16 @@ class InvalidInterpolationMethodError(Exception):
         super().__init__(self.message)
 
 
+class MissingDatareaderError(Exception):
+
+    def __init__(self, gsv, message=None):
+        self.gsv = gsv
+        self.message = message if message \
+            else f"No data has been requested to FDB. " \
+                 "Cannot get source grid."
+        super().__init__(self.message)
+
+
 class MissingDatasetError(Exception):
 
     def __init__(self, gsv, message=None):

@@ -17,7 +17,9 @@ from gsv.message_iterator import MessageIterator
 from gsv.decoder import decode_message, decode_grid
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
 from gsv.grids import Grid, LonLatGrid
-from gsv.exceptions import MissingDatasetError, MissingGSVMessageError
+from gsv.exceptions import (
+    MissingDatasetError, MissingGSVMessageError, MissingDatareaderError
+)
 
 
 class GSVRetriever:
@@ -90,7 +92,7 @@ class GSVRetriever:
         """
         # Fail if no datareader has been used
         if self.datareader is None:
-            raise MissingDatasetError(self)
+            raise MissingDatareaderError(self)
 
         iterator = MessageIterator(self.datareader)
         message = next(iterator)
