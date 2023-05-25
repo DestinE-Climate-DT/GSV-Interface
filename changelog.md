@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.2.2 (25-05-2023)
+
+## Bug fixes
+ - Resolution of lonlat grid is automatically detected.
+
+## Environment
+ - All dependencies working on Lumi project 465000454.
+
+## Packaging
+ - Package `gsv` can be installed though pip.
+ 
+## Styling
+ - Refactor modules `grids` and `requests`.
+
 ## v0.2.1 (16-05-2023)
 
 ### Bug fixes

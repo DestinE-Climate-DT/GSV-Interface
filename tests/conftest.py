@@ -2,9 +2,9 @@ import pytest
 
 import numpy as np
 import xarray as xr
+import eccodes as ecc
 
 from gsv import GSVRetriever
-from gsv import requests
 from gsv.grids import LonLatGrid, HealpixGrid
 
 
@@ -117,9 +117,17 @@ def shortname_request():
 
 
 @pytest.fixture
+def gsv_with_datareader():
+    gsv = GSVRetriever()
+    with open("tfiles/sst_small.grb", 'rb') as f:
+        gsv.datareader = f
+        gsv._get_input_grid()
+        yield gsv
+
+@pytest.fixture
 def gsv_input_grid():
     gsv = GSVRetriever()
-    gsv._get_input_grid()
+    gsv.input_grid = LonLatGrid(5000, 2500)
     return gsv
 
 
@@ -220,3 +228,13 @@ def da_pl_ocean(lat_coord, lon_coord):
     )
     array.values[:, :, :, 0] = np.nan
     return array
+
+
+@pytest.fixture
+def grib_message():
+    filename = "tfiles/sst_small.grb"
+    with open(filename, 'rb') as f:
+        msgid = ecc.codes_new_from_file(f, 0)
+        msg = ecc.codes_get_message(msgid)
+        yield msg
+        ecc.codes_release(msgid)

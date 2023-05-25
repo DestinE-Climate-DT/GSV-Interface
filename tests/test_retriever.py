@@ -4,11 +4,20 @@ import pytest
 
 from gsv.retriever import GSVRetriever
 from gsv.grids import LonLatGrid
-from gsv.exceptions import MissingGSVMessageError, MissingDatasetError
+from gsv.exceptions import (
+    MissingGSVMessageError, MissingDatasetError, MissingDatareaderError
+)
 
 
-def test_get_input_grid(gsv_input_grid):
-    assert gsv_input_grid.input_grid == LonLatGrid(5000, 2500)
+def test_get_input_grid(gsv_with_datareader):
+    assert gsv_with_datareader.input_grid == LonLatGrid(180, 91)
+
+
+def test_get_input_grid_no_datareader():
+    gsv = GSVRetriever()
+
+    with pytest.raises(MissingDatareaderError):
+        gsv._get_input_grid()
 
 
 def test_get_output_grid(gsv_input_grid, basic_request):
@@ -215,12 +224,15 @@ def test_data_request_non_empty(gsv_with_data, basic_request):
     assert not np.isnan(gsv.ds["2t"].values).any()
 
 
+# Test disabled because 1- it's more a test for FDB than a test for gsv
+# and 2- it slows down the test suite too much
 def test_all_data_available(complete_request_sfc, complete_request_pl):
-    gsv = GSVRetriever()
+    pass
+#     gsv = GSVRetriever()
 
-    gsv.check_messages_in_fdb(
-        complete_request_sfc, process_request=True
-        )
-    gsv.check_messages_in_fdb(
-        complete_request_pl, process_request=True
-    )
+#     gsv.check_messages_in_fdb(
+#         complete_request_sfc, process_request=True
+#         )
+#     gsv.check_messages_in_fdb(
+#         complete_request_pl, process_request=True
+#     )

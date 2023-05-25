@@ -113,6 +113,16 @@ class InvalidInterpolationMethodError(Exception):
         super().__init__(self.message)
 
 
+class MissingDatareaderError(Exception):
+
+    def __init__(self, gsv, message=None):
+        self.gsv = gsv
+        self.message = message if message \
+            else f"No data has been requested to FDB. " \
+                 "Cannot get source grid."
+        super().__init__(self.message)
+
+
 class MissingDatasetError(Exception):
 
     def __init__(self, gsv, message=None):
@@ -130,6 +140,16 @@ class InvalidRequestError(Exception):
         self.message = message if message \
             else f"Could not extract request from {request}. " \
                  "Request must be parsed as Python dict or from YAML file."
+        super().__init__(self.message)
+
+
+class InvalidSourceGridError(Exception):
+
+    def __init__(self, grid, message=None):
+        self.grid = grid
+        self.message = message if message \
+            else f"Cannot decode message with gridType {grid}." \
+                 f"Suported grid types are r'regular_ll' and 'healpix'."
         super().__init__(self.message)
 
 
