@@ -9,7 +9,8 @@ from gsv.exceptions import (
     InvalidInterpolationMethodError, InvalidTargetGridError
 )
 from gsv.requests.utils import (
-    shortname2grib, IMPLICIT_DATE_PATTERN, IMPLICIT_TIME_PATTERN
+    shortname2grib, IMPLICIT_DATE_PATTERN, IMPLICIT_TIME_PATTERN,
+    IMPLICIT_STEP_PATTERN
 )
 
 
@@ -375,6 +376,84 @@ def check_levelist(levelist: list | str | int):
 
 # Note: this logic is basically the same as check_levelist.
 # Some refactoring needed here.
+def check_steps(steps: List | str | int):
+    """
+    UPDATE DOCSTRINGS
+    Check `time` key of request.
+
+    Times are parsed as explicit times or implicit times.
+
+    Explicit times must specify all the requested times in a list
+    or a tuple. Times can be either integer or string. In both cases
+    the number of digits must be exactly 4. Dates must follow
+    format hhmm.
+
+    Implicit times are parsed as strings following a MARS-like syntax:
+      - `0000/to/1800` will request times from `0000`
+      to `1800` with the default timestep of 1 hour
+      - `0000/to/1800/by/0600` will request dates from `0000`
+      to `1800` with a timestep of 6 hours.
+      - To specify a non-equally-spaced set of times use explicit
+      request.
+
+    Note: The use of integers to specify times is highly discouraged,
+    as integers with three digits will fail the check. This is
+    intended to avoid ambigous strings as '120' which could be
+    interpreted either as '01:20' or '12:00'.
+
+    Arguments:
+    ----------
+    times : list | str | int
+        Set of dates to check parsed as either explicit or implcit
+        dates.
+    """
+    # Explicit step as int
+    if isinstance(steps, int):
+        steps = [steps]
+
+    # Explicit steps as list or tuple
+    if isinstance(steps, list) or isinstance(steps, tuple):
+        for steps in steps:
+            check_time_valid(steps)
+
+    # Implicit steps as MARS-like string
+    elif isinstance(steps, str):  # Implicit dates as MARS-like string
+        match = re.match(
+            IMPLICIT_STEP_PATTERN, steps
+            )
+
+        if match is None:
+            raise InvalidTimeError(
+                steps,
+                f"Could not interpret implicit steps request {steps}. " \
+                "Use format 'a' to ask for a unique step. "
+                "Use 'a/to/b' to ask for a range of steps. " \
+                "Use 'a/to/b/by/c' to ask for a range of steps " \
+                "with a timestep of c steps."
+                )
+
+        start_step = match.group(1)
+        end_step = match.group(3) or match.group(4)
+
+        check_step_valid(start_step)
+
+        if end_step is not None:
+            check_time_valid(end_step)
+
+            if int(start_step) > int(end_step):
+                raise InvalidTimeError(
+                    end_step,
+                    f"Invalid implicit step {steps}. Start step cannot be "
+                    "larger than end step."
+                    )
+
+    else:
+        raise InvalidTimeError(
+            steps,
+            "Wrong type for key 'step'. Use list of strings for explicit "
+            "steps request or a string for implicit steps request."
+            )
+
 def check_steps(steps: list | str | int):
     """
     Check validity of the 'step' key.
