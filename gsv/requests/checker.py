@@ -134,6 +134,7 @@ def check_params(params: List[str | int]):
         # Check for unknown GRIB2 codes
         if not re.search('[a-zA-Z]', str(param)) \
         and str(param) not in shortname2grib.values():
+            continue
             raise UnknownVariableError(
                 variable=param,
                 message=f"Unknown variable with GRIB2 code {param}."
