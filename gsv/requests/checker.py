@@ -415,7 +415,7 @@ def check_steps(steps: List | str | int):
     # Explicit steps as list or tuple
     if isinstance(steps, list) or isinstance(steps, tuple):
         for steps in steps:
-            check_time_valid(steps)
+            check_step_valid(str(steps))
 
     # Implicit steps as MARS-like string
     elif isinstance(steps, str):  # Implicit dates as MARS-like string
@@ -424,7 +424,7 @@ def check_steps(steps: List | str | int):
             )
 
         if match is None:
-            raise InvalidTimeError(
+            raise InvalidStepError(
                 steps,
                 f"Could not interpret implicit steps request {steps}. " \
                 "Use format 'a' to ask for a unique step. "
@@ -442,50 +442,18 @@ def check_steps(steps: List | str | int):
             check_time_valid(end_step)
 
             if int(start_step) > int(end_step):
-                raise InvalidTimeError(
+                raise InvalidStepError(
                     end_step,
                     f"Invalid implicit step {steps}. Start step cannot be "
                     "larger than end step."
                     )
 
     else:
-        raise InvalidTimeError(
+        raise InvalidStepError(
             steps,
             "Wrong type for key 'step'. Use list of strings for explicit "
             "steps request or a string for implicit steps request."
             )
-
-def check_steps(steps: list | str | int):
-    """
-    Check validity of the 'step' key.
-
-    Arguments
-    ---------
-    steps : list | str | int
-        Step or set of steps to request. A single step can be
-        parsed either as string or integer. A set of discrete
-        steps can be parsed as list (or tuple) of integers or
-        strings. Mixed lists of strings and integers are also
-        allowed. Implicit steps requests are not supported.
-    """
-    # Ensure single step in list
-    if isinstance(steps, int) or isinstance(steps, str):
-        steps = [steps]
-
-    # Explicit steps as list
-    if isinstance(steps, list) or isinstance(steps, tuple):
-        for step in steps:
-            check_step_valid(str(step))
-
-    else:
-        raise InvalidStepError(
-            steps,
-            f"Invalid value {steps} of type {type(steps)} "
-            "for key 'levelist'. "
-            "Levels must be parsed as integer or strings. "
-            "A set of discrete levels can be specified with a list "
-            "(or tuple) of either integers or strings."
-        )
 
 
 def check_output_grid(grid: str | List):
