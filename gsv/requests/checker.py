@@ -132,16 +132,9 @@ def check_params(params: List[str | int]):
         params = [params]
 
     for param in params:
-        # Check for unknown GRIB2 codes
-        if not re.search('[a-zA-Z]', str(param)) \
-        and str(param) not in shortname2grib.values():
-            continue
-            raise UnknownVariableError(
-                variable=param,
-                message=f"Unknown variable with GRIB2 code {param}."
-            )
+
         # Check for unknown shortnames
-        elif re.search('[a-zA-Z]', str(param)) \
+        if re.search('[a-zA-Z]', str(param)) \
         and str(param) not in shortname2grib:
             raise UnknownVariableError(
                 variable=param,
@@ -414,8 +407,8 @@ def check_steps(steps: List | str | int):
 
     # Explicit steps as list or tuple
     if isinstance(steps, list) or isinstance(steps, tuple):
-        for steps in steps:
-            check_step_valid(str(steps))
+        for step in steps:
+            check_step_valid(str(step))
 
     # Implicit steps as MARS-like string
     elif isinstance(steps, str):  # Implicit dates as MARS-like string
@@ -439,7 +432,7 @@ def check_steps(steps: List | str | int):
         check_step_valid(start_step)
 
         if end_step is not None:
-            check_time_valid(end_step)
+            check_step_valid(end_step)
 
             if int(start_step) > int(end_step):
                 raise InvalidStepError(
