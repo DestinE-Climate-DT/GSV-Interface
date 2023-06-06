@@ -4,7 +4,8 @@ from datetime import datetime, timedelta
 import re
 
 from gsv.requests.utils import (
-    shortname2grib, IMPLICIT_DATE_PATTERN, IMPLICIT_TIME_PATTERN
+    shortname2grib, IMPLICIT_DATE_PATTERN, IMPLICIT_TIME_PATTERN,
+    IMPLICIT_STEP_PATTERN
 )
 
 
@@ -140,6 +141,41 @@ def _render_times(times: List | str | int) -> List[str]:
 
         return time_list
 
+def _render_steps(steps: List | str | int) -> List[str]:
+    """
+    Convert time into list of explicit times if needed.
+
+    Arguments:
+    ----------
+    times : List | str | int
+        Set of times parsed as either explicit or implcit times.
+        Explicit times are converted to a list of strings
+        for consistency. Implcit times are first converted to
+        explicit times and returned as list of strings.
+
+    Returns:
+    --------
+    list[str]
+        Set of times as list of strings.
+    """
+    # Explicit step as int
+    if isinstance(steps, int):
+        return [str(steps)]
+
+    # Explicit dates as list or tuple
+    if isinstance(steps, list) or isinstance(steps, tuple):
+        return [str(step) for step in steps]
+
+    # Implicit dates as MARS-like string
+    if isinstance(steps, str):
+        match = re.match(IMPLICIT_STEP_PATTERN, steps)
+        start_step = int(match.group(1))
+        end_step = match.group(3) or match.group(4)
+        end_step = int(end_step) if end_step else start_step
+        step_step = int(match.group(5)) if match.group(5) else 1 # Otherwise?
+
+        return [str(step) for step in range(start_step, end_step+1, step_step)]
+
 
 def _render_grid(grid: str | List):
     """
@@ -182,6 +218,7 @@ def process_request(user_request: Dict[str, T.Any]) -> Dict[str, T.Any]:
     user_request["param"] = _render_params(user_request["param"])
     user_request["date"] = _render_dates(user_request["date"])
     user_request["time"] = _render_times(user_request["time"])
+    user_request["step"] = _render_steps(user_request["step"])
 
     # Render output grid specification
     if "grid" in user_request:
