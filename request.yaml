@@ -8,3 +8,5 @@ class: rd
 type: fc
 stream: scda
 expver: hz9m
+grid: 0.1/0.1
+method: nn
