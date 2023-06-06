@@ -167,11 +167,7 @@ def read_datetime(msgid: int) -> datetime:
     ecc.codes_set(msgid, 'stepUnits', 'h')
     step = int(ecc.codes_get(msgid, 'step'))
     step_units = ecc.codes_get(msgid, 'stepUnits')
-    print(
-        f"year: {year}, month: {month}, day: {day} ",
-        f"hour: {hour}, minute: {minute}, second: {second} "
-        f"step: {step}, stepUnits: {step_units}"
-    )
+
     start_date = datetime(
         year=year, month=month, day=day, hour=hour, minute=minute, second=second
     )
