@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 import typing as T
 from typing import List, Dict, Any
 
@@ -158,13 +158,24 @@ def read_datetime(msgid: int) -> datetime:
     datetime
         Date and time of the GRIB message in Python datetime format.
     """
-    date_str = f"{ecc.codes_get(msgid, 'date'):08d}"
-    time_str = f"{ecc.codes_get(msgid, 'time'):04d}"
-    return datetime(
-        year=int(date_str[0:4]), month=int(date_str[4:6]), 
-        day=int(date_str[6:8]), hour=int(time_str[0:2]), 
-        minute=int(time_str[2:4]), second=0
+    year = int(ecc.codes_get(msgid, 'year'))
+    month = int(ecc.codes_get(msgid, 'month'))
+    day = int(ecc.codes_get(msgid, 'day'))
+    hour = int(ecc.codes_get(msgid, 'hour'))
+    minute = int(ecc.codes_get(msgid, 'minute'))
+    second = int(ecc.codes_get(msgid, 'second'))
+    ecc.codes_set(msgid, 'stepUnits', 'h')
+    step = int(ecc.codes_get(msgid, 'step'))
+    step_units = ecc.codes_get(msgid, 'stepUnits')
+    print(
+        f"year: {year}, month: {month}, day: {day} ",
+        f"hour: {hour}, minute: {minute}, second: {second} "
+        f"step: {step}, stepUnits: {step_units}"
     )
+    start_date = datetime(
+        year=year, month=month, day=day, hour=hour, minute=minute, second=second
+    )
+    return start_date + timedelta(hours=step)
 
 def decode_grid(message: bytes):
     """
