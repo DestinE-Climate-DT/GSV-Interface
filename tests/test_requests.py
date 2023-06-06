@@ -52,7 +52,7 @@ def test_check_missing_key():
 
 
 def test_check_invalid_param():
-    incorrect_params = ["00", ["00", 0], "dummy", ["dummy", "dummy"]]
+    incorrect_params = ["dummy", ["dummy", "dummy"], ["167", "dummy"]]
     for param in incorrect_params:
         with pytest.raises(UnknownVariableError):
             checker.check_params(param)
