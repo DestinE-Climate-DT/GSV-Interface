@@ -10,7 +10,7 @@ module load ecCodes/2.30.0-cpeCray-22.08
 module load python-climatedt/3.11.3-cpeCray-22.08.lua
 
 # Config FDB5
-export FDB5_CONFIG_FILE=/scratch/project_465000454/igonzalez/config.yaml
+export FDB5_CONFIG_FILE=/scratch/project_465000454/igonzalez/fdb-test/config.yaml
 export GSV_WEIGHTS_PATH=/scratch/project_465000454/igonzalez/gsv_weights
 
 # Load interface src
