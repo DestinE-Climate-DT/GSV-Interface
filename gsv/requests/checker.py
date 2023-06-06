@@ -9,7 +9,8 @@ from gsv.exceptions import (
     InvalidInterpolationMethodError, InvalidTargetGridError
 )
 from gsv.requests.utils import (
-    shortname2grib, IMPLICIT_DATE_PATTERN, IMPLICIT_TIME_PATTERN
+    shortname2grib, IMPLICIT_DATE_PATTERN, IMPLICIT_TIME_PATTERN,
+    IMPLICIT_STEP_PATTERN
 )
 
 
@@ -131,16 +132,9 @@ def check_params(params: List[str | int]):
         params = [params]
 
     for param in params:
-        # Check for unknown GRIB2 codes
-        if not re.search('[a-zA-Z]', str(param)) \
-        and str(param) not in shortname2grib.values():
-            continue
-            raise UnknownVariableError(
-                variable=param,
-                message=f"Unknown variable with GRIB2 code {param}."
-            )
+
         # Check for unknown shortnames
-        elif re.search('[a-zA-Z]', str(param)) \
+        if re.search('[a-zA-Z]', str(param)) \
         and str(param) not in shortname2grib:
             raise UnknownVariableError(
                 variable=param,
@@ -376,37 +370,83 @@ def check_levelist(levelist: list | str | int):
 
 # Note: this logic is basically the same as check_levelist.
 # Some refactoring needed here.
-def check_steps(steps: list | str | int):
+def check_steps(steps: List | str | int):
     """
-    Check validity of the 'step' key.
+    UPDATE DOCSTRINGS
+    Check `time` key of request.
 
-    Arguments
-    ---------
-    steps : list | str | int
-        Step or set of steps to request. A single step can be
-        parsed either as string or integer. A set of discrete
-        steps can be parsed as list (or tuple) of integers or
-        strings. Mixed lists of strings and integers are also
-        allowed. Implicit steps requests are not supported.
+    Times are parsed as explicit times or implicit times.
+
+    Explicit times must specify all the requested times in a list
+    or a tuple. Times can be either integer or string. In both cases
+    the number of digits must be exactly 4. Dates must follow
+    format hhmm.
+
+    Implicit times are parsed as strings following a MARS-like syntax:
+      - `0000/to/1800` will request times from `0000`
+      to `1800` with the default timestep of 1 hour
+      - `0000/to/1800/by/0600` will request dates from `0000`
+      to `1800` with a timestep of 6 hours.
+      - To specify a non-equally-spaced set of times use explicit
+      request.
+
+    Note: The use of integers to specify times is highly discouraged,
+    as integers with three digits will fail the check. This is
+    intended to avoid ambigous strings as '120' which could be
+    interpreted either as '01:20' or '12:00'.
+
+    Arguments:
+    ----------
+    times : list | str | int
+        Set of dates to check parsed as either explicit or implcit
+        dates.
     """
-    # Ensure single step in list
-    if isinstance(steps, int) or isinstance(steps, str):
+    # Explicit step as int
+    if isinstance(steps, int):
         steps = [steps]
 
-    # Explicit steps as list
+    # Explicit steps as list or tuple
     if isinstance(steps, list) or isinstance(steps, tuple):
         for step in steps:
             check_step_valid(str(step))
 
+    # Implicit steps as MARS-like string
+    elif isinstance(steps, str):  # Implicit dates as MARS-like string
+        match = re.match(
+            IMPLICIT_STEP_PATTERN, steps
+            )
+
+        if match is None:
+            raise InvalidStepError(
+                steps,
+                f"Could not interpret implicit steps request {steps}. " \
+                "Use format 'a' to ask for a unique step. "
+                "Use 'a/to/b' to ask for a range of steps. " \
+                "Use 'a/to/b/by/c' to ask for a range of steps " \
+                "with a timestep of c steps."
+                )
+
+        start_step = match.group(1)
+        end_step = match.group(3) or match.group(4)
+
+        check_step_valid(start_step)
+
+        if end_step is not None:
+            check_step_valid(end_step)
+
+            if int(start_step) > int(end_step):
+                raise InvalidStepError(
+                    end_step,
+                    f"Invalid implicit step {steps}. Start step cannot be "
+                    "larger than end step."
+                    )
+
     else:
         raise InvalidStepError(
             steps,
-            f"Invalid value {steps} of type {type(steps)} "
-            "for key 'levelist'. "
-            "Levels must be parsed as integer or strings. "
-            "A set of discrete levels can be specified with a list "
-            "(or tuple) of either integers or strings."
-        )
+            "Wrong type for key 'step'. Use list of strings for explicit "
+            "steps request or a string for implicit steps request."
+            )
 
 
 def check_output_grid(grid: str | List):

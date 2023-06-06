@@ -24,7 +24,7 @@ def basic_request():
         "levtype": "sfc",
         "date": ["20050401"],
         "time": ["0000", "0600", "1200", "1800"],
-        "step": "0",
+        "step": ["0"],
         "param": ["165", "166", "167"]
     }
 
@@ -84,7 +84,7 @@ def request_interp_nn():
         "levtype": "sfc",
         "date": ["20050401"],
         "time": ["0000", "0600", "1200", "1800"],
-        "step": "0",
+        "step": ["0"],
         "param": ["165", "166", "167"],
         "grid": (72.0, 36.0),
         "method": "nn"
@@ -97,7 +97,7 @@ def request_interp_con():
         "levtype": "sfc",
         "date": ["20050401"],
         "time": ["0000", "0600", "1200", "1800"],
-        "step": "0",
+        "step": ["0"],
         "param": ["165", "166", "167"],
         "grid": (72.0, 36.0),
         "method": "con"
@@ -110,7 +110,7 @@ def shortname_request():
         "levtype": "sfc",
         "date": ["20050401"],
         "time": ["0000", "0600", "1200", "1800"],
-        "step": "0",
+        "step": ["0"],
         "param": ["10u", "10v", "2t"]
     }
     return request
