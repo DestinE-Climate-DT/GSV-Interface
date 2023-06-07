@@ -61,8 +61,6 @@ source load_modules_lumi.sh
 ```
 **Note:** This script needs to be executed from the root directory of the repository, otherwise the `gsv` package path won't be correctly added to `PYTHONPATH`. This step will be skipped in future by providing some more automatic way of loading the `gsv` package.
 
-**Note about new LUMI project:** Currently, all `gsv` dependencies as well as data on `fdb-test` are located into directories inside the old LUMI project `project_462000048`. This means that users without access to the old project cannot test the `gsv` interface on Lumi. This issue is being addressed and there is ongoing work to reinstall dependencies on the new project `project_465000454`.
-
 
 ## Data in fdb-test
 A `FDB` database has been set up with data requested by the different use-cases and AQUA, in both machines. I will refer to this database as `fdb-test`. The location of the `FDB` is in these directories:
@@ -71,7 +69,7 @@ In **MareNostrum4**:
 `/gpfs/scratch/dese28/dese28006/fdb-test`
 
 In **Lumi**:
-`/scratch/project_462000048/igonzalez/fdb-test`
+`/scratch/project_465000454/igonzalez/fdb-test`
 
 All the needed configuration for `FDB` to work with `fdb-test` is automatically done when executing `load_modules_mn4.sh`/`load_moduleslumi.sh`.
 
