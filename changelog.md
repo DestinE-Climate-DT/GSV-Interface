@@ -1,17 +1,33 @@
 # Changelog
 
+
+## v0.3.0 (07-06-2023)
+
+### API breaking changes
+ - Remove "old API" for interpolation (parse grid and method as arguments to `request_data`). Deprecated since version `0.2.0`.
+
+### New features
+ - Simulated datetime can be decoded using `date`, `time` and `step`.
+ - Add support for MARS keys `domain`, `class`, `type`, `stream` and `expver`.
+ - Add support for implcit request of MARS key `step`.
+
+### Bug fixes
+ - Unknown GRIB `param` number do not raise errors
+ - Unknown variables can be interpolated.
+ 
+
 ## v0.2.2 (25-05-2023)
 
-## Bug fixes
+### Bug fixes
  - Resolution of lonlat grid is automatically detected.
 
-## Environment
+### Environment
  - All dependencies working on Lumi project 465000454.
 
-## Packaging
+### Packaging
  - Package `gsv` can be installed though pip.
  
-## Styling
+### Styling
  - Refactor modules `grids` and `requests`.
 
 ## v0.2.1 (16-05-2023)
