@@ -7,9 +7,7 @@ import xarray as xr
 import pyfdb
 
 
-from gsv.requests.checker import check_request
 from gsv.requests.parser import parse_request
-from gsv.requests import processor
 from gsv.requests.utils import (
     split_request, filter_request
 )
@@ -279,14 +277,12 @@ class GSVRetriever:
             If True, request checker and processer are runned before
             checking messages in FDB. Default is False.
         """
-        if process_request:
-            request = parse_request(request)
-            check_request(request)
-            request = processor.process_request(request)
+        request = parse_request(request, process_request)
 
         request_list = split_request(request, self.MARS_KEYS)
         for req in request_list:
             if not list(self._list(req)):
+                req = filter_request(req, self.MARS_KEYS)
                 raise MissingGSVMessageError(
                     f"Missing message in FDB for MARS request: {req}"
                     )
@@ -328,9 +324,7 @@ class GSVRetriever:
             self.clear_data()
 
         # Check and process request
-        request = parse_request(request)
-        check_request(request)
-        self.request = processor.process_request(request)
+        self.request = parse_request(request, check_and_process=True)
 
         # Check if messages are in FDB
         self.check_messages_in_fdb(self.request)
