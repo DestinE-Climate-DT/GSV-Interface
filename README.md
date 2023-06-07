@@ -4,7 +4,7 @@ A tool for accessing the GSV data from `FDB` and converting it to `xarray`.
 **Disclaimer:** The `gsv` package is in a preliminary development phase and the **public API can suffer from compatibility-breaking changes** in the first releases. Furthermore, some expected features are not implemented yet, and bugs are expected to occur. For any report feel free to open an issue at the GitLab repository:
 https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface
 
-The **latest released version** can be found at branch [main](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/main) (currently [0.2.2](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/v0.2.2))
+The **latest released version** can be found at branch [main](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/main) (currently [0.3.0](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/v0.3.0))
 
 The **most recent features** can be found at branch [develop](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/develop) (this branch can have some non-tested features)
 
@@ -61,8 +61,6 @@ source load_modules_lumi.sh
 ```
 **Note:** This script needs to be executed from the root directory of the repository, otherwise the `gsv` package path won't be correctly added to `PYTHONPATH`. This step will be skipped in future by providing some more automatic way of loading the `gsv` package.
 
-**Note about new LUMI project:** Currently, all `gsv` dependencies as well as data on `fdb-test` are located into directories inside the old LUMI project `project_462000048`. This means that users without access to the old project cannot test the `gsv` interface on Lumi. This issue is being addressed and there is ongoing work to reinstall dependencies on the new project `project_465000454`.
-
 
 ## Data in fdb-test
 A `FDB` database has been set up with data requested by the different use-cases and AQUA, in both machines. I will refer to this database as `fdb-test`. The location of the `FDB` is in these directories:
@@ -71,7 +69,7 @@ In **MareNostrum4**:
 `/gpfs/scratch/dese28/dese28006/fdb-test`
 
 In **Lumi**:
-`/scratch/project_462000048/igonzalez/fdb-test`
+`/scratch/project_465000454/igonzalez/fdb-test`
 
 All the needed configuration for `FDB` to work with `fdb-test` is automatically done when executing `load_modules_mn4.sh`/`load_moduleslumi.sh`.
 

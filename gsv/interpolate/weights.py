@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 
+import numpy as np
 import xarray as xr
 
 from gsv.grids import Grid
@@ -95,10 +96,7 @@ def get_variable_type(variable: str) -> str:
     str
         'atmos' for atmospheric variables or 'ocean' for ocean ones.
     """
-    if variable not in VARIABLE_TYPES:
-        raise UnknownVariableError(variable)
-
-    return VARIABLE_TYPES[variable]
+    return VARIABLE_TYPES.get(variable, None)
 
 
 def get_weights_name(
@@ -144,6 +142,11 @@ def get_weights_name(
         Unique identifier of weights dataset.
     """
     vartype = get_variable_type(da.name)
+
+    # If variable not recognized interpret it from mask
+    if vartype is None:
+        vartype = "ocean" if np.isnan(da.values).any() else "atmos"
+
     level = da.height.values[0] if "height" in da.dims else "sfc"
     mask_id = f"ocean_{level}" if vartype == "ocean" else "atmos"
 

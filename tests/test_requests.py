@@ -52,7 +52,7 @@ def test_check_missing_key():
 
 
 def test_check_invalid_param():
-    incorrect_params = ["00", ["00", 0], "dummy", ["dummy", "dummy"]]
+    incorrect_params = ["dummy", ["dummy", "dummy"], ["167", "dummy"]]
     for param in incorrect_params:
         with pytest.raises(UnknownVariableError):
             checker.check_params(param)
@@ -107,7 +107,8 @@ def test_check_invalid_type_time():
 
 def test_check_invalid_step():
     incorrect_steps = [
-        "2a", "2.5", 2.0, [100, 3.5], False, None, "-100"
+        "2a", "2.5", 2.0, [100, 3.5], False, None, -100,
+        "0/by/6", "10/to/0", "-100"
     ]
     for step in incorrect_steps:
         with pytest.raises(InvalidStepError):
@@ -204,22 +205,38 @@ def test_render_implicit_dates():
     explicit_dates = ["20050401", "20050403", "20050405"]
     assert processor._render_dates(implicit_dates) == explicit_dates
 
+
 def test_render_explicit_dates():
     explicit_dates = ["20050401", "20050403", 20050405]
     expected_dates = ["20050401", "20050403", "20050405"]
     assert processor._render_dates(explicit_dates) == expected_dates
     assert processor._render_dates(20050401) == ["20050401"]
 
+
 def test_render_implicit_times():
     implicit_times = "0000/to/1800/by/600"
     explicit_times = ["0000", "0600", "1200", "1800"]
     assert processor._render_times(implicit_times) == explicit_times
+
 
 def test_render_explicit_times():
     explicit_times = ["0600", "1200", 1800]
     expected_times = ["0600", "1200", "1800"]
     assert processor._render_times(explicit_times) == expected_times
     assert processor._render_times(1200) == ["1200"]
+
+
+def test_render_implicit_steps():
+    implicit_steps = "0/to/9/by/2"
+    explicit_steps = ["0", "2", "4", "6", "8"]
+
+    assert processor._render_steps(implicit_steps) == explicit_steps
+
+def test_render_explicit_steps():
+    explicit_steps = [0, 1, "2"]
+    expected_steps = ["0", "1", "2"]
+    assert processor._render_steps(explicit_steps) == expected_steps
+    assert processor._render_steps(5) == ["5"]
 
 
 def test_render_grid_str():

@@ -34,6 +34,7 @@ shortname2grib = {
 
 IMPLICIT_DATE_PATTERN = r'^(\d{8})(/to/(\d{8})|/to/(\d{8})/by/(\d+))?$'
 IMPLICIT_TIME_PATTERN = r'^(\d{4})(/to/(\d{4})|/to/(\d{4})/by/(\d+))?$'
+IMPLICIT_STEP_PATTERN = r'^(\d+)(/to/(\d+)|/to/(\d+)/by/(\d+))?$'
 
 
 def expand_request_key(

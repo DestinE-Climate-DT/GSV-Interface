@@ -47,14 +47,29 @@ def test_weight_name_con_ocean(da_sfc_ocean, da_pl_ocean):
     weights_name = weights.get_weights_name(da_pl_ocean, input_grid, output_grid, method)
     assert weights_name == 'weights_con_r10x10_r5x5_ocean_0'
 
-def test_weight_name_unknown_variable(da_sfc_atmos, da_pl_atmos):
+def test_weight_name_unknown_variable_atmos(da_sfc_atmos, da_pl_atmos):
     input_grid = LonLatGrid(10, 10)
     output_grid = LonLatGrid(5, 5)
     method = 'nn'
     for da in (da_sfc_atmos, da_pl_atmos):
-        da = xr.DataArray(name='dummy')
-        with pytest.raises(UnknownVariableError):
-            weights.get_weights_name(da, input_grid, output_grid, method)
+        da.name = "dummy"
+        weights_name = weights.get_weights_name(da, input_grid, output_grid, method)
+        assert weights_name == 'weights_nn_r10x10_r5x5_atmos'
+
+def test_weight_name_unknown_variable_ocean(da_sfc_ocean, da_pl_ocean):
+    input_grid = LonLatGrid(10, 10)
+    output_grid = LonLatGrid(5, 5)
+    method = 'nn'
+    
+    da = da_sfc_ocean
+    da.name = "dummy"
+    weights_name = weights.get_weights_name(da, input_grid, output_grid, method)
+    assert weights_name == 'weights_nn_r10x10_r5x5_ocean_sfc'
+
+    da = da_pl_ocean
+    da.name = "dummy"
+    weights_name = weights.get_weights_name(da, input_grid, output_grid, method)
+    assert weights_name == 'weights_nn_r10x10_r5x5_ocean_0'
 
 def test_weight_invalid_method(da_sfc_atmos, da_pl_atmos):
     input_grid = LonLatGrid(10, 10)
