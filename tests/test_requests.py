@@ -277,12 +277,12 @@ def test_process_request(basic_request, shortname_request):
 
 
 def test_parse_request_dict(basic_request):
-    assert parser.parse_request(basic_request) == basic_request
+    assert parser.parse_request(basic_request, check_and_process=False) == basic_request
 
 
 def test_parse_request_yaml(basic_request):
     yaml_path = "tests/request_testing.yaml"
-    assert parser.parse_request(yaml_path) == basic_request
+    assert parser.parse_request(yaml_path, check_and_process=False) == basic_request
 
 
 def test_parse_request_incorrect():
