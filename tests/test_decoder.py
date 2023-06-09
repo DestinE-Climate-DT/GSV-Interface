@@ -1,5 +1,5 @@
 import pytest
-import eccodes as ecc
+import numpy as np
 
 from gsv.decoder import decode_message
 from gsv.grids import LonLatGrid
@@ -28,3 +28,11 @@ def test_decode_message_incorrect_grid(grib_message):
 
 def test_decode_grid(grib_message):
     pass
+
+
+def test_decode_invertlat(grib_message, grib_message_invertlat):
+    da_right = decode_message(grib_message).values
+    da_inverted = decode_message(grib_message_invertlat).values
+    assert np.all(
+        da_right[~np.isnan(da_right)] == da_inverted[~np.isnan(da_inverted)]
+        )
