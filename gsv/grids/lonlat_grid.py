@@ -143,6 +143,10 @@ class LonLatGrid(Grid):
                 self.grid_id, self.ni * self.nj, len(values)
                 )
 
+        # Force latitudes from north to south
+        if ecc.codes_get(msgid, "latitudeOfFirstGridPoint") < 0.0:
+            values = np.flip(values, axis=1)
+
         return values
 
     def reshape_for_xarray(self, values: np.ndarray) -> np.ndarray:
