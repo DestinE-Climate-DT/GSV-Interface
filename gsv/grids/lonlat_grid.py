@@ -154,7 +154,7 @@ class LonLatGrid(Grid):
         Reshape the default values matrix to fit into the
         xarray DataArray shape.
         
-        Input values matrix is expected to have shape (ni x nj)
+        Input values matrix is expected to have shape (ni, nj)
         while output matrix is expected to have shape (1, 1, Nj, Ni)
         """
         values = values.transpose()
