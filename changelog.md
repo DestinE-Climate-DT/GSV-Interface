@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.1 (12-06-2023)
+
+### Bug fixes
+ - `gsv` can correctly read lon/lat data with latitudes ordered either southwards or northwards.
+
 
 ## v0.3.0 (07-06-2023)
 
