@@ -238,3 +238,12 @@ def grib_message():
         msg = ecc.codes_get_message(msgid)
         yield msg
         ecc.codes_release(msgid)
+
+@pytest.fixture
+def grib_message_invertlat():
+    filename = "tfiles/sst_small_invertlat.grb"
+    with open(filename, 'rb') as f:
+        msgid = ecc.codes_new_from_file(f, 0)
+        msg = ecc.codes_get_message(msgid)
+        yield msg
+        ecc.codes_release(msgid)

@@ -143,6 +143,10 @@ class LonLatGrid(Grid):
                 self.grid_id, self.ni * self.nj, len(values)
                 )
 
+        # Force latitudes from north to south
+        if ecc.codes_get(msgid, "latitudeOfFirstGridPoint") < 0.0:
+            values = np.flip(values, axis=1)
+
         return values
 
     def reshape_for_xarray(self, values: np.ndarray) -> np.ndarray:
@@ -150,7 +154,7 @@ class LonLatGrid(Grid):
         Reshape the default values matrix to fit into the
         xarray DataArray shape.
         
-        Input values matrix is expected to have shape (ni x nj)
+        Input values matrix is expected to have shape (ni, nj)
         while output matrix is expected to have shape (1, 1, Nj, Ni)
         """
         values = values.transpose()
