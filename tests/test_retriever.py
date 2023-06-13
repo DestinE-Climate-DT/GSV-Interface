@@ -90,22 +90,16 @@ def test_add_array_pl(da_pl_atmos):
     assert isinstance(gsv.data_variables["2t"][0], xr.DataArray)
 
 
-def test_decode_messages():
-    gsv = GSVRetriever()
-    filename = "tfiles/sst_small.grb"
-    with open(filename, 'rb') as f:
-        gsv.input_grid = LonLatGrid(180, 91)
+def test_decode_messages(gsv_with_datareader):
+    gsv = gsv_with_datareader
+    gsv.output_grid = gsv.input_grid
+    gsv._decode_messages()
+    gsv._create_dataset()
 
-        # Equivalent to .request_data(), bypassing pyfdb.retrieve()
-        gsv.datareader = f
-        gsv.output_grid = gsv.input_grid
-        gsv._decode_messages()
-        gsv._create_dataset()
-
-        assert gsv.output_grid.grid_id == "r180x91"
-        assert 'sst' in gsv.data_variables
-        assert set(gsv.ds.data_vars) == {"sst"}
-        assert np.isnan(gsv.ds["sst"].values).any()
+    assert gsv.output_grid.grid_id == "r180x91"
+    assert 'sst' in gsv.data_variables
+    assert set(gsv.ds.data_vars) == {"sst"}
+    assert np.isnan(gsv.ds["sst"].values).any()
 
 
 def test_decode_before_retrieve():

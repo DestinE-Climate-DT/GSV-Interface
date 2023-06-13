@@ -75,19 +75,12 @@ def test_dummy_variable_healpix(healpix_grid_hp4r):
     assert set(ds["dummy"].coords) == {"lon", "lat"}
 
 
-def test_read_values_lonlat():
+def test_read_values_lonlat(eccodes_msgid):
     lonlat_grid = LonLatGrid(180, 91)
-    filename = "tfiles/sst_small.grb"
-    with open(filename, 'rb') as f:
-        msgid = ecc.codes_new_from_file(f, 0)
-        values = lonlat_grid.read_values(msgid)
-        assert values.shape == (180, 91)
+    values = lonlat_grid.read_values(eccodes_msgid)
+    assert values.shape == (180, 91)
 
 
-def test_read_values_lonlat_wrong_size(lonlat_grid_r10x10):
-    filename = "tfiles/sst_small.grb"
-    with open(filename, 'rb') as f:
-        msgid = ecc.codes_new_from_file(f, 0)
-        
-        with pytest.raises(InvalidShapeError):
-            values = lonlat_grid_r10x10.read_values(msgid)
+def test_read_values_lonlat_wrong_size(lonlat_grid_r10x10, eccodes_msgid):
+    with pytest.raises(InvalidShapeError):
+        lonlat_grid_r10x10.read_values(eccodes_msgid)
