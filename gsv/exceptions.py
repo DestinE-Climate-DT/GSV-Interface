@@ -170,5 +170,5 @@ class MissingGSVMessageError(Exception):
         self.request = request
         self.message = message if message \
             else f"Could not find any GRIB message matching request " \
-                f"{request}."
+                f"{request}"
         super().__init__(self.message)
