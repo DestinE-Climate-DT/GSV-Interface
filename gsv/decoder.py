@@ -6,7 +6,7 @@ import numpy as np
 import xarray as xr
 import eccodes as ecc
 
-from gsv.grids import Grid, LonLatGrid, HealpixGrid, ReducedGaussianGrid
+from gsv.grids import Grid, LonLatGrid, HealpixGrid, UnstructuredGrid
 from gsv.exceptions import InvalidSourceGridError
 
 
@@ -76,14 +76,13 @@ def _read_healpix_grid(msgid: int) -> HealpixGrid:
     return HealpixGrid(nside, nest)
 
 
-def _read_reduced_gaussian_grid(msgid: int) -> ReducedGaussianGrid:
+def _read_reduced_gaussian_grid(msgid: int) -> UnstructuredGrid:
     """
     Doccstrings
     """
-    longitudes = ecc.codes_get_array(msgid, "longitudes")
-    latitudes = ecc.codes_get_array(msgid, "latitudes")
     grid_name = ecc.codes_get(msgid, "gridName")
-    return ReducedGaussianGrid(longitudes, latitudes, grid_name)
+    grid_type = ecc.codes_get(msgid, "gridType")
+    return UnstructuredGrid(grid_name, grid_type)
 
 def _get_grid_reader(msgid: int) -> T.Callable:
     """

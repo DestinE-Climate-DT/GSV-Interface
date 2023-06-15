@@ -42,7 +42,7 @@ class HealpixGrid(Grid):
     def coords(self) -> T.Dict[str, xr.DataArray]:
         """
         Dictionary mapping coordinate names and DataArrays.
-        For healpix: lon, lat, lon_bounds, lat_bounds
+        For healpix: lon, lat.
         """
         lon =  xr.DataArray(
             data=self.longitudes, dims={"ncells":self.npix},
@@ -64,6 +64,18 @@ class HealpixGrid(Grid):
             name="lat"
         )
 
+        return {
+            "lon": lon,
+            "lat": lat
+        }
+
+    @property
+    @requires_coordinates
+    def coord_bounds(self):
+        """
+        Dictionary mapping boundary coordinate names and DataArrays.
+        For unstructured: lon_boudns, lat_bounds.
+        """
         lon_bounds = xr.DataArray(
             data=self.lon_corners,
             dims={"ncells": self.npix, "cell_corners": 4},
@@ -77,11 +89,18 @@ class HealpixGrid(Grid):
         )
 
         return {
-            "lon": lon,
-            "lat": lat,
             "lon_bounds": lon_bounds,
             "lat_bounds": lat_bounds
         }
+
+    @property
+    @requires_coordinates
+    def full_coords(self):
+        """
+        Docsintrgs
+        """
+        return self.coords | self.coord_bounds
+
 
     def compute_coordinates(self) -> None:
         """
