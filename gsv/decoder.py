@@ -6,7 +6,7 @@ import numpy as np
 import xarray as xr
 import eccodes as ecc
 
-from gsv.grids import Grid, LonLatGrid, HealpixGrid
+from gsv.grids import Grid, LonLatGrid, HealpixGrid, ReducedGaussianGrid
 from gsv.exceptions import InvalidSourceGridError
 
 
@@ -76,6 +76,15 @@ def _read_healpix_grid(msgid: int) -> HealpixGrid:
     return HealpixGrid(nside, nest)
 
 
+def _read_reduced_gaussian_grid(msgid: int) -> ReducedGaussianGrid:
+    """
+    Doccstrings
+    """
+    longitudes = ecc.codes_get_array(msgid, "longitudes")
+    latitudes = ecc.codes_get_array(msgid, "latitudes")
+    grid_name = ecc.codes_get(msgid, "gridName")
+    return ReducedGaussianGrid(longitudes, latitudes, grid_name)
+
 def _get_grid_reader(msgid: int) -> T.Callable:
     """
     Get the specific implementation of the grid reader function.
@@ -101,6 +110,8 @@ def _get_grid_reader(msgid: int) -> T.Callable:
             "Decoding GRIB messages in HEALPix grid is not supported yet."
         )
         return _read_healpix_grid
+    elif grid_type == "reduced_gg":
+        return _read_reduced_gaussian_grid
     else:
         raise InvalidSourceGridError(grid_type)
 
