@@ -31,11 +31,13 @@ def test_coords_lonlat(lonlat_grid_r10x10):
 
 def test_coords_healpix(healpix_grid_hp4r):
     coords = healpix_grid_hp4r.coords
-    assert coords.keys() == {"lon", "lat", "lon_bounds", "lat_bounds"}
+    full_coords = healpix_grid_hp4r.full_coords
+    assert coords.keys() == {"lon", "lat"}
+    assert full_coords.keys() == {"lon", "lat", "lon_bounds", "lat_bounds"}
     assert len(coords["lon"]) == 12 * 4 ** 2
     assert len(coords["lat"]) == 12 * 4 ** 2
-    assert coords["lon_bounds"].shape == (12*4**2, 4)
-    assert coords["lat_bounds"].shape == (12*4**2, 4)
+    assert full_coords["lon_bounds"].shape == (12*4**2, 4)
+    assert full_coords["lat_bounds"].shape == (12*4**2, 4)
 
 
 def test_reshape_lonloat(lonlat_grid_r10x10):
