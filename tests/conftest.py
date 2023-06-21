@@ -7,7 +7,7 @@ import xarray as xr
 import eccodes as ecc
 
 from gsv import GSVRetriever
-from gsv.grids import LonLatGrid, HealpixGrid
+from gsv.grids import LonLatGrid, HealpixGrid, UnstructuredGrid
 
 
 TEST_FILES = pathlib.Path(os.environ["GSV_TEST_FILES"])
@@ -22,6 +22,9 @@ def lonlat_grid_r10x10():
 def healpix_grid_hp4r():
     return HealpixGrid(4, False)
 
+@pytest.fixture
+def tco_grid_79():
+    return UnstructuredGrid("O80", "regular_gg")
 
 @pytest.fixture
 def basic_request():
@@ -263,6 +266,13 @@ def grib2_file():
 
 
 @pytest.fixture
+def grib_file_tco399():
+    filename = TEST_FILES / "ssrdc_tco399.grb"
+    with open(filename, 'rb') as f:
+        yield f
+
+
+@pytest.fixture
 def eccodes_msgid(grib_file_small):
         msgid = ecc.codes_new_from_file(grib_file_small, 0)
         yield msgid
@@ -275,6 +285,12 @@ def eccodes_msgid_invertlat(grib_file_invertlat):
         yield msgid
         ecc.codes_release(msgid)
 
+
+@pytest.fixture
+def eccodes_msgid_tco399(grib_file_tco399):
+    msgid = ecc.codes_new_from_file(grib_file_tco399, 0)
+    yield msgid
+    ecc.codes_release
 
 @pytest.fixture
 def grib_message(eccodes_msgid):
