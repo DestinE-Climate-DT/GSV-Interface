@@ -14,7 +14,35 @@ from gsv.grids.grid import Grid, requires_coordinates
 @dataclass
 class UnstructuredGrid(Grid):
     """
-    Docstrings
+    A class to represent an unstructured grid.
+
+    Coordinates of unstructured grid are read from precomputed
+    netCDF files. Supported grids are: tco79, tco399, tco1279,
+    tco2559 and eORCA1.
+
+    Attributes
+    ----------
+    grid_name : str
+        Name of grid.
+    grid_type : str
+        Type of grid.
+    longitudes : np.ndarray
+        1-D array representing the x-coordinate values.
+    latitudes : np.ndarray
+        1-D array representing the y-coordinate values.
+    lon_corners: np.ndarray
+        2-D array representing longitudes for cell corners.
+    lat_corners: np.ndarray
+        2-D arrat representing latitudes for cell corners.
+    dims : List[str]
+        Set of dimensions that a xarray.DataArray with
+        this grid should have.
+    ATTRIBUTES : List[str]
+        List of GRIB keys specific to this grid
+    GRID_DEFINITION_ROOT : Path
+        Path to directory where grid definition fiels are stored.
+    GRID_DEFINITIONS : Dict[str, str]
+        Mapping from grid_name to name of file describing that grid.
     """
 
     grid_name: str
@@ -29,23 +57,24 @@ class UnstructuredGrid(Grid):
         os.environ["GRID_DEFINITION_PATH"]
     )
     GRID_DEFINITIONS: T.ClassVar[T.Dict[str, str]] = {
-        "O80": "tco79_grid.nc",
-        "O400": "tco399_grid.nc",
-        "O1280": "tco1279_grid.nc",
-        "O2560": "tco2559_grid.nc"
+        "O80": "std_tco79_grid.nc",
+        "O400": "std_tco399_grid.nc",
+        "O1280": "std_tco1279_grid.nc",
+        "O2560": "std_tco2559_grid.nc",
+        "eORCA1_T": "eORCA1_mesh_sfc_grid_T.nc"
     }
 
     @property
     def grid_id(self) -> str:
         """
-        CDO grid identifier: 
+        CDO grid identifier.
         """
         return self.grid_name
     
     @property
     def npix(self) -> int:
         """
-        Number of pixels
+        Number of pixels.
         """
         return len(self.longitudes)
 
@@ -87,7 +116,7 @@ class UnstructuredGrid(Grid):
     def coord_bounds(self):
         """
         Dictionary mapping boundary coordinate names and DataArrays.
-        For unstructured: lon_boudns, lat_bounds
+        For unstructured: lon_boudns, lat_bounds.
         """
         lon_bounds = xr.DataArray(
             data=self.lon_corners,
@@ -110,7 +139,8 @@ class UnstructuredGrid(Grid):
     @requires_coordinates
     def full_coords(self) -> T.Dict[str, xr.DataArray]:
         """
-        Docstrings
+        Dictionary mapping cell coordinate and cell corner coordinate
+        names to their corresponding DataArrays.
         """
         return self.coords | self.coord_bounds
     
@@ -127,14 +157,14 @@ class UnstructuredGrid(Grid):
         )
 
         # Read coord and bounds values
-        self.longitudes = ds_grid.clon.values
-        self.latitudes = ds_grid.clat.values
-        self.lon_corners = ds_grid.clon_bnds.values
-        self.lat_corners = ds_grid.clat_bnds.values
+        self.longitudes = ds_grid.lon.values
+        self.latitudes = ds_grid.lat.values
+        self.lon_corners = ds_grid.lon_bnds.values
+        self.lat_corners = ds_grid.lat_bnds.values
 
         # Read coord units
-        self.lon_units = ds_grid.clon.units
-        self.lat_units = ds_grid.clat.units
+        self.lon_units = ds_grid.lon.units
+        self.lat_units = ds_grid.lat.units
 
 
     @requires_coordinates
