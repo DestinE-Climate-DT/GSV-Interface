@@ -254,7 +254,10 @@ class GSVRetriever:
         """
         Merge all DatArrays in data_variables into a single Dataset.
         """
-        self.ds = xr.Dataset()
+        if self.interpolation_method is None:
+            self.ds = self.input_grid.create_empty_dataset()
+        else:
+            self.ds = xr.Dataset()
 
         for name, level_dict in self.data_variables.items():
 
