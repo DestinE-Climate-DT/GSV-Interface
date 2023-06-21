@@ -76,9 +76,22 @@ def _read_healpix_grid(msgid: int) -> HealpixGrid:
     return HealpixGrid(nside, nest)
 
 
-def _read_reduced_gaussian_grid(msgid: int) -> UnstructuredGrid:
+def _read_unstructured_grid(msgid: int) -> UnstructuredGrid:
     """
-    Doccstrings
+    Read the grid information of a unstructured grid.
+
+    Cell coordinates and bounds for supported unstructured grids
+    must be precalculated and stored in netCDF files,
+
+    Arguments:
+    ----------
+    msgid : int
+        ecCodes message handle.
+
+    Returns:
+    --------
+    UnstructuredGrid
+        Object representation of the source unstructured grid.
     """
     grid_name = ecc.codes_get(msgid, "gridName")
     grid_type = ecc.codes_get(msgid, "gridType")
@@ -109,8 +122,8 @@ def _get_grid_reader(msgid: int) -> T.Callable:
             "Decoding GRIB messages in HEALPix grid is not supported yet."
         )
         return _read_healpix_grid
-    elif grid_type == "reduced_gg":
-        return _read_reduced_gaussian_grid
+    elif grid_type == "reduced_gg" or grid_type == "unstructured_grid":
+        return _read_unstructured_grid
     else:
         raise InvalidSourceGridError(grid_type)
 
@@ -120,7 +133,7 @@ def read_grid(msgid: int) -> Grid:
     Read the Grid definition from the ecCodes handle.
 
     A specific implementation of grid_reader is used, depending on
-    the type of grid (regular lonlat or HEALPix)
+    the type of grid (regular lonlat, HEALPix or unstructured)
     """
     grid_reader = _get_grid_reader(msgid)
     return grid_reader(msgid)
