@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from io import UnsupportedOperation
 import typing as T
 import os
 from pathlib import Path
@@ -7,7 +8,7 @@ import numpy as np
 import xarray as xr
 import eccodes as ecc
 
-from gsv.exceptions import InvalidShapeError
+from gsv.exceptions import InvalidShapeError, UnsupportedUnstructuredGridError
 from gsv.grids.grid import Grid, requires_coordinates
 
 
@@ -72,6 +73,7 @@ class UnstructuredGrid(Grid):
         return self.grid_name
     
     @property
+    @requires_coordinates
     def npix(self) -> int:
         """
         Number of pixels.
@@ -149,7 +151,7 @@ class UnstructuredGrid(Grid):
         Read coordinates and bounds from predefined netCDF files.
         """
         if self.grid_name not in self.GRID_DEFINITIONS:
-            raise Exception
+            raise UnsupportedUnstructuredGridError
         
         grid_filename = self.GRID_DEFINITIONS[self.grid_name]
         ds_grid = xr.open_dataset(
@@ -193,7 +195,7 @@ class UnstructuredGrid(Grid):
 
         values = ecc.codes_get_array(msgid, "values")
         if len(values) != self.npix:
-            raise InvalidShapeError
+            raise InvalidShapeError(self.grid_id, self.npix, len(values))
 
         return values
     
