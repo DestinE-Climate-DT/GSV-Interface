@@ -15,6 +15,7 @@ export FDB5_CONFIG_FILE=/scratch/project_465000454/igonzalez/fdb-test/config.yam
 # GSV Config
 export GSV_WEIGHTS_PATH=/scratch/project_465000454/igonzalez/gsv_weights
 export GSV_TEST_FILES=/scratch/project_465000454/igonzalez/gsv_test_files
+export GRID_DEFINITION_PATH=/scratch/project_465000454/igonzalez/grid_definitions
 
 # Load interface src
 SRC_DIR=$PWD/

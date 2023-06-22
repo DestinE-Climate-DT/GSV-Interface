@@ -153,6 +153,16 @@ class InvalidSourceGridError(Exception):
         super().__init__(self.message)
 
 
+class UnsupportedUnstructuredGridError(Exception):
+
+    def __init__(self, grid_name, supported_grids, message=None):
+        self.grid_name = grid_name
+        self.message = message if message \
+            else f"Cannot decode GRIB message with grid {grid_name}. " \
+                 f"Supported unstructured grids are: {supported_grids}."
+        super().__init__(message)
+
+
 class InvalidTargetGridError(Exception):
 
     def __init__(self, grid, message=None):
