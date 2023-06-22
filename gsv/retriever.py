@@ -158,7 +158,7 @@ class GSVRetriever:
             given request, without reading the message content.
         """
         mars_request = filter_request(request, self.MARS_KEYS)
-        return self.fdb.list(mars_request)
+        return self.fdb.list(mars_request, duplicates=True)
 
     def _retrieve(self, request) -> pyfdb.DataRetriever:
         """
