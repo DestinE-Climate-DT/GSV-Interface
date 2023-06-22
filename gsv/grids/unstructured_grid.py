@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from io import UnsupportedOperation
 import typing as T
 import os
 from pathlib import Path
@@ -62,7 +61,9 @@ class UnstructuredGrid(Grid):
         "O400": "std_tco399_grid.nc",
         "O1280": "std_tco1279_grid.nc",
         "O2560": "std_tco2559_grid.nc",
-        "eORCA1_T": "eORCA1_mesh_sfc_grid_T.nc"
+        "eORCA1_T": "eORCA1_mesh_sfc_grid_T.nc",
+        "eORCA1_U": "eORCA1_mesh_sfc_grid_U.nc",
+        "eORCA1_V": "eORCA1_mesh_sfc_grid_V.nc"
     }
 
     @property
@@ -151,7 +152,9 @@ class UnstructuredGrid(Grid):
         Read coordinates and bounds from predefined netCDF files.
         """
         if self.grid_name not in self.GRID_DEFINITIONS:
-            raise UnsupportedUnstructuredGridError
+            raise UnsupportedUnstructuredGridError(
+                self.grid_id, self.GRID_DEFINITIONS.keys
+            )
         
         grid_filename = self.GRID_DEFINITIONS[self.grid_name]
         ds_grid = xr.open_dataset(
