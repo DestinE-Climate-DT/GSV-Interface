@@ -21,19 +21,21 @@ The current approach can be summarized in three steps:
 
  All requested messages are packed in a single `xarray.Dataset` object and returned to the user.
 
-## Getting the source
-As there is currently no package-based installation for `fdb` the source must be obtained.
+## Installation instructionss
+Since version `0.2.2` the `gsv` package can be installed through pip in Lumi with the following steps:
 
-In **Lumi** this can be easily done cloning the repository directly:
+1. Clone the repository from LINK
+2. Checkout to desired release (`main` for latest release)
+3. Run `source load_modules_lumi.sh`. This will load some dependencies that are not pip installable, and set the needed enrironment
+4. Run `pip install .` inside the root directory. This will create a local installation of the `gsv` package.
 
+## Checking installation
+Top check the installation was succesfull run Python and try to import `gsv`.
 ```
-git clone https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface.git
-cd gsv_interface
-git checkout main
+>>> import gsv
+>>> gsv.__version__ 
 ```
-
-In **MareNostrum4** there is no outwards internet connection, so the code must be first cloned locally and then uploaded to the HPC.
-
+This should print the version number of the chosen release.
 
  ## Dependencies
  This tool depends on the following modules:
@@ -48,19 +50,12 @@ In **MareNostrum4** there is no outwards internet connection, so the code must b
   - `sparse`
   - `dask.array`
 
-All dependencies can be loaded sourcing a bash script for each machine.
-
-For **MareNostrum4**
-```
-source load_modules_mn4.sh
-```
+All dependencies can be loaded sourcing a bash script.
 
 For **Lumi**:
 ```
 source load_modules_lumi.sh
 ```
-**Note:** This script needs to be executed from the root directory of the repository, otherwise the `gsv` package path won't be correctly added to `PYTHONPATH`. This step will be skipped in future by providing some more automatic way of loading the `gsv` package.
-
 
 ## Data in fdb-test
 A `FDB` database has been set up with data requested by the different use-cases and AQUA, in both machines. I will refer to this database as `fdb-test`. The location of the `FDB` is in these directories:
