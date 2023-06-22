@@ -101,6 +101,14 @@ class LonLatGrid(Grid):
             "lat": lat
         }
 
+    @property
+    @requires_coordinates
+    def full_coords(self):
+        """
+        Docstrings
+        """
+        return self.coords
+
     def compute_coordinates(self) -> None:
         """
         Compute the coordinates of the grid using the

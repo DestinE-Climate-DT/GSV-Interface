@@ -158,7 +158,7 @@ class GSVRetriever:
             given request, without reading the message content.
         """
         mars_request = filter_request(request, self.MARS_KEYS)
-        return self.fdb.list(mars_request)
+        return self.fdb.list(mars_request, duplicates=True)
 
     def _retrieve(self, request) -> pyfdb.DataRetriever:
         """
@@ -254,7 +254,10 @@ class GSVRetriever:
         """
         Merge all DatArrays in data_variables into a single Dataset.
         """
-        self.ds = xr.Dataset()
+        if self.interpolation_method is None:
+            self.ds = self.input_grid.create_empty_dataset()
+        else:
+            self.ds = xr.Dataset()
 
         for name, level_dict in self.data_variables.items():
 

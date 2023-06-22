@@ -111,6 +111,7 @@ def test_decode_before_retrieve():
 
 def test_create_dataset_sfc(da_sfc_atmos):
     gsv = GSVRetriever()
+    gsv.input_grid = LonLatGrid(10, 10)
     gsv._add_array(da_sfc_atmos)
     gsv._create_dataset()
 
@@ -120,6 +121,7 @@ def test_create_dataset_sfc(da_sfc_atmos):
 
 def test_create_dataset_pl(da_pl_atmos):
     gsv = GSVRetriever()
+    gsv.input_grid = LonLatGrid(10, 10)
     gsv._add_array(da_pl_atmos)
     gsv._create_dataset()
 
