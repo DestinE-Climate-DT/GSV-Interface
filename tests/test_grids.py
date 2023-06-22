@@ -1,10 +1,8 @@
-from gsv.grids.unstructured_grid import UnstructuredGrid
 import pytest
 import numpy as np
-import eccodes as ecc
 
-from gsv.grids import LonLatGrid
-from gsv.exceptions import InvalidShapeError
+from gsv.grids import LonLatGrid, UnstructuredGrid
+from gsv.exceptions import InvalidShapeError, UnsupportedUnstructuredGridError
 
 
 def test_grid_id_lonlat(lonlat_grid_r10x10):
@@ -34,7 +32,9 @@ def test_npix_unst(tco_grid_79):
 def test_coords_lonlat(lonlat_grid_r10x10):
     coords = lonlat_grid_r10x10.coords
     assert coords.keys() == {"lon", "lat"}
-    assert np.array_equal(coords["lon"].data, np.linspace(0.0, 360.0, 10, endpoint=False))
+    assert np.array_equal(
+        coords["lon"].data, np.linspace(0.0, 360.0, 10, endpoint=False)
+        )
     assert np.array_equal(coords["lat"].data, np.linspace(90.0, -90, 10))
     
 
@@ -58,6 +58,12 @@ def test_coords_unst(tco_grid_79):
     assert len(coords["lat"]) == 4 * 80 * (80+9)
     assert full_coords["lon_bounds"].shape == (4*80*(80+9), 4)
     assert full_coords["lat_bounds"].shape == (4*80*(80+9), 4)
+
+
+def test_coords_unst_unsupported():
+    grid = UnstructuredGrid("dummy", "unstructured_grid")
+    with pytest.raises(UnsupportedUnstructuredGridError):
+        grid.compute_coordinates()
 
 
 def test_reshape_lonloat(lonlat_grid_r10x10):
