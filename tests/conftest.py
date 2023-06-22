@@ -300,3 +300,7 @@ def grib_message(eccodes_msgid):
 @pytest.fixture
 def grib_message_invertlat(eccodes_msgid_invertlat):
         return ecc.codes_get_message(eccodes_msgid_invertlat)
+
+@pytest.fixture
+def grib_message_tco399(eccodes_msgid_tco399):
+    return ecc.codes_get_message(eccodes_msgid_tco399)
