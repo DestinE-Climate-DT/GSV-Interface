@@ -1,3 +1,5 @@
+import os
+import pathlib
 import pytest
 
 import numpy as np
@@ -5,7 +7,10 @@ import xarray as xr
 import eccodes as ecc
 
 from gsv import GSVRetriever
-from gsv.grids import LonLatGrid, HealpixGrid
+from gsv.grids import LonLatGrid, HealpixGrid, UnstructuredGrid
+
+
+TEST_FILES = pathlib.Path(os.environ["GSV_TEST_FILES"])
 
 
 @pytest.fixture
@@ -17,6 +22,9 @@ def lonlat_grid_r10x10():
 def healpix_grid_hp4r():
     return HealpixGrid(4, False)
 
+@pytest.fixture
+def tco_grid_79():
+    return UnstructuredGrid("O80", "regular_gg")
 
 @pytest.fixture
 def basic_request():
@@ -117,12 +125,11 @@ def shortname_request():
 
 
 @pytest.fixture
-def gsv_with_datareader():
+def gsv_with_datareader(grib_file_small):
     gsv = GSVRetriever()
-    with open("tfiles/sst_small.grb", 'rb') as f:
-        gsv.datareader = f
-        gsv._get_input_grid()
-        yield gsv
+    gsv.datareader = grib_file_small
+    gsv._get_input_grid()
+    return gsv
 
 @pytest.fixture
 def gsv_input_grid():
@@ -231,19 +238,69 @@ def da_pl_ocean(lat_coord, lon_coord):
 
 
 @pytest.fixture
-def grib_message():
-    filename = "tfiles/sst_small.grb"
+def grib_file_small():
+    filename = TEST_FILES / "sst_small.grb"
     with open(filename, 'rb') as f:
-        msgid = ecc.codes_new_from_file(f, 0)
-        msg = ecc.codes_get_message(msgid)
-        yield msg
-        ecc.codes_release(msgid)
+        yield f
+
 
 @pytest.fixture
-def grib_message_invertlat():
-    filename = "tfiles/sst_small_invertlat.grb"
+def grib_file_trailling():
+    filename = TEST_FILES / "sst_small_trailling.grb"
     with open(filename, 'rb') as f:
-        msgid = ecc.codes_new_from_file(f, 0)
-        msg = ecc.codes_get_message(msgid)
-        yield msg
+        yield f
+
+
+@pytest.fixture
+def grib_file_invertlat():
+    filename = TEST_FILES / "sst_small_invertlat.grb"
+    with open(filename, 'rb') as f:
+        yield f
+
+
+@pytest.fixture
+def grib2_file():
+    filename = TEST_FILES / "sst_small_grb2.grb"
+    with open(filename, 'rb') as f:
+        yield f
+
+
+@pytest.fixture
+def grib_file_tco399():
+    filename = TEST_FILES / "ssrdc_tco399.grb"
+    with open(filename, 'rb') as f:
+        yield f
+
+
+@pytest.fixture
+def eccodes_msgid(grib_file_small):
+        msgid = ecc.codes_new_from_file(grib_file_small, 0)
+        yield msgid
         ecc.codes_release(msgid)
+
+
+@pytest.fixture
+def eccodes_msgid_invertlat(grib_file_invertlat):
+        msgid = ecc.codes_new_from_file(grib_file_invertlat, 0)
+        yield msgid
+        ecc.codes_release(msgid)
+
+
+@pytest.fixture
+def eccodes_msgid_tco399(grib_file_tco399):
+    msgid = ecc.codes_new_from_file(grib_file_tco399, 0)
+    yield msgid
+    ecc.codes_release
+
+@pytest.fixture
+def grib_message(eccodes_msgid):
+        return ecc.codes_get_message(eccodes_msgid)
+
+
+@pytest.fixture
+def grib_message_invertlat(eccodes_msgid_invertlat):
+        return ecc.codes_get_message(eccodes_msgid_invertlat)
+
+@pytest.fixture
+def grib_message_tco399(eccodes_msgid_tco399):
+    return ecc.codes_get_message(eccodes_msgid_tco399)

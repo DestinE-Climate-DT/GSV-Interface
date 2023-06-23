@@ -43,6 +43,13 @@ class Grid(ABC):
         Dictionary mapping coordinate names and DataArrays
         """
 
+    @property
+    @abstractmethod
+    def full_coords(self) -> T.Dict[str, xr.DataArray]:
+        """
+        Dictionary mapping coordinate names and DataArrays
+        """
+
     @abstractmethod
     def compute_coordinates(self) -> None:
         """
@@ -79,4 +86,4 @@ class Grid(ABC):
         Create a xarray dataset with no data variables and
         the coordinates for the horizontal dimensions
         """
-        return xr.Dataset(data_vars=None, coords=self.coords, attrs={})
+        return xr.Dataset(data_vars=None, coords=self.full_coords, attrs={})

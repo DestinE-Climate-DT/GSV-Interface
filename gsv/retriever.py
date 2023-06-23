@@ -9,7 +9,7 @@ import pyfdb
 
 from gsv.requests.parser import parse_request
 from gsv.requests.utils import (
-    split_request, filter_request
+    split_request, filter_request, count_combinations
 )
 from gsv.message_iterator import MessageIterator
 from gsv.decoder import decode_message, decode_grid
@@ -158,7 +158,7 @@ class GSVRetriever:
             given request, without reading the message content.
         """
         mars_request = filter_request(request, self.MARS_KEYS)
-        return self.fdb.list(mars_request)
+        return self.fdb.list(mars_request, duplicates=True)
 
     def _retrieve(self, request) -> pyfdb.DataRetriever:
         """
@@ -254,7 +254,10 @@ class GSVRetriever:
         """
         Merge all DatArrays in data_variables into a single Dataset.
         """
-        self.ds = xr.Dataset()
+        if self.interpolation_method is None:
+            self.ds = self.input_grid.create_empty_dataset()
+        else:
+            self.ds = xr.Dataset()
 
         for name, level_dict in self.data_variables.items():
 
@@ -269,6 +272,10 @@ class GSVRetriever:
         """
         Check that all requested messages are available in FDB.
 
+        For performance improvement, only the number of expected
+        and available messages messages is checked. If these two
+        numbers do not match, an error is raised.
+
         Arguments
         ---------
         request : dict
@@ -278,14 +285,17 @@ class GSVRetriever:
             checking messages in FDB. Default is False.
         """
         request = parse_request(request, process_request)
+        request = filter_request(request, self.MARS_KEYS)
 
-        request_list = split_request(request, self.MARS_KEYS)
-        for req in request_list:
-            if not list(self._list(req)):
-                req = filter_request(req, self.MARS_KEYS)
-                raise MissingGSVMessageError(
-                    f"Missing message in FDB for MARS request: {req}"
-                    )
+        n_expected_messages = count_combinations(request, self.MARS_KEYS)
+        n_gsv_messages = len(list(self._list(request)))
+
+        if n_expected_messages != n_gsv_messages:
+            raise MissingGSVMessageError(
+                f"{n_expected_messages} were requested in request {request} "
+                f"but onlt {n_gsv_messages} were found on FDB. Some messages "
+                "are not available in FDB and request cannot be fulfilled."
+                )
 
     def request_data(
         self,
