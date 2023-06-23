@@ -66,7 +66,7 @@ class GSVRetriever:
     """
 
     MARS_KEYS = ['date', 'time', 'levtype', 'levelist', 'step', 'param',
-                 'class', 'stream', 'domain', 'type', 'expver'
+                 'class', 'stream', 'domain', 'type', 'expver', 'anoffset'
     ]
 
     def __init__(self):

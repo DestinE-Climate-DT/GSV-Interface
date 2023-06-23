@@ -9,8 +9,11 @@
 ### Performance improvements
  - Method `check_messages_in_fdb` checks only number of matching messages in FDB to boost chehck speed.
 
+### Bug fixes
+ - MARS key `anoffset` added to the recognised keys.
+
 ### Environment
- - Tests can be run in Lumi with `pytest` by other users
+ - Tests can be run in Lumi with `pytest` by other users.
 
 
 ## v0.3.1 (12-06-2023)
