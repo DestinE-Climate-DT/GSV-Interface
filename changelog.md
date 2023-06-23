@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.4.0 (23-06-2023)
+
+### New features
+ - Add support for certain unstructured gris, reading coordinates from precomputed files.
+- Add support for `tco79`, `tco399`, `tco1279`, `tco2559` and `eORCA1`.
+
+### Performance improvements
+ - Method `check_messages_in_fdb` checks only number of matching messages in FDB to boost chehck speed.
+
+### Environment
+ - Tests can be run in Lumi with `pytest` by other users
+
+
 ## v0.3.1 (12-06-2023)
 
 ### Bug fixes
