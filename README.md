@@ -4,7 +4,7 @@ A tool for accessing the GSV data from `FDB` and converting it to `xarray`.
 **Disclaimer:** The `gsv` package is in a preliminary development phase and the **public API can suffer from compatibility-breaking changes** in the first releases. Furthermore, some expected features are not implemented yet, and bugs are expected to occur. For any report feel free to open an issue at the GitLab repository:
 https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface
 
-The **latest released version** can be found at branch [main](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/main) (currently [0.3.1](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/v0.3.1))
+The **latest released version** can be found at branch [main](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/main) (currently [0.4.0](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/v0.4.0))
 
 The **most recent features** can be found at branch [develop](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/develop) (this branch can have some non-tested features)
 
@@ -26,14 +26,14 @@ Since version `0.2.2` the `gsv` package can be installed through pip in Lumi wit
 
 1. Clone the repository from LINK
 2. Checkout to desired release (`main` for latest release)
-3. Run `source load_modules_lumi.sh`. This will load some dependencies that are not pip installable, and set the needed enrironment
+3. Run `source load_modules_lumi.sh`. This will load some dependencies that are not pip installable, and set the needed enrironment variables.
 4. Run `pip install .` inside the root directory. This will create a local installation of the `gsv` package.
 
 ## Checking installation
 Top check the installation was succesfull run Python and try to import `gsv`.
 ```
 >>> import gsv
->>> gsv.__version__ 
+>>> gsv.__version__
 ```
 This should print the version number of the chosen release.
 
@@ -57,8 +57,10 @@ For **Lumi**:
 source load_modules_lumi.sh
 ```
 
+**Note:** Some of these dependencies cannot be correctly installed from PyPI, and must be loaded from Lumi preinstalled software stack. This is the reason `load_modules_lumi.sh` must be source before pip installing `gsv`.
+
 ## Data in fdb-test
-A `FDB` database has been set up with data requested by the different use-cases and AQUA, in both machines. I will refer to this database as `fdb-test`. The location of the `FDB` is in these directories:
+A `FDB` database has been set up with data requested by the different use-cases and AQUA, in **Lumi**. I will refer to this database as `fdb-test`. The location of the `FDB` is in these directories:
 
 In **MareNostrum4**:
 `/gpfs/scratch/dese28/dese28006/fdb-test`
@@ -66,7 +68,7 @@ In **MareNostrum4**:
 In **Lumi**:
 `/scratch/project_465000454/igonzalez/fdb-test`
 
-All the needed configuration for `FDB` to work with `fdb-test` is automatically done when executing `load_modules_mn4.sh`/`load_moduleslumi.sh`.
+All the needed configuration for `FDB` to work with `fdb-test` is automatically done when executing `load_moduleslumi.sh`.
 
 **Note:** As there is no current standardization for Healpix in GRIB tables, we cannot provide any `FDB` instance with Healpix data. Therefore, the data in this particular `FDB` is in regular LonLat grid (5000 x 2500).
 
