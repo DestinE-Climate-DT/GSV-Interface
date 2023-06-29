@@ -293,7 +293,7 @@ class GSVRetriever:
         if n_expected_messages != n_gsv_messages:
             raise MissingGSVMessageError(
                 f"{n_expected_messages} were requested in request {request} "
-                f"but onlt {n_gsv_messages} were found on FDB. Some messages "
+                f"but only {n_gsv_messages} were found on FDB. Some messages "
                 "are not available in FDB and request cannot be fulfilled."
                 )
 
