@@ -78,4 +78,4 @@ Specifications about how requests are expected to be parsed can be found at:
 [GSV request syntax](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/GSV-request-syntax)
 
 
-For more information about what variables, timesteps, etc.  are available on `fdb-long` refer to wiki page: [Specification of fdb-long](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Specifications-of-fdb-long)
+For more information about what variables, timesteps, etc.  are available on `fdb-long` refer to wiki page: [Specifications of fdb-long](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Specifications-of-fdb-long)
