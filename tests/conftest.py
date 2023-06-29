@@ -38,6 +38,23 @@ def basic_request():
 
 
 @pytest.fixture
+def fdb_request():
+    return {
+        "domain": "g",
+        "class": "rd",
+        "expver": "hz9n",
+        "stream": "lwda",
+        "type": "fc",
+        "anoffset": 9,
+        "date": "20200120",
+        "time": "0000",
+        "param": ["165", "166", "167"],
+        "step": ["0", "6", "12", "18"],
+        "levtype": "sfc",
+    }
+
+
+@pytest.fixture
 def complete_request_sfc():
     return {
     "levtype": "sfc",
@@ -143,7 +160,7 @@ def gsv_with_data():
     gsv = GSVRetriever()
     gsv.ds = xr.Dataset()
     gsv.request = basic_request
-    gsv.data_variables = {"dummy": xr.Dataset}
+    gsv.data_variables = {"dummy": xr.Dataset()}
     gsv.weights = {"dummy": xr.Dataset()}
     return gsv
 
