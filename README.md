@@ -4,7 +4,7 @@ A tool for accessing the GSV data from `FDB` and converting it to `xarray`.
 **Disclaimer:** The `gsv` package is in a preliminary development phase and the **public API can suffer from compatibility-breaking changes** in the first releases. Furthermore, some expected features are not implemented yet, and bugs are expected to occur. For any report feel free to open an issue at the GitLab repository:
 https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface
 
-The **latest released version** can be found at branch [main](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/main) (currently [0.4.0](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/v0.4.0))
+The **latest released version** can be found at branch [main](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/main) (currently [0.4.1](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/v0.4.1))
 
 The **most recent features** can be found at branch [develop](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/develop) (this branch can have some non-tested features)
 
@@ -24,7 +24,7 @@ The current approach can be summarized in three steps:
 ## Installation instructionss
 Since version `0.2.2` the `gsv` package can be installed through pip in Lumi with the following steps:
 
-1. Clone the repository from LINK
+1. Clone the repository from https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface.git
 2. Checkout to desired release (`main` for latest release)
 3. Run `source load_modules_lumi.sh`. This will load some dependencies that are not pip installable, and set the needed enrironment variables.
 4. Run `pip install .` inside the root directory. This will create a local installation of the `gsv` package.
@@ -59,13 +59,17 @@ source load_modules_lumi.sh
 
 **Note:** Some of these dependencies cannot be correctly installed from PyPI, and must be loaded from Lumi preinstalled software stack. This is the reason `load_modules_lumi.sh` must be source before pip installing `gsv`.
 
-## Data in fdb-test
-A `FDB` database has been set up with data requested by the different use-cases and AQUA, in **Lumi**. I will refer to this database as `fdb-test`. The location of the `FDB` is in these directories:
+## Data in fdb-long
+An FDB dataset with **4 years of hourly data** has been set up in order to test applications. The specifications of the dataset can be found at  [Specifications of fdb-long](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Specifications-of-fdb-long)
 
-In **Lumi**:
-`/scratch/project_465000454/igonzalez/fdb-test`
+The database is located in Lumi in:
 
-All the needed configuration for `FDB` to work with `fdb-test` is automatically done when executing `load_moduleslumi.sh`.
+```
+/scratch/project_465000454/igonzalez/fdb-long
+```
+
+**Note:** `gsv` version `0.4.0` or higher is needed to decode this dataset.
+
 
 ## Getting started
 A quick start guide can be found at the GitLab Wiki page: [Quick start](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Quick-start)
@@ -74,4 +78,4 @@ Specifications about how requests are expected to be parsed can be found at:
 [GSV request syntax](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/GSV-request-syntax)
 
 
-For more information about what variables, timesteps, etc.  are available on `fdb-test` refer to wiki page: [Specification of fdb-test](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Specification-of-fdb-test)
+For more information about what variables, timesteps, etc.  are available on `fdb-long` refer to wiki page: [Specification of fdb-long](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Specifications-of-fdb-long)
