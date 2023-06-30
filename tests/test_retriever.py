@@ -135,7 +135,7 @@ def test_create_dataset_pl(da_pl_atmos):
 
 def test_check_messages_in_fdb(fdb_request):
     gsv = GSVRetriever()
-    gsv.check_messages_in_fdb(fdb_request)
+    gsv.check_messages_in_fdb(fdb_request, process_request=False)
     gsv.check_messages_in_fdb(fdb_request, process_request=True)
 
 
