@@ -7,7 +7,10 @@ import numpy as np
 import xarray as xr
 import eccodes as ecc
 
-from gsv.exceptions import InvalidShapeError, UnsupportedUnstructuredGridError
+from gsv.exceptions import (
+    InvalidShapeError, UnsupportedUnstructuredGridError,
+    MissingGridDefinitionPathError
+)
 from gsv.grids.grid import Grid, requires_coordinates
 
 
@@ -55,7 +58,8 @@ class UnstructuredGrid(Grid):
     ATTRIBUTES = {}
     GRID_DEFINITION_ROOT: T.ClassVar[Path] = Path(
         os.environ["GRID_DEFINITION_PATH"]
-    )
+    ) if "GRID_DEFINITION_PATH" in os.environ else None
+
     GRID_DEFINITIONS: T.ClassVar[T.Dict[str, str]] = {
         "O80": "std_tco79_grid.nc",
         "O400": "std_tco399_grid.nc",
@@ -151,12 +155,17 @@ class UnstructuredGrid(Grid):
         """
         Read coordinates and bounds from predefined netCDF files.
         """
+        if self.GRID_DEFINITION_ROOT is None:
+            raise MissingGridDefinitionPathError
+
         if self.grid_name not in self.GRID_DEFINITIONS:
             raise UnsupportedUnstructuredGridError(
                 self.grid_id, self.GRID_DEFINITIONS.keys
             )
         
         grid_filename = self.GRID_DEFINITIONS[self.grid_name]
+
+        # Include exception for file not found
         ds_grid = xr.open_dataset(
             self.GRID_DEFINITION_ROOT / grid_filename
         )

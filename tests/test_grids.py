@@ -2,7 +2,10 @@ import pytest
 import numpy as np
 
 from gsv.grids import LonLatGrid, UnstructuredGrid
-from gsv.exceptions import InvalidShapeError, UnsupportedUnstructuredGridError
+from gsv.exceptions import (
+    InvalidShapeError, UnsupportedUnstructuredGridError,
+    MissingGridDefinitionPathError
+)
 
 
 def test_grid_id_lonlat(lonlat_grid_r10x10):
@@ -144,3 +147,9 @@ def test_read_values_unst_wrong_size(eccodes_msgid):
     unstructured_grid = UnstructuredGrid("O400", "reduced_gg")
     with pytest.raises(InvalidShapeError):
         unstructured_grid.read_values(eccodes_msgid)
+
+
+def test_coords_unst_missing_grid_def(tco_grid_79):
+    tco_grid_79.GRID_DEFINITION_ROOT=None
+    with pytest.raises(MissingGridDefinitionPathError):
+        tco_grid_79.compute_coordinates()

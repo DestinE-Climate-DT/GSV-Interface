@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.4.1 (29-06-2023)
+
+
+### Bug fixes
+ - Add support for requesting all `short names` present in `fdb-long` (experiment `hz9n`).
+ - Add new MARS key `anoffset`.
+ - Missing environment variable `GRID_DEFINITION_PATH` does not crash in import but only when trying to compute coordinates of unstructured grid.
+  - `GSVRetriever.check_messages_in_fdb` keyword argument `process_request` now defaults to `true`
+
+### Environment
+ - Default `FDB` database changed to `fdb-long` (4 years of hourly data). `load_modules_lumi.sh` automatically sets `FDB5_CONFIG_FILE` to point to `fdb-long`.
+
+
 ## v0.4.0 (23-06-2023)
 
 ### New features

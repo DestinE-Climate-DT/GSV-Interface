@@ -268,7 +268,7 @@ class GSVRetriever:
 
             self.ds[name] = da
 
-    def check_messages_in_fdb(self, request, process_request=False):
+    def check_messages_in_fdb(self, request, process_request=True):
         """
         Check that all requested messages are available in FDB.
 
@@ -282,7 +282,7 @@ class GSVRetriever:
             Request to check
         process_request : bool
             If True, request checker and processer are runned before
-            checking messages in FDB. Default is False.
+            checking messages in FDB. Default is True.
         """
         request = parse_request(request, process_request)
         request = filter_request(request, self.MARS_KEYS)
@@ -293,7 +293,7 @@ class GSVRetriever:
         if n_expected_messages != n_gsv_messages:
             raise MissingGSVMessageError(
                 f"{n_expected_messages} were requested in request {request} "
-                f"but onlt {n_gsv_messages} were found on FDB. Some messages "
+                f"but only {n_gsv_messages} were found on FDB. Some messages "
                 "are not available in FDB and request cannot be fulfilled."
                 )
 
@@ -337,7 +337,7 @@ class GSVRetriever:
         self.request = parse_request(request, check_and_process=True)
 
         # Check if messages are in FDB
-        self.check_messages_in_fdb(self.request)
+        self.check_messages_in_fdb(self.request, process_request=False)
 
         # Retrieve data from FDB
         self.datareader = self._retrieve(self.request)

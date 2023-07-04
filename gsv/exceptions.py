@@ -182,3 +182,13 @@ class MissingGSVMessageError(Exception):
             else f"Could not find any GRIB message matching request " \
                 f"{request}"
         super().__init__(self.message)
+
+
+class MissingGridDefinitionPathError(Exception):
+
+    def __init__(self, message=None):
+        self.message = message if message \
+            else f"Environment variable `GRID_DEFINITION_PATH` is not " \
+                 f"set. This variable must point to the location of " \
+                 f"grid-defining netCDF files. Without this path " \
+                 f"Unstructured Grids cannot be decoded."
