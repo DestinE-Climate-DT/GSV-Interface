@@ -1,6 +1,9 @@
 from typing import Dict, List
 import yaml
 from copy import deepcopy
+from datetime import datetime, timedelta
+
+import numpy as np
 
 
 shortname2grib = {
@@ -207,5 +210,64 @@ def load_yaml(path) -> Dict:
     """
     with open(path) as f:
         request = yaml.load(f, Loader=yaml.loader.SafeLoader)
+
+    return request
+
+
+def convert_to_step_format(request, start_date, start_time):
+    """
+    Convert a request from 'datetime format' to 'step' format.
+
+    In 'datetime format', the `date` and `time` keys, refer
+    to the simulated date and time respectively (and the `step` is
+    typically set to 0).
+
+    In the 'step' format, the `date` and `time` are fixed to
+    the `start_date` and `start_time` of the simulation, and
+    the simulated datetime is encoded in  the `step` key.
+
+    Each integer increment in `step` means one hour from the
+    simulation starting point.
+
+    Arguments
+    ---------
+    request : dict
+        Request for the gsv interface in 'datetime format'.
+        Request must be a Python dict in explicit form.
+    start_date : str
+        String representation of the start_date. Format must be
+        'YYYYMMDD
+    start_time : str
+        String representation of the start_time. Format must be
+        'hhmm'
+
+    Returns
+    ------
+    dict
+        Request for the gsv interface in 'step' format, already
+        processed.
+    """
+    start_dt = datetime.strptime(
+        f"{start_date}:{start_time}", "%Y%m%d:%H%M"
+        )
+
+    # Make combinations of date and time
+    date, time = request["date"], request["time"]
+    combinations = np.array(np.meshgrid(date, time)).T.reshape(-1, 2)
+
+    # Compute step for each combinations
+    explicit_steps = []
+    dt = [datetime.strptime(f"{date}:{time}", "%Y%m%d:%H%M")
+          for date, time in combinations
+        ]
+    explicit_steps = [
+        str(int((current_dt - start_dt).total_seconds() // 3600))
+        for current_dt in dt
+    ]
+
+    # Update request
+    request["date"] = start_date
+    request["time"] = start_time
+    request["step"] = explicit_steps
 
     return request

@@ -2,7 +2,8 @@ import pytest
 
 from gsv.requests import checker, parser, processor
 from gsv.requests.utils import (
-    split_request, filter_request, count_combinations, load_yaml
+    split_request, filter_request, count_combinations, load_yaml,
+    convert_to_step_format
 )
 from gsv.exceptions import InvalidRequestError, InvalidTargetGridError, \
                            InvalidInterpolationMethodError, MissingKeyError, \
@@ -289,3 +290,12 @@ def test_parse_request_incorrect():
     request = 5
     with pytest.raises(InvalidRequestError):
         parser.parse_request(request)
+
+def test_convert_to_steps(basic_request):
+    start_date = "20050101"
+    start_time = "0000"
+    expected_steps = ["2160", "2166", "2172", "2178"]
+    step_request = convert_to_step_format(
+        basic_request, start_date=start_date, start_time=start_time
+    )
+    assert expected_steps == step_request["step"]
