@@ -5,7 +5,8 @@ import pytest
 from gsv.retriever import GSVRetriever
 from gsv.grids import LonLatGrid
 from gsv.exceptions import (
-    MissingGSVMessageError, MissingDatasetError, MissingDatareaderError
+    MissingGSVMessageError, MissingDatasetError, MissingDatareaderError,
+    MissingKeyError
 )
 
 
@@ -139,7 +140,6 @@ def test_check_messages_in_fdb(fdb_request):
     gsv.check_messages_in_fdb(fdb_request, process_request=True)
 
 
-#KONTUZ
 def test_check_messages_in_fdb_missing(fdb_request):
     gsv = GSVRetriever()
     fdb_request["date"] = "19970323"
@@ -147,7 +147,14 @@ def test_check_messages_in_fdb_missing(fdb_request):
     with pytest.raises(MissingGSVMessageError):
         gsv.check_messages_in_fdb(fdb_request)
 
-#FAILS
+
+def test_check_messages_in_fdb_missing_keys(fdb_request):
+    gsv = GSVRetriever()
+    del(fdb_request["domain"])
+    with pytest.raises(MissingKeyError):
+        gsv.check_messages_in_fdb(fdb_request, process_request=False)
+
+
 def test_request_data_fdb_sfc(fdb_request):
     gsv = GSVRetriever()
     gsv.request_data(fdb_request)
