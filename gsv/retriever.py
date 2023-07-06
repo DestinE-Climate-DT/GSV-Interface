@@ -16,7 +16,8 @@ from gsv.decoder import decode_message, decode_grid
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
 from gsv.grids import Grid, LonLatGrid
 from gsv.exceptions import (
-    MissingDatasetError, MissingGSVMessageError, MissingDatareaderError
+    MissingDatasetError, MissingGSVMessageError, MissingDatareaderError,
+    MissingKeyError
 )
 
 
@@ -158,7 +159,7 @@ class GSVRetriever:
             given request, without reading the message content.
         """
         mars_request = filter_request(request, self.MARS_KEYS)
-        return self.fdb.list(mars_request, duplicates=True)
+        return self.fdb.list(mars_request, duplicates=True, keys=True)
 
     def _retrieve(self, request) -> pyfdb.DataRetriever:
         """
@@ -288,14 +289,26 @@ class GSVRetriever:
         request = filter_request(request, self.MARS_KEYS)
 
         n_expected_messages = count_combinations(request, self.MARS_KEYS)
-        n_gsv_messages = len(list(self._list(request)))
+        matching_messages = list(self._list(request))
+        n_gsv_messages = len(matching_messages)
 
+        # Catch missing messages in FDB
         if n_expected_messages != n_gsv_messages:
             raise MissingGSVMessageError(
                 f"{n_expected_messages} were requested in request {request} "
                 f"but only {n_gsv_messages} were found on FDB. Some messages "
                 "are not available in FDB and request cannot be fulfilled."
                 )
+
+        mars_keys_fdb = set(matching_messages[0]["keys"])
+        missing_mars_keys = mars_keys_fdb - set(request)
+
+        # Catch requests being too unespecific
+        if missing_mars_keys:
+            raise MissingKeyError(
+                f"The following MARS keys are missing in the request: "
+                f"{missing_mars_keys}")
+
 
     def request_data(
         self,
