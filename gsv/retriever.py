@@ -288,11 +288,11 @@ class GSVRetriever:
         request = parse_request(request, process_request)
         request = filter_request(request, self.MARS_KEYS)
 
+        # Catch missing messages in FDB
         n_expected_messages = count_combinations(request, self.MARS_KEYS)
         matching_messages = list(self._list(request))
         n_gsv_messages = len(matching_messages)
 
-        # Catch missing messages in FDB
         if n_expected_messages != n_gsv_messages:
             raise MissingGSVMessageError(
                 f"{n_expected_messages} were requested in request {request} "
@@ -300,10 +300,10 @@ class GSVRetriever:
                 "are not available in FDB and request cannot be fulfilled."
                 )
 
+        # Catch requests being too unespecific
         mars_keys_fdb = set(matching_messages[0]["keys"])
         missing_mars_keys = mars_keys_fdb - set(request)
 
-        # Catch requests being too unespecific
         if missing_mars_keys:
             raise MissingKeyError(
                 f"The following MARS keys are missing in the request: "
