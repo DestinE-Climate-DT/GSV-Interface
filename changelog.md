@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.4.2 (07-07-2023)
+
+### New features
+ - Add function to calculate convert "valid_time based" requests into "step based" requests.
+
+### Bug fixes
+ - `check_messages_in_fdb` will raise `MissingKeyError` when requests are missing keys.
+
+
 ## v0.4.1 (29-06-2023)
 
 
