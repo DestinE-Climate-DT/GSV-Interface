@@ -115,10 +115,11 @@ def test_check_invalid_step():
         with pytest.raises(InvalidStepError):
             checker.check_steps(step)
 
-def test_check_invalid_levtype(basic_request):
-    basic_request["levtype"] = "dummy"
-    with pytest.raises(InvalidKeyError):
-        checker.check_request(basic_request)
+# Test disabled as feature is disabled since version 0.4.3
+# def test_check_invalid_levtype(basic_request):
+#     basic_request["levtype"] = "dummy"
+#     with pytest.raises(InvalidKeyError):
+#         checker.check_request(basic_request)
 
 
 def test_check_multiple_levtypes(basic_request):
