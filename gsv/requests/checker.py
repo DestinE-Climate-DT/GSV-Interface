@@ -599,7 +599,7 @@ def check_request(request: Dict):
     check_dates(request["date"])
     check_times(request["time"])
     check_steps(request["step"])
-    check_levtype(request["levtype"])
+    # check_levtype(request["levtype"])
 
     # Check levtype and levelist
     check_requested_levels(request)
