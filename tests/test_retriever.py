@@ -171,7 +171,6 @@ def test_request_data_fdb_sfc(fdb_request):
     assert not np.isnan(gsv.ds["2t"].values).any()
 
 
-#FAILS
 def test_request_data_fdb_pl(fdb_request):
     fdb_request["param"] = "129"
     fdb_request["levtype"] = "pl"
@@ -186,7 +185,6 @@ def test_request_data_fdb_pl(fdb_request):
     assert not np.isnan(gsv.ds["z"].values).any()
 
 
-#FAILS
 def test_data_request_fdb_interpolation(fdb_request):
     gsv = GSVRetriever()
     fdb_request["grid"] = (72.0, 36.0)
@@ -223,7 +221,6 @@ def test_clear_data_weights(gsv_with_data):
     assert gsv_with_data.weights == {}
 
 
-#FAILS
 def test_data_request_non_empty(gsv_with_data, fdb_request):
     gsv = gsv_with_data
     gsv.request_data(fdb_request)
@@ -243,8 +240,8 @@ def test_data_request_non_empty(gsv_with_data, fdb_request):
 
 # Test disabled because 1- it's more a test for FDB than a test for gsv
 # and 2- it slows down the test suite too much
-def test_all_data_available(complete_request_sfc, complete_request_pl):
-    pass
+#def test_all_data_available(complete_request_sfc, complete_request_pl):
+#   pass
 #     gsv = GSVRetriever()
 
 #     gsv.check_messages_in_fdb(
