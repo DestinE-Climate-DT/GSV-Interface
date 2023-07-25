@@ -312,7 +312,8 @@ class GSVRetriever:
 
     def request_data(
         self,
-        request: Union[Dict, str]
+        request: Union[Dict, str],
+        check_messages_in_fdb=False
         ) -> xr.Dataset:
         """
         Request GSV data as a xarray.Dataset
@@ -336,6 +337,10 @@ class GSVRetriever:
             If str, a path to Yaml file containing request
             is interpreted.
 
+        check_messages_ni_fdb : bool
+            If True, messages are checked in FDB before trying
+            data retrieval. Default is False.
+
         Returns
         -------
         xr.dataset
@@ -350,7 +355,8 @@ class GSVRetriever:
         self.request = parse_request(request, check_and_process=True)
 
         # Check if messages are in FDB
-        self.check_messages_in_fdb(self.request, process_request=False)
+        if check_messages_in_fdb:
+            self.check_messages_in_fdb(self.request, process_request=False)
 
         # Retrieve data from FDB
         self.datareader = self._retrieve(self.request)

@@ -157,7 +157,7 @@ def test_check_messages_in_fdb_missing_keys(fdb_request):
 
 def test_request_data_fdb_sfc(fdb_request):
     gsv = GSVRetriever()
-    gsv.request_data(fdb_request)
+    gsv.request_data(fdb_request, check_messages_in_fdb=True)
 
     assert gsv.input_grid.grid_id == "O400"
     assert gsv.output_grid.grid_id == "O400"
