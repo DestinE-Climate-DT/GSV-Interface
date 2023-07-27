@@ -326,13 +326,14 @@ def check_levtype(levtype: str):
         else:
             levtype = levtype[0]
 
-    # Check element is either 'sfc' or 'pl'
-    if levtype not in {"sfc", "pl"}:
-        raise InvalidKeyError(
-            levtype,
-            f"Invalid value '{levtype}' for key 'levtype'. " \
-            "'levtype' must be 'sfc' (surface) or 'pl' (pressure levels)."
-        )
+    # Check disabled in order to admit some unplanned levtypes
+    # # Check element is either 'sfc' or 'pl'
+    # if levtype not in {"sfc", "pl"}:
+    #     raise InvalidKeyError(
+    #         levtype,
+    #         f"Invalid value '{levtype}' for key 'levtype'. " \
+    #         "'levtype' must be 'sfc' (surface) or 'pl' (pressure levels)."
+    #     )
 
 
 def check_levelist(levelist: list | str | int):
