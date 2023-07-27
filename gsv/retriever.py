@@ -199,11 +199,11 @@ class GSVRetriever:
         level_dict = self.data_variables[name]
 
         if level in level_dict:
-            old_da = level_dict[level]
-            new_da = xr.concat([old_da, da], dim='time')
-            level_dict[level] = new_da
+            level_dict[level].append(da)
+            #new_da = xr.concat([old_da, da], dim='time')
+            #level_dict[level] = new_da
         else:
-            level_dict[level] = da
+            level_dict[level] = [da]
 
 
     def _decode_messages(self):
@@ -261,6 +261,9 @@ class GSVRetriever:
             self.ds = xr.Dataset()
 
         for name, level_dict in self.data_variables.items():
+
+            for level, timesteps in level_dict.items():
+                level_dict[level] = xr.concat(timesteps, dim="time")
 
             if "sfc" in level_dict:
                 da = level_dict["sfc"]
