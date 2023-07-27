@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.3 (27.07.2023)
+
+### Bug fixes
+ - Requests with `levtype` values different to `sfc` and `pl` no longer raise errors.
+ - Initial FDB message checking is disabled for performance improvement.
+
+
 ## v0.4.2 (07-07-2023)
 
 ### New features
