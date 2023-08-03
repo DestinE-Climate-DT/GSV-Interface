@@ -83,7 +83,9 @@ def test_add_array_sfc(da_sfc_atmos):
     gsv._add_array(da_sfc_atmos)
     assert '2t' in gsv.data_variables
     assert 'sfc' in gsv.data_variables["2t"]
-    assert isinstance(gsv.data_variables["2t"]["sfc"], xr.DataArray)
+    assert isinstance(gsv.data_variables["2t"]["sfc"], list)
+    assert len(gsv.data_variables["2t"]["sfc"]) == 1
+    assert isinstance(gsv.data_variables['2t']["sfc"][0], xr.DataArray)
 
 
 def test_add_array_pl(da_pl_atmos):
@@ -91,7 +93,9 @@ def test_add_array_pl(da_pl_atmos):
     gsv._add_array(da_pl_atmos)
     assert '2t' in gsv.data_variables
     assert 0 in gsv.data_variables["2t"]
-    assert isinstance(gsv.data_variables["2t"][0], xr.DataArray)
+    assert isinstance(gsv.data_variables["2t"][0], list)
+    assert len(gsv.data_variables["2t"][0]) == 1
+    assert isinstance(gsv.data_variables["2t"][0][0], xr.DataArray)
 
 
 def test_decode_messages(gsv_with_datareader):
