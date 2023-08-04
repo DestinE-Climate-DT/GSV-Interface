@@ -198,12 +198,10 @@ class GSVRetriever:
 
         level_dict = self.data_variables[name]
 
-        if level in level_dict:
-            old_da = level_dict[level]
-            new_da = xr.concat([old_da, da], dim='time')
-            level_dict[level] = new_da
-        else:
-            level_dict[level] = da
+        if level not in level_dict:
+            level_dict[level] = []
+
+        level_dict[level].append(da)
 
 
     def _decode_messages(self):
@@ -262,6 +260,9 @@ class GSVRetriever:
 
         for name, level_dict in self.data_variables.items():
 
+            for level, timesteps in level_dict.items():
+                level_dict[level] = xr.concat(timesteps, dim="time")
+
             if "sfc" in level_dict:
                 da = level_dict["sfc"]
             else:
@@ -304,10 +305,12 @@ class GSVRetriever:
         mars_keys_fdb = set(matching_messages[0]["keys"])
         missing_mars_keys = mars_keys_fdb - set(request)
 
-        if missing_mars_keys:
-            raise MissingKeyError(
-                f"The following MARS keys are missing in the request: "
-                f"{missing_mars_keys}")
+        for key in missing_mars_keys:
+            if matching_messages[0]["keys"][key]:
+                raise MissingKeyError(
+                    f"The following MARS keys are missing in the request: "
+                    f"{missing_mars_keys}"
+                    )
 
 
     def request_data(

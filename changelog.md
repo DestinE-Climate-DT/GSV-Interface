@@ -1,6 +1,14 @@
 # Changelog
 
-## v0.4.3 (27.07.2023)
+## v0.5.0 (04-08-2023)
+
+### Performance improvements
+ - Big speed improvement by doing time axis concatennation only once.
+
+### Bug fixes
+- Fix some missing trivial keys in request raising errors at message checking.
+
+## v0.4.3 (27-07-2023)
 
 ### Bug fixes
  - Requests with `levtype` values different to `sfc` and `pl` no longer raise errors.
