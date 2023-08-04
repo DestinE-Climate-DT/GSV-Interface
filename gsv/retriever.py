@@ -305,10 +305,12 @@ class GSVRetriever:
         mars_keys_fdb = set(matching_messages[0]["keys"])
         missing_mars_keys = mars_keys_fdb - set(request)
 
-        if missing_mars_keys:
-            raise MissingKeyError(
-                f"The following MARS keys are missing in the request: "
-                f"{missing_mars_keys}")
+        for key in missing_mars_keys:
+            if matching_messages[0]["keys"][key]:
+                raise MissingKeyError(
+                    f"The following MARS keys are missing in the request: "
+                    f"{missing_mars_keys}"
+                    )
 
 
     def request_data(
