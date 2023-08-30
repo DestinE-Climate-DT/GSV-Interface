@@ -8,7 +8,7 @@ import xarray as xr
 import eccodes as ecc
 
 from gsv.grids import Grid, LonLatGrid, HealpixGrid, UnstructuredGrid
-from gsv.exceptions import InvalidSourceGridError
+from gsv.exceptions import InvalidSourceGridError, UnsupportedTypeOfLevelError
 
 
 grib_attributes = [
@@ -29,7 +29,11 @@ grib_attributes = [
     "gridType",
     "gridDefinitionDescription"
 ]
-""
+
+vertical_level_units = {
+    "isobaricInhPa": "hPa",
+    "surface": "m"
+}
 
 
 def _read_lonlat_grid(msgid: int) -> LonLatGrid:
@@ -202,14 +206,19 @@ def read_vertical_level(msgid: int):
     Docstrings
     """
     level = ecc.codes_get(msgid, "level")
-    units = ecc.codes_get
-    level_array =  xr.DataArray(
+    type_of_level = ecc.codes_get(msgid, "typeOfLevel")
+
+    if type_of_level not in vertical_level_units:
+        raise UnsupportedTypeOfLevelError
+
+    units = vertical_level_units[type_of_level]
+    return xr.DataArray(
         data=[level], dims={'level': 1},
         attrs={
             "standard_name": "level",
             "units": None
         },
-        name="lon"
+        name="level"
     )
 
 def decode_grid(message: bytes):
@@ -274,12 +283,12 @@ def decode_message(message: bytes, grid: T.Optional[Grid]=None):
     time = read_datetime(msgid)
 
     # Get vertical level
-    level = ecc.codes_get(msgid, "level")
+    level = read_vertical_level(msgid)
 
     # Create Xarray Metadata
     coords = {
         "time": [time],
-        "level": [level],
+        "level": level,
         **spatial_coords
     }
     dims = grid.dims
