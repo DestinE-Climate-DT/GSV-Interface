@@ -267,7 +267,7 @@ def decode_message(message: bytes, grid: T.Optional[Grid]=None):
     # Read all GRIB attributes
     new_grib_attributes = grib_attributes.copy()
     new_grib_attributes.extend(grid.ATTRIBUTES)
-    attrs = read_GRIB_attributes(msgid, grib_attributes)
+    attrs = read_GRIB_attributes(msgid, new_grib_attributes)
     attrs["gridtype"] = grid.grid_type
 
     # Get time coordinate
