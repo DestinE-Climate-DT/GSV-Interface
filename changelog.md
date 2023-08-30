@@ -6,7 +6,7 @@
  - Fix attribute list getting bigger with every message.
 
 ### New features
- - Add support for more short names: `mcc`, `hcc`, `lcc`, `blh`, `chnk`, `e` and `q`.
+ - Add support for more short names: `mcc`, `hcc`, `lcc`, `blh`, `chnk`, `e`, `q` and `tprate`.
 
 
 ## v0.5.0 (04-08-2023)
