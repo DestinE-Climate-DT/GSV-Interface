@@ -198,5 +198,5 @@ class UnsupportedTypeOfLevelError(Exception):
 
     def __init__(self, type_of_level, message=None):
         self.message = message if message \
-            else f"GRIB TypeOfLevel '{type_of_level}' is not supported. "
+            else f"GRIB TypeOfLevel '{type_of_level}' is not supported. " \
                  f"Supported values are 'isobaricInhPa' and 'surface'."
