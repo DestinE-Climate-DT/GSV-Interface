@@ -212,10 +212,10 @@ def da_sfc_atmos(lat_coord, lon_coord):
 @pytest.fixture
 def da_pl_atmos(lat_coord, lon_coord):
     return xr.DataArray(
-        name='2t', dims={'time': 1, 'height': 1, 'lat':10, 'lon':10},
+        name='2t', dims={'time': 1, 'level': 1, 'lat':10, 'lon':10},
         coords={
             'time': [0],
-            'height': [0],
+            'level': [0],
             'lat': lat_coord,
             'lon': lon_coord
             },
@@ -241,10 +241,10 @@ def da_sfc_ocean(lat_coord, lon_coord):
 @pytest.fixture
 def da_pl_ocean(lat_coord, lon_coord):
     array = xr.DataArray(
-        name='sst', dims={'time': 1, 'height': 1, 'lat':10, 'lon':10},
+        name='sst', dims={'time': 1, 'level': 1, 'lat':10, 'lon':10},
         coords={
             'time': [0],
-            'height': [0],
+            'level': [0],
             'lat': lat_coord,
             'lon': lon_coord
             },

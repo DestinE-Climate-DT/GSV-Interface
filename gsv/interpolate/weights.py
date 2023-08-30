@@ -76,8 +76,8 @@ def flatten(da: xr.DataArray) -> xr.DataArray:
     """
     if "time" in da.dims:
         da = da.isel(time=0)
-    if "height" in da.dims:
-        da = da.isel(height=0)
+    if "level" in da.dims:
+        da = da.isel(level=0)
 
     return da
 
@@ -147,7 +147,7 @@ def get_weights_name(
     if vartype is None:
         vartype = "ocean" if np.isnan(da.values).any() else "atmos"
 
-    level = da.height.values[0] if "height" in da.dims else "sfc"
+    level = da.level.values[0] if "level" in da.dims else "sfc"
     mask_id = f"ocean_{level}" if vartype == "ocean" else "atmos"
 
     return f"weights_{method}_{input_grid.grid_id}_" \

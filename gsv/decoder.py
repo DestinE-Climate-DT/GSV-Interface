@@ -198,18 +198,19 @@ def read_datetime(msgid: int) -> datetime:
     return start_date + timedelta(hours=step)
 
 def read_vertical_level(msgid: int):
-    """
-    Docstrings
-    """
-    level = ecc.codes_get(msgid, "level")
-    level_array =  xr.DataArray(
-        data=level, dims={'level': 1},
-        attrs={
-            "standard_name": "level",
-            "units": None
-        },
-        name="lon"
-    )
+    pass
+    # """
+    # Docstrings
+    # """
+    # level = ecc.codes_get(msgid, "level")
+    # level_array =  xr.DataArray(
+    #     data=level, dims={'level': 1},
+    #     attrs={
+    #         "standard_name": "level",
+    #         "units": None
+    #     },
+    #     name="lon"
+    # )
 
 def decode_grid(message: bytes):
     """
@@ -227,7 +228,7 @@ def decode_message(message: bytes, grid: T.Optional[Grid]=None):
     The GRIB message is decoded using ecCodes.
 
     The resulting xarray contains dimensions:
-    ["height", "time", **spatial_coords] where
+    ["level", "time", **spatial_coords] where
     the spatial_coords depend on the specific
     grid.
 
@@ -278,7 +279,7 @@ def decode_message(message: bytes, grid: T.Optional[Grid]=None):
     # Create Xarray Metadata
     coords = {
         "time": [time],
-        "height": [level],
+        "level": [level],
         **spatial_coords
     }
     dims = grid.dims
@@ -291,7 +292,7 @@ def decode_message(message: bytes, grid: T.Optional[Grid]=None):
 
     # Flatten if variable is 2D
     if ecc.codes_get(msgid, "levtype") == "sfc":
-        da = da.isel(height=0).drop_vars("height")
+        da = da.isel(level=0).drop_vars("level")
 
     # Release handle
     ecc.codes_release(msgid)
