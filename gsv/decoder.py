@@ -197,6 +197,20 @@ def read_datetime(msgid: int) -> datetime:
     )
     return start_date + timedelta(hours=step)
 
+def read_vertical_level(msgid: int):
+    """
+    Docstrings
+    """
+    level = ecc.codes_get(msgid, "level")
+    level_array =  xr.DataArray(
+        data=level, dims={'level': 1},
+        attrs={
+            "standard_name": "level",
+            "units": None
+        },
+        name="lon"
+    )
+
 def decode_grid(message: bytes):
     """
     Docstrings
