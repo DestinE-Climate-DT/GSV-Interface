@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from copy import copy
 import typing as T
 from typing import List, Dict, Any
 
@@ -249,7 +250,8 @@ def decode_message(message: bytes, grid: T.Optional[Grid]=None):
     spatial_coords = grid.coords
 
     # Read all GRIB attributes
-    grib_attributes.extend(grid.ATTRIBUTES)
+    new_grib_attributes = grib_attributes.copy()
+    new_grib_attributes.extend(grid.ATTRIBUTES)
     attrs = read_GRIB_attributes(msgid, grib_attributes)
     attrs["gridtype"] = grid.grid_type
 
