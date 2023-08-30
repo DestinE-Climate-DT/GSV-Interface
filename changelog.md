@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.5.1 (30-'8-2023)
+
+### Bug fixes
+ - Fix attribute list getting bigger with every message.
+
+### New features
+ - Add support for more short names: `mcc`, `hcc`, `lcc`, `blh`, `chnk`, `e` and `q`.
+
+
 ## v0.5.0 (04-08-2023)
 
 ### Performance improvements
