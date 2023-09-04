@@ -9,7 +9,6 @@ import xarray as xr
 @dataclass
 class Levels(ABC):
 
-
     @abstractmethod
     def read_level(self):
         """
@@ -22,7 +21,7 @@ class Levels(ABC):
         """
         Docstrings
         """
-    
+
     def read_vertical_coordinate(self, msgid):
         """
         Docstrings
