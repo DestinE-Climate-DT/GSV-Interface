@@ -288,6 +288,11 @@ def grib_file_tco399():
     with open(filename, 'rb') as f:
         yield f
 
+@pytest.fixture
+def grib_file_pl():
+    filename = TEST_FILES / "small_t_pl.grb"
+    with open(filename, 'rb') as f:
+        yield f
 
 @pytest.fixture
 def eccodes_msgid(grib_file_small):
@@ -307,7 +312,13 @@ def eccodes_msgid_invertlat(grib_file_invertlat):
 def eccodes_msgid_tco399(grib_file_tco399):
     msgid = ecc.codes_new_from_file(grib_file_tco399, 0)
     yield msgid
-    ecc.codes_release
+    ecc.codes_release(msgid)
+
+@pytest.fixture
+def eccodes_msgid_pl(grib_file_pl):
+    msgid = ecc.codes_new_from_file(grib_file_pl, 0)
+    yield msgid
+    ecc.codes_release(msgid)
 
 @pytest.fixture
 def grib_message(eccodes_msgid):
@@ -321,3 +332,7 @@ def grib_message_invertlat(eccodes_msgid_invertlat):
 @pytest.fixture
 def grib_message_tco399(eccodes_msgid_tco399):
     return ecc.codes_get_message(eccodes_msgid_tco399)
+
+@pytest.fixture
+def grib_message_pl(eccodes_msgid_pl):
+    return ecc.codes_get_message(eccodes_msgid_pl)

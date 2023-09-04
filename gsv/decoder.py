@@ -140,7 +140,7 @@ def _get_level_reader(msgid: int):
     type_of_level = ecc.codes_get(msgid, "typeOfLevel")
     if type_of_level == "isobaricInhPa":
         return PressureLevels
-    elif type_of_level == "surface":
+    elif type_of_level == "surface" or type_of_level == "oceanSurface":
         return SurfaceLevels
     elif type_of_level == "oceanModelLayer":
         return OceanLevels
@@ -310,7 +310,7 @@ def decode_message(message: bytes, grid: T.Optional[Grid]=None, levels: T.Option
         )    
 
     # Flatten if variable is 2D
-    if ecc.codes_get(msgid, "levtype") == "sfc":
+    if isinstance(levels, SurfaceLevels):
         da = da.isel(level=0).drop_vars("level")
 
     # Release handle

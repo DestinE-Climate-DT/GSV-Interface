@@ -12,6 +12,10 @@ class OceanLevels(Levels):
         """
         Docstrings
         """
+        print(
+            "Decoding of NEMO ocean model levels into "
+            "meters is not currently supported. Model level "
+            "numbers will be used as vertical coordinates.")
         ecc.codes_get(msgid, "level")
     
     def units(self):
