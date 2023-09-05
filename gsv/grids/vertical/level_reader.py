@@ -7,7 +7,7 @@ import xarray as xr
 
 
 @dataclass
-class Levels(ABC):
+class LevelReader(ABC):
 
     @abstractmethod
     def read_level(self):

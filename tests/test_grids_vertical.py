@@ -1,32 +1,32 @@
 import pytest
 
-from gsv.grids.vertical import PressureLevels, SurfaceLevels, OceanLevels
+from gsv.grids.vertical import PressureLevelReader, SurfaceLevelReader, OceanLevelReader
 
 
 def test_read_level_sfc(eccodes_msgid):
-    levels = SurfaceLevels()
+    levels = SurfaceLevelReader()
     level = levels.read_level(eccodes_msgid)
     assert level == 0
 
 def test_read_level_pl(eccodes_msgid_pl):
-    levels = PressureLevels()
+    levels = PressureLevelReader()
     level = levels.read_level(eccodes_msgid_pl)
     assert level == 700
 
 def test_read_level_o3d(eccodes_msgid_o3d):
-    levels = OceanLevels()
+    levels = OceanLevelReader()
     level = levels.read_level(eccodes_msgid_o3d)
     assert abs(level - 6.54303) < 1.0e-5
 
 def test_read_level_03d_file_not_founf(eccodes_msgid_o3d):
-    levels = OceanLevels()
+    levels = OceanLevelReader()
     levels.GRID_DEFINITION = levels.GRID_DEFINITION.parent / "missing.nc"
     levels.__post_init__()
     level = levels.read_level(eccodes_msgid_o3d)
     assert level == 6
 
 def test_read_vertical_cood_sfc(eccodes_msgid):
-    levels = SurfaceLevels()
+    levels = SurfaceLevelReader()
     coord = levels.read_vertical_coordinate(eccodes_msgid)
     assert coord.name == "level"
     assert coord.data == [0]
@@ -35,7 +35,7 @@ def test_read_vertical_cood_sfc(eccodes_msgid):
     assert coord.attrs["units"] == "m"
 
 def test_read_vertical_coord_pl(eccodes_msgid_pl):
-    levels = PressureLevels()
+    levels = PressureLevelReader()
     coord = levels.read_vertical_coordinate(eccodes_msgid_pl)
     assert coord.name == "level"
     assert coord.data == [700]
@@ -43,7 +43,7 @@ def test_read_vertical_coord_pl(eccodes_msgid_pl):
     assert coord.attrs["units"] == "hPa"
 
 def test_read_vertical_coord_o3d(eccodes_msgid_o3d):
-    levels = OceanLevels()
+    levels = OceanLevelReader()
     coord = levels.read_vertical_coordinate(eccodes_msgid_o3d)
     assert coord.name == "level"
     assert (coord.data[0] - 6.54303) < 1.0e-5
@@ -51,7 +51,7 @@ def test_read_vertical_coord_o3d(eccodes_msgid_o3d):
     assert coord.attrs["units"] == "m"
 
 def test_read_vertical_coord_03d_file_not_found(eccodes_msgid_o3d):
-    levels = OceanLevels()
+    levels = OceanLevelReader()
     levels.GRID_DEFINITION = levels.GRID_DEFINITION.parent / "missing.nc"
     levels.__post_init__()
     coord = levels.read_vertical_coordinate(eccodes_msgid_o3d)

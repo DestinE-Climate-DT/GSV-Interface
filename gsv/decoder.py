@@ -8,7 +8,7 @@ import xarray as xr
 import eccodes as ecc
 
 from gsv.grids import Grid, LonLatGrid, HealpixGrid, UnstructuredGrid
-from gsv.grids.vertical import Levels, PressureLevels, SurfaceLevels, OceanLevels
+from gsv.grids.vertical import LevelReader, PressureLevelReader, SurfaceLevelReader, OceanLevelReader
 from gsv.exceptions import InvalidSourceGridError, UnsupportedTypeOfLevelError
 
 
@@ -145,11 +145,11 @@ def _get_level_reader(msgid: int):
     """
     type_of_level = ecc.codes_get(msgid, "typeOfLevel")
     if type_of_level == "isobaricInhPa":
-        return PressureLevels
+        return PressureLevelReader
     elif type_of_level == "surface" or type_of_level == "oceanSurface":
-        return SurfaceLevels
+        return SurfaceLevelReader
     elif type_of_level == "oceanModelLayer":
-        return OceanLevels
+        return OceanLevelReader
 
 def read_grid(msgid: int) -> Grid:
     """
@@ -161,7 +161,7 @@ def read_grid(msgid: int) -> Grid:
     grid_reader = _get_grid_reader(msgid)
     return grid_reader(msgid)
 
-def read_levels(msgid: int) -> Levels:
+def read_levels(msgid: int) -> LevelReader:
     """
     Docstrings
     """
@@ -260,7 +260,7 @@ def decode_levels(message: bytes):
     ecc.codes_release(msgid)
     return levels
 
-def decode_message(message: bytes, grid: T.Optional[Grid]=None, levels: T.Optional[Levels]=None):
+def decode_message(message: bytes, grid: T.Optional[Grid]=None, levels: T.Optional[LevelReader]=None):
     """
     Decode GRIB message into xarray.DataArray.
 
@@ -339,7 +339,7 @@ def decode_message(message: bytes, grid: T.Optional[Grid]=None, levels: T.Option
         )    
 
     # Flatten if variable is 2D
-    if isinstance(levels, SurfaceLevels):
+    if isinstance(levels, SurfaceLevelReader):
         da = da.isel(level=0).drop_vars("level")
 
     # Release handle

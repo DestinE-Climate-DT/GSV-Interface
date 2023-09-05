@@ -2,11 +2,11 @@ from dataclasses import dataclass
 
 import eccodes as ecc
 
-from gsv.grids.vertical.levels import Levels
+from gsv.grids.vertical.level_reader import LevelReader
 
 
 @dataclass
-class PressureLevels(Levels):
+class PressureLevelReader(LevelReader):
 
     def read_level(self, msgid):
         """
