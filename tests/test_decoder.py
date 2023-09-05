@@ -16,6 +16,9 @@ def test_decode_message_without_grid(grib_message):
     assert da.name == "sst"
     assert set(da.coords) == {"lon", "lat", "time"}
     assert da.values.shape == (1, 91, 180)
+    assert "standard_name" in da.attrs
+    assert "long_name" in da.attrs
+    assert "units" in da.attrs
 
 
 def test_decode_message_lonlat_grid(grib_message):
@@ -24,6 +27,9 @@ def test_decode_message_lonlat_grid(grib_message):
     assert da.name == "sst"
     assert set(da.coords) == {"lon", "lat", "time"}
     assert da.values.shape == (1, 91, 180)
+    assert "standard_name" in da.attrs
+    assert "long_name" in da.attrs
+    assert "units" in da.attrs
 
 
 def test_decode_message_tco_grid(grib_message_tco399):
@@ -32,6 +38,9 @@ def test_decode_message_tco_grid(grib_message_tco399):
     assert da.name == "ssrdc"
     assert set(da.coords) == {"lon", "lat", "time"}
     assert da.values.shape == (1, 4*400*(400+9))
+    assert "standard_name" in da.attrs
+    assert "long_name" in da.attrs
+    assert "units" in da.attrs
 
 
 def test_decode_message_incorrect_grid(grib_message):
