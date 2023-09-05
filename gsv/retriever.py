@@ -12,7 +12,7 @@ from gsv.requests.utils import (
     split_request, filter_request, count_combinations
 )
 from gsv.message_iterator import MessageIterator
-from gsv.decoder import decode_message, decode_grid, decode_levels
+from gsv.decoder import decode_message, decode_grid, decode_level_reader
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
 from gsv.grids import Grid, LonLatGrid
 from gsv.exceptions import (
@@ -75,7 +75,7 @@ class GSVRetriever:
         self.request = None
         self.datareader = None
         self.input_grid = None
-        self.vertical_levels = None
+        self.level_reader = None
         self.output_grid = None
         self.interpolation_method = None
         self.weights = {}
@@ -100,7 +100,7 @@ class GSVRetriever:
         message = next(iterator)
         self.datareader.seek(0)
         self.input_grid = decode_grid(message)
-        self.vertical_levels = decode_levels(message)
+        self.level_reader = decode_level_reader(message)
 
     def _get_output_grid(self, request: Dict[str, Any]):
         """
@@ -224,7 +224,7 @@ class GSVRetriever:
         iterator = MessageIterator(self.datareader)
 
         for message in iterator:
-            da = decode_message(message, self.input_grid, self.vertical_levels)
+            da = decode_message(message, self.input_grid, self.level_reader)
 
             if self.interpolation_method is not None:
                 weights_name = get_weights_name(

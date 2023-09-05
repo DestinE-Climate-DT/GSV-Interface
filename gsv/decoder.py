@@ -8,7 +8,7 @@ import xarray as xr
 import eccodes as ecc
 
 from gsv.grids import Grid, LonLatGrid, HealpixGrid, UnstructuredGrid
-from gsv.grids.vertical import Levels, PressureLevels, SurfaceLevels, OceanLevels
+from gsv.grids.vertical import LevelReader, PressureLevelReader, SurfaceLevelReader, OceanLevelReader
 from gsv.exceptions import InvalidSourceGridError, UnsupportedTypeOfLevelError
 
 
@@ -145,11 +145,11 @@ def _get_level_reader(msgid: int):
     """
     type_of_level = ecc.codes_get(msgid, "typeOfLevel")
     if type_of_level == "isobaricInhPa":
-        return PressureLevels
+        return PressureLevelReader()
     elif type_of_level == "surface" or type_of_level == "oceanSurface":
-        return SurfaceLevels
+        return SurfaceLevelReader()
     elif type_of_level == "oceanModelLayer":
-        return OceanLevels
+        return OceanLevelReader()
 
 def read_grid(msgid: int) -> Grid:
     """
@@ -160,13 +160,6 @@ def read_grid(msgid: int) -> Grid:
     """
     grid_reader = _get_grid_reader(msgid)
     return grid_reader(msgid)
-
-def read_levels(msgid: int) -> Levels:
-    """
-    Docstrings
-    """
-    level_reader = _get_level_reader(msgid)
-    return level_reader()
 
 
 def read_xarray_cf_attributes(msgid: int, attributes: List[str]) -> Dict[str, Any]:
@@ -251,16 +244,16 @@ def decode_grid(message: bytes):
     ecc.codes_release(msgid)
     return grid
 
-def decode_levels(message: bytes):
+def decode_level_reader(message: bytes):
     """
     Docstrings
     """
     msgid = ecc.codes_new_from_message(message)
-    levels = read_levels(msgid)
+    level_reader = _get_level_reader(msgid)
     ecc.codes_release(msgid)
-    return levels
+    return level_reader
 
-def decode_message(message: bytes, grid: T.Optional[Grid]=None, levels: T.Optional[Levels]=None):
+def decode_message(message: bytes, grid: T.Optional[Grid]=None, level_reader: T.Optional[LevelReader]=None):
     """
     Decode GRIB message into xarray.DataArray.
 
@@ -293,8 +286,8 @@ def decode_message(message: bytes, grid: T.Optional[Grid]=None, levels: T.Option
     if grid is None:
         grid = read_grid(msgid)
 
-    if levels is None:
-        levels = read_levels(msgid)
+    if level_reader is None:
+        level_reader = _get_level_reader(msgid)
 
     # Get values
     values = grid.read_values(msgid)
@@ -322,7 +315,7 @@ def decode_message(message: bytes, grid: T.Optional[Grid]=None, levels: T.Option
     time = read_datetime(msgid)
 
     # Get vertical level
-    level = levels.read_vertical_coordinate(msgid)
+    level = level_reader.read_vertical_coordinate(msgid)
 
     # Create Xarray Metadata
     coords = {
@@ -339,7 +332,7 @@ def decode_message(message: bytes, grid: T.Optional[Grid]=None, levels: T.Option
         )    
 
     # Flatten if variable is 2D
-    if isinstance(levels, SurfaceLevels):
+    if isinstance(level_reader, SurfaceLevelReader):
         da = da.isel(level=0).drop_vars("level")
 
     # Release handle

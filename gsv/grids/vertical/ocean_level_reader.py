@@ -6,11 +6,11 @@ from pathlib import Path
 import eccodes as ecc
 import xarray as xr
 
-from gsv.grids.vertical.levels import Levels
+from gsv.grids.vertical.level_reader import LevelReader
 
 
 @dataclass
-class OceanLevels(Levels):
+class OceanLevelReader(LevelReader):
 
     level_meters = None
     GRID_DEFINITION: T.ClassVar[Path] = Path(

@@ -1,10 +1,10 @@
 from dataclasses import dataclass
 
-from gsv.grids.vertical.levels import Levels
+from gsv.grids.vertical.level_reader import LevelReader
 
 
 @dataclass
-class SurfaceLevels(Levels):
+class SurfaceLevelReader(LevelReader):
 
     def read_level(self, msgid):
         """
