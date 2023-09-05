@@ -12,6 +12,7 @@ class SurfaceLevels(Levels):
         """
         return 0
     
+    @property
     def units(self):
         """
         Docstrings
