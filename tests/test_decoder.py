@@ -3,12 +3,24 @@ import numpy as np
 
 from gsv.decoder import (decode_message, _read_lonlat_grid,
                         _read_unstructured_grid, _get_grid_reader,
-                        read_grid, _get_level_reader, read_levels,
-                        decode_levels
+                        read_grid, _get_level_reader, decode_level_reader,
+                        read_xarray_cf_attributes, xarray_cf_attributes
 )
 from gsv.grids import LonLatGrid, UnstructuredGrid
-from gsv.grids.vertical import PressureLevelReader, SurfaceLevelReader, OceanLevelReader
+from gsv.grids.vertical import (
+    PressureLevelReader, SurfaceLevelReader, OceanLevelReader
+)
 from gsv.exceptions import InvalidShapeError
+
+
+def test_read_xarray_attributes(eccodes_msgid):
+    attrs = read_xarray_cf_attributes(eccodes_msgid, xarray_cf_attributes)
+    assert "standard_name" in attrs
+    assert "long_name" in attrs
+    assert "units" in attrs
+    assert attrs["units"] == "K"
+    assert attrs["long_name"] == "Sea surface temperature"
+    assert attrs["standard_name"] == "unknown"  # Why?
 
 
 def test_decode_message_without_grid(grib_message):
@@ -94,31 +106,25 @@ def test_read_grid(eccodes_msgid, eccodes_msgid_tco399):
         assert grid == expected_grid
 
 def test_get_level_reader_pl(eccodes_msgid_pl):
-    levels = _get_level_reader(eccodes_msgid_pl)
-    assert levels == PressureLevelReader
+    level_reader = _get_level_reader(eccodes_msgid_pl)
+    assert isinstance(level_reader, PressureLevelReader)
 
 def test_get_level_reader_sfc(eccodes_msgid):
-    levels = _get_level_reader(eccodes_msgid)
-    assert levels == SurfaceLevelReader
+    level_reader = _get_level_reader(eccodes_msgid)
+    assert isinstance(level_reader, SurfaceLevelReader)
 
-def test_get_level_reader_03d(eccodes_msgid_o3d):
-    levels = _get_level_reader(eccodes_msgid_o3d)
-    assert levels == OceanLevelReader
+def test_get_level_reader_o3d(eccodes_msgid_o3d):
+    level_reader = _get_level_reader(eccodes_msgid_o3d)
+    assert isinstance(level_reader, OceanLevelReader)
 
-def test_read_levels(eccodes_msgid, eccodes_msgid_pl, eccodes_msgid_o3d):
-    msgids = [eccodes_msgid, eccodes_msgid_pl, eccodes_msgid_o3d]
-    expected_levels = [SurfaceLevelReader, PressureLevelReader, OceanLevelReader]
-    for msgid, levels in zip(msgids, expected_levels):
-        assert isinstance(read_levels(msgid), levels)
-
-def test_decode_levels_sfc(grib_message):
-    levels = decode_levels(grib_message)
+def test_decode_level_reader_sfc(grib_message):
+    levels = decode_level_reader(grib_message)
     assert isinstance(levels, SurfaceLevelReader)
 
-def test_decode_levels_pl(grib_message_pl):
-    levels = decode_levels(grib_message_pl)
+def test_decode_level_reader_pl(grib_message_pl):
+    levels = decode_level_reader(grib_message_pl)
     assert isinstance(levels, PressureLevelReader)
 
-def test_decode_levels_o3d(grib_message_o3d):
-    levels = decode_levels(grib_message_o3d)
+def test_decode_level_reader_o3d(grib_message_o3d):
+    levels = decode_level_reader(grib_message_o3d)
     assert isinstance(levels, OceanLevelReader)
