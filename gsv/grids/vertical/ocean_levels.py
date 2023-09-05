@@ -48,4 +48,7 @@ class OceanLevels(Levels):
         """
         Docstrings
         """
+        if self.level_meters is None:
+            return "NEMO model layers"
+
         return "m"

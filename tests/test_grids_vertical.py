@@ -59,4 +59,4 @@ def test_read_vertical_coord_03d_file_not_found(eccodes_msgid_o3d):
     assert coord.name == "level"
     assert coord.data == [6]
     assert coord.attrs["standard_name"] == "level"
-    assert coord.attrs["units"] == "m"
+    assert coord.attrs["units"] == "NEMO model layers"
