@@ -7,7 +7,7 @@ from gsv.decoder import (decode_message, _read_lonlat_grid,
                         decode_levels
 )
 from gsv.grids import LonLatGrid, UnstructuredGrid
-from gsv.grids.vertical import PressureLevels, SurfaceLevels
+from gsv.grids.vertical import PressureLevels, SurfaceLevels, OceanLevels
 from gsv.exceptions import InvalidShapeError
 
 
@@ -92,9 +92,13 @@ def test_get_level_reader_sfc(eccodes_msgid):
     levels = _get_level_reader(eccodes_msgid)
     assert levels == SurfaceLevels
 
-def test_read_levels(eccodes_msgid, eccodes_msgid_pl):
-    msgids = [eccodes_msgid, eccodes_msgid_pl]
-    expected_levels = [SurfaceLevels, PressureLevels]
+def test_get_level_reader_03d(eccodes_msgid_o3d):
+    levels = _get_level_reader(eccodes_msgid_o3d)
+    assert levels == OceanLevels
+
+def test_read_levels(eccodes_msgid, eccodes_msgid_pl, eccodes_msgid_o3d):
+    msgids = [eccodes_msgid, eccodes_msgid_pl, eccodes_msgid_o3d]
+    expected_levels = [SurfaceLevels, PressureLevels, OceanLevels]
     for msgid, levels in zip(msgids, expected_levels):
         assert isinstance(read_levels(msgid), levels)
 
@@ -105,3 +109,7 @@ def test_decode_levels_sfc(grib_message):
 def test_decode_levels_pl(grib_message_pl):
     levels = decode_levels(grib_message_pl)
     assert isinstance(levels, PressureLevels)
+
+def test_decode_levels_o3d(grib_message_o3d):
+    levels = decode_levels(grib_message_o3d)
+    assert isinstance(levels, OceanLevels)

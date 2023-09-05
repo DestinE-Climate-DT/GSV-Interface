@@ -295,6 +295,12 @@ def grib_file_pl():
         yield f
 
 @pytest.fixture
+def grib_file_o3d():
+    filename = TEST_FILES / "ocean_3d.grb"
+    with open(filename, 'rb') as f:
+        yield f
+
+@pytest.fixture
 def eccodes_msgid(grib_file_small):
         msgid = ecc.codes_new_from_file(grib_file_small, 0)
         yield msgid
@@ -321,6 +327,12 @@ def eccodes_msgid_pl(grib_file_pl):
     ecc.codes_release(msgid)
 
 @pytest.fixture
+def eccodes_msgid_o3d(grib_file_o3d):
+    msgid = ecc.codes_new_from_file(grib_file_o3d, 0)
+    yield msgid
+    ecc.codes_release(msgid)
+
+@pytest.fixture
 def grib_message(eccodes_msgid):
         return ecc.codes_get_message(eccodes_msgid)
 
@@ -336,3 +348,7 @@ def grib_message_tco399(eccodes_msgid_tco399):
 @pytest.fixture
 def grib_message_pl(eccodes_msgid_pl):
     return ecc.codes_get_message(eccodes_msgid_pl)
+
+@pytest.fixture
+def grib_message_o3d(eccodes_msgid_o3d):
+    return ecc.codes_get_message(eccodes_msgid_o3d)
