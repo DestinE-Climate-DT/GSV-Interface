@@ -8,7 +8,8 @@ import xarray as xr
 import eccodes as ecc
 
 from gsv.grids import Grid, LonLatGrid, HealpixGrid, UnstructuredGrid
-from gsv.exceptions import InvalidSourceGridError
+from gsv.grids.vertical import Levels, PressureLevels, SurfaceLevels, OceanLevels
+from gsv.exceptions import InvalidSourceGridError, UnsupportedTypeOfLevelError
 
 
 grib_attributes = [
@@ -29,7 +30,11 @@ grib_attributes = [
     "gridType",
     "gridDefinitionDescription"
 ]
-""
+
+vertical_level_units = {
+    "isobaricInhPa": "hPa",
+    "surface": "m"
+}
 
 
 def _read_lonlat_grid(msgid: int) -> LonLatGrid:
@@ -128,6 +133,17 @@ def _get_grid_reader(msgid: int) -> T.Callable:
     else:
         raise InvalidSourceGridError(grid_type)
 
+def _get_level_reader(msgid: int):
+    """
+    Docstrings
+    """
+    type_of_level = ecc.codes_get(msgid, "typeOfLevel")
+    if type_of_level == "isobaricInhPa":
+        return PressureLevels
+    elif type_of_level == "surface" or type_of_level == "oceanSurface":
+        return SurfaceLevels
+    elif type_of_level == "oceanModelLayer":
+        return OceanLevels
 
 def read_grid(msgid: int) -> Grid:
     """
@@ -139,6 +155,12 @@ def read_grid(msgid: int) -> Grid:
     grid_reader = _get_grid_reader(msgid)
     return grid_reader(msgid)
 
+def read_levels(msgid: int) -> Levels:
+    """
+    Docstrings
+    """
+    level_reader = _get_level_reader(msgid)
+    return level_reader()
 
 def read_GRIB_attributes(msgid: int, attributes: List[str]) -> Dict[str, Any]:
     """
@@ -206,14 +228,23 @@ def decode_grid(message: bytes):
     ecc.codes_release(msgid)
     return grid
 
-def decode_message(message: bytes, grid: T.Optional[Grid]=None):
+def decode_levels(message: bytes):
+    """
+    Docstrings
+    """
+    msgid = ecc.codes_new_from_message(message)
+    levels = read_levels(msgid)
+    ecc.codes_release(msgid)
+    return levels
+
+def decode_message(message: bytes, grid: T.Optional[Grid]=None, levels: T.Optional[Levels]=None):
     """
     Decode GRIB message into xarray.DataArray.
 
     The GRIB message is decoded using ecCodes.
 
     The resulting xarray contains dimensions:
-    ["height", "time", **spatial_coords] where
+    ["level", "time", **spatial_coords] where
     the spatial_coords depend on the specific
     grid.
 
@@ -235,9 +266,12 @@ def decode_message(message: bytes, grid: T.Optional[Grid]=None):
     # Get variable name
     short_name = ecc.codes_get(msgid, "shortName")
 
-    # Get grid if not provided
+    # Get grid and levels if not provided
     if grid is None:
         grid = read_grid(msgid)
+
+    if levels is None:
+        levels = read_levels(msgid)
 
     # Get values
     values = grid.read_values(msgid)
@@ -259,12 +293,12 @@ def decode_message(message: bytes, grid: T.Optional[Grid]=None):
     time = read_datetime(msgid)
 
     # Get vertical level
-    level = ecc.codes_get(msgid, "level")
+    level = levels.read_vertical_coordinate(msgid)
 
     # Create Xarray Metadata
     coords = {
         "time": [time],
-        "height": [level],
+        "level": level,
         **spatial_coords
     }
     dims = grid.dims
@@ -276,8 +310,8 @@ def decode_message(message: bytes, grid: T.Optional[Grid]=None):
         )    
 
     # Flatten if variable is 2D
-    if ecc.codes_get(msgid, "levtype") == "sfc":
-        da = da.isel(height=0).drop_vars("height")
+    if isinstance(levels, SurfaceLevels):
+        da = da.isel(level=0).drop_vars("level")
 
     # Release handle
     ecc.codes_release(msgid)

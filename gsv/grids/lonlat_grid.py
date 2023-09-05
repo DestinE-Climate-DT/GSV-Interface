@@ -41,7 +41,7 @@ class LonLatGrid(Grid):
     nj: int
     longitudes = None
     latitudes = None
-    dims: T.ClassVar[T.List[str]] = ["time", "height", "lat", "lon"]
+    dims: T.ClassVar[T.List[str]] = ["time", "level", "lat", "lon"]
     grid_type: T.ClassVar[str] = "regular_ll"
     ATTRIBUTES: T.ClassVar[T.List[str]] = [
         "Nx",

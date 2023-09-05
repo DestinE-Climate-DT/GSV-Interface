@@ -54,7 +54,7 @@ class UnstructuredGrid(Grid):
     latitudes = None
     lon_corners = None
     lat_corners = None
-    dims: T.ClassVar[T.List[str]] = ["time", "height", "ncells"]
+    dims: T.ClassVar[T.List[str]] = ["time", "level", "ncells"]
     ATTRIBUTES = {}
     GRID_DEFINITION_ROOT: T.ClassVar[Path] = Path(
         os.environ["GRID_DEFINITION_PATH"]

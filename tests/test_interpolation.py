@@ -88,7 +88,7 @@ def test_weights_filename(da_sfc_atmos):  # Cannot test this as expected answer 
     # assert weights_filename == "/gpfs/scratch/dese28/dese28006/gsv_weights/weights_nn_r10x10_r5x5_atmos.nc"
 
 def test_weights_from_file():
-    da = xr.DataArray(name='2t', dims={'height': 1}, coords={'height': [0]})
+    da = xr.DataArray(name='2t', dims={'level': 1}, coords={'level': [0]})
     input_grid = LonLatGrid(5000, 2500)
     output_grid = LonLatGrid(3600, 1800)
     method = 'con'
