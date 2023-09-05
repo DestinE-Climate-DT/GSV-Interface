@@ -1,8 +1,13 @@
 import pytest
 import numpy as np
 
-from gsv.decoder import decode_message
+from gsv.decoder import (decode_message, _read_lonlat_grid,
+                        _read_unstructured_grid, _get_grid_reader,
+                        read_grid, _get_level_reader, read_levels,
+                        decode_levels
+)
 from gsv.grids import LonLatGrid, UnstructuredGrid
+from gsv.grids.vertical import PressureLevels, SurfaceLevels
 from gsv.exceptions import InvalidShapeError
 
 
@@ -55,3 +60,48 @@ def test_decode_invertlat(grib_message, grib_message_invertlat):
     assert np.all(
         da_right[~np.isnan(da_right)] == da_inverted[~np.isnan(da_inverted)]
         )
+
+def test_read_lonlat_grid(eccodes_msgid):
+    grid = _read_lonlat_grid(eccodes_msgid)
+    assert grid == LonLatGrid(180, 91)
+
+def test_read_tco_grid(eccodes_msgid_tco399):
+    grid = _read_unstructured_grid(eccodes_msgid_tco399)
+    assert grid == UnstructuredGrid("O400", "reduced_gg")
+
+def test_get_grid_reader_lonlat(eccodes_msgid):
+    reader = _get_grid_reader(eccodes_msgid)
+    assert reader == _read_lonlat_grid
+
+def test_get_grid_reader_tco399(eccodes_msgid_tco399):
+    reader = _get_grid_reader(eccodes_msgid_tco399)
+    assert reader == _read_unstructured_grid
+
+def test_read_grid(eccodes_msgid, eccodes_msgid_tco399):
+    msgids = [eccodes_msgid, eccodes_msgid_tco399]
+    expected_grids = [LonLatGrid(180, 91), UnstructuredGrid("O400", "reduced_gg")]
+    for msgid, expected_grid in zip(msgids, expected_grids):
+        grid = read_grid(msgid)
+        assert grid == expected_grid
+
+def test_get_level_reader_pl(eccodes_msgid_pl):
+    levels = _get_level_reader(eccodes_msgid_pl)
+    assert levels == PressureLevels
+
+def test_get_level_reader_sfc(eccodes_msgid):
+    levels = _get_level_reader(eccodes_msgid)
+    assert levels == SurfaceLevels
+
+def test_read_levels(eccodes_msgid, eccodes_msgid_pl):
+    msgids = [eccodes_msgid, eccodes_msgid_pl]
+    expected_levels = [SurfaceLevels, PressureLevels]
+    for msgid, levels in zip(msgids, expected_levels):
+        assert isinstance(read_levels(msgid), levels)
+
+def test_decode_levels_sfc(grib_message):
+    levels = decode_levels(grib_message)
+    assert isinstance(levels, SurfaceLevels)
+
+def test_decode_levels_pl(grib_message_pl):
+    levels = decode_levels(grib_message_pl)
+    assert isinstance(levels, PressureLevels)
