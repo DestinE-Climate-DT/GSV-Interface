@@ -1,6 +1,4 @@
-import pytest
-
-from gsv.grids.vertical import PressureLevelReader, SurfaceLevelReader, OceanLevelReader
+from gsv.levels import PressureLevelReader, SurfaceLevelReader, OceanLevelReader
 
 
 def test_read_level_sfc(eccodes_msgid):

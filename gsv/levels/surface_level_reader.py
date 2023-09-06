@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from gsv.grids.vertical.level_reader import LevelReader
+from gsv.levels import LevelReader
 
 
 @dataclass

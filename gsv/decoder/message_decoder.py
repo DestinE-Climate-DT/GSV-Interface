@@ -8,7 +8,7 @@ from gsv.decoder import (
     read_grid, get_level_reader, read_datetime, read_attributes
 )
 from gsv.grids import Grid
-from gsv.grids.vertical import LevelReader, SurfaceLevelReader
+from gsv.levels import LevelReader, SurfaceLevelReader
 
 
 def decode_message(message: bytes, grid: T.Optional[Grid]=None, level_reader: T.Optional[LevelReader]=None):

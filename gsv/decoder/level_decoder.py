@@ -2,7 +2,7 @@ import typing as T
 
 import eccodes as ecc
 
-from gsv.grids.vertical import (
+from gsv.levels import (
     LevelReader, PressureLevelReader, SurfaceLevelReader, OceanLevelReader
 )
 

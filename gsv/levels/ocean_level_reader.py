@@ -6,7 +6,7 @@ from pathlib import Path
 import eccodes as ecc
 import xarray as xr
 
-from gsv.grids.vertical.level_reader import LevelReader
+from gsv.levels import LevelReader
 
 
 @dataclass

@@ -13,7 +13,7 @@ from gsv.decoder.level_decoder import (
 )
 from gsv.decoder.attribute_decoder import _read_xarray_cf_attributes, xarray_cf_attributes
 from gsv.grids import LonLatGrid, UnstructuredGrid
-from gsv.grids.vertical import (
+from gsv.levels import (
     PressureLevelReader, SurfaceLevelReader, OceanLevelReader
 )
 from gsv.exceptions import InvalidShapeError

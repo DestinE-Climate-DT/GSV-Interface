@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 import eccodes as ecc
 
-from gsv.grids.vertical.level_reader import LevelReader
+from gsv.levels import LevelReader
 
 
 @dataclass
