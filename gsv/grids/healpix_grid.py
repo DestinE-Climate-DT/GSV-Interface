@@ -97,7 +97,8 @@ class HealpixGrid(Grid):
     @requires_coordinates
     def full_coords(self):
         """
-        Docsintrgs
+        Dictionary mapping cell coordinate and cell corner coordinate
+        names to their corresponding DataArrays.
         """
         return self.coords | self.coord_bounds
 

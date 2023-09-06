@@ -105,7 +105,8 @@ class LonLatGrid(Grid):
     @requires_coordinates
     def full_coords(self):
         """
-        Docstrings
+        Dictionary mapping cell coordinate and cell corner coordinate
+        names to their corresponding DataArrays.
         """
         return self.coords
 

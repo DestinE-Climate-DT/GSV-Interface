@@ -21,7 +21,6 @@ def requires_coordinates(method: T.Callable) -> T.Callable:
 @dataclass
 class Grid(ABC):
 
-
     @property
     @abstractmethod
     def grid_id(self) -> str:

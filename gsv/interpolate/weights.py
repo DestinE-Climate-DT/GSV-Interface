@@ -129,10 +129,10 @@ def get_weights_name(
     da : xr.DataArray
         DataArray in the source grid, with correct variable name,
         mask and vertical level.
-    input_grid : gsv.Grid
-        gsv.Grid object representing the source data grid.
-    output_grid : gsv.Grid
-        gsv.Grid object representing the target data grid.
+    input_grid : gsv.grids.Grid
+        Grid object representing the source data grid.
+    output_grid : gsv.grids.Grid
+        Grid object representing the target data grid.
     method : str
         Interpolation method used to calculate weights: 'nn' or 'con'.
 
@@ -170,10 +170,10 @@ def get_weights_filename(
     da : xr.DataArray
         DataArray in the source grid, with correct variable name,
         mask and vertical level.
-    input_grid : gsv.Grid
-        gsv.Grid object representing the source data grid.
-    output_grid : gsv.Grid
-        gsv.Grid object representing the target data grid.
+    input_grid : gsv.grids.Grid
+        Grid object representing the source data grid.
+    output_grid : gsv.grids.Grid
+        Grid object representing the target data grid.
     method : str
         Interpolation method used to calculate weights: 'nn' or 'con'.
 
@@ -206,8 +206,8 @@ def compute_weights(
     ----------
     src_da : xr.DataArray
         DataArray in the source grid, with correct mask.
-    output_grid : gsv.Grid
-        gsv.Grid object representing the target grid.
+    output_grid : gsv.grids.Grid
+        Grid object representing the target grid.
     method : str
         Interpolation method used to calculate weights: 'nn' or 'con'.
 
@@ -240,10 +240,10 @@ def get_weights(
     da : xr.DataArray
         DataArray in the source grid, with correct variable name,
         mask and vertical level.
-    input_grid : gsv.Grid
-        gsv.Grid object representing the source data grid.
-    output_grid : gsv.Grid
-        gsv.Grid object representing the target data grid.
+    input_grid : gsv.grids.Grid
+        Grid object representing the source data grid.
+    output_grid : gsv.grids.Grid
+        Grid object representing the target data grid.
     method : str
         Interpolation method used to calculate weights: 'nn' or 'con'.
 

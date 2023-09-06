@@ -11,23 +11,30 @@ from gsv.grids import Grid
 from gsv.levels import LevelReader, SurfaceLevelReader
 
 
-def decode_message(message: bytes, grid: T.Optional[Grid]=None, level_reader: T.Optional[LevelReader]=None):
+def decode_message(
+        message: bytes,
+        grid: T.Optional[Grid]=None,
+        level_reader: T.Optional[LevelReader]=None
+        ) -> xr.DataArray:
     """
     Decode GRIB message into xarray.DataArray.
 
     The GRIB message is decoded using ecCodes.
 
     The resulting xarray contains dimensions:
-    ["level", "time", **spatial_coords] where
+    ["time", "level", **spatial_coords] where
     the spatial_coords depend on the specific
-    grid.
+    grid. For 2D variables the "level" dimension
+    is flattened.
 
     Arguments:
     ----------
     message : bytes
         Full GRIB message to decode.
-    grid : gsv.Grid
-        A gsv.Grid object representing the source grid.
+    grid : gsv.grids.Grid
+        Grid object representing the source grid. If not provided
+        it will be decoded from the GRIB message.
+    level_reader: gsv.
 
     Returns:
     --------

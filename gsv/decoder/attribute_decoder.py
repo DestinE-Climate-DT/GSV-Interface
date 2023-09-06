@@ -32,10 +32,22 @@ GRIB_attributes = [
 
 
 def _read_xarray_cf_attributes(
-        msgid: int, attributes: T.List[str]
+        msgid: int, attributes: T.Dict[str, str]
         ) -> T.Dict[str, T.Any]:
     """
-    Docstrings
+    Read minimal set of attributes for xarray DataArrays.
+
+    Arguments:
+    ----------
+    msgid : int
+        ecCodes message handle.
+    attributes : dict[str, str]
+        Mapping between xarray standard name and ecCodes equivalent name.
+
+    Returns:
+    --------
+    dict[str, Any]
+        Mapping of xarray keys with the corresponding values.
     """
     attrs = {}
     for xarray_key, grib_key in attributes.items():
@@ -78,7 +90,19 @@ def _read_GRIB_attributes(
 
 def read_attributes(msgid: int, grid: Grid) -> T.Dict[str, T.Any]:
     """
-    Docstrings
+    Read the whole set of attribute for a given DataArray.
+
+    Arguments:
+    ----------
+    msgid : int
+        ecCodes message handle.
+    grid : gsv.grids.Grid
+        Grid object representing the source grid.
+
+    Returns:
+    --------
+    dict[str, Any]
+        Mapping of GRIB keys with the corresponding values.
     """
     # Read xarray minimal CF attributes
     attrs = _read_xarray_cf_attributes(msgid, xarray_cf_attributes)

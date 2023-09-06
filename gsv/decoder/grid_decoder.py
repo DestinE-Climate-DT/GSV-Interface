@@ -72,6 +72,7 @@ def _read_unstructured_grid(msgid: int) -> UnstructuredGrid:
     grid_type = ecc.codes_get(msgid, "gridType")
     return UnstructuredGrid(grid_name, grid_type)
 
+
 def _get_grid_reader(msgid: int) -> T.Callable:
     """
     Get the specific implementation of the grid reader function.
@@ -108,7 +109,17 @@ def read_grid(msgid: int) -> Grid:
     Read the Grid definition from the ecCodes handle.
 
     A specific implementation of grid_reader is used, depending on
-    the type of grid (regular lonlat, HEALPix or unstructured)
+    the type of grid (regular lonlat, HEALPix or unstructured).
+
+    Arguments:
+    ----------
+    msgid : int
+        ecCodes message handle.
+
+    Returns:
+    --------
+    gsv.grids.Grid
+        Grid object representing the source grid.
     """
     grid_reader = _get_grid_reader(msgid)
     return grid_reader(msgid)
@@ -116,7 +127,17 @@ def read_grid(msgid: int) -> Grid:
 
 def decode_grid(message: bytes):
     """
-    Docstrings
+    Decode the Grid definition from the GRIB message.
+
+    Arguments:
+    ----------
+    message : bytes
+        Full GRIB message to decode.
+
+    Returns:
+    --------
+    gsv.grids.Grid
+        Grid object representing the source grid.
     """
     msgid = ecc.codes_new_from_message(message)
     grid = read_grid(msgid)

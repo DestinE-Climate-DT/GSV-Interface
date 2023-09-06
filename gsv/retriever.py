@@ -41,11 +41,11 @@ class GSVRetriever:
     datareader : pyfdb.DataRetriever
         File object returned by pyfdb that can access
         all the messages matching the request parsed to pyfdb.
-    input_grid : gsv.Grid
-        Instance of gsv.Grid object representing input grid
+    input_grid : gsv.grids.Grid
+        Grid object representing input grid
         (source grid of data in GSV).
-    output_grid : gsv.Grid
-        Instance of gsv.Grid object representing output grid
+    output_grid : gsv.grids.Grid
+        Grid object representing output grid
         (target grid if interpolation is requested).
         If no interpolation is requested, it defaults to input_grid.
     interpolation_method : str
