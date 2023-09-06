@@ -1,11 +1,17 @@
 import pytest
 import numpy as np
 
-from gsv.decoder import (decode_message, _read_lonlat_grid,
-                        _read_unstructured_grid, _get_grid_reader,
-                        read_grid, _get_level_reader, decode_level_reader,
-                        read_xarray_cf_attributes, xarray_cf_attributes
+from gsv.decoder.message_decoder import (
+    decode_message
 )
+from gsv.decoder.grid_decoder import (
+    _read_lonlat_grid, _read_unstructured_grid, _get_grid_reader,
+    read_grid
+)
+from gsv.decoder.level_decoder import (
+    get_level_reader, decode_level_reader
+)
+from gsv.decoder.attribute_decoder import _read_xarray_cf_attributes, xarray_cf_attributes
 from gsv.grids import LonLatGrid, UnstructuredGrid
 from gsv.grids.vertical import (
     PressureLevelReader, SurfaceLevelReader, OceanLevelReader
@@ -14,7 +20,7 @@ from gsv.exceptions import InvalidShapeError
 
 
 def test_read_xarray_attributes(eccodes_msgid):
-    attrs = read_xarray_cf_attributes(eccodes_msgid, xarray_cf_attributes)
+    attrs = _read_xarray_cf_attributes(eccodes_msgid, xarray_cf_attributes)
     assert "standard_name" in attrs
     assert "long_name" in attrs
     assert "units" in attrs
@@ -106,15 +112,15 @@ def test_read_grid(eccodes_msgid, eccodes_msgid_tco399):
         assert grid == expected_grid
 
 def test_get_level_reader_pl(eccodes_msgid_pl):
-    level_reader = _get_level_reader(eccodes_msgid_pl)
+    level_reader = get_level_reader(eccodes_msgid_pl)
     assert isinstance(level_reader, PressureLevelReader)
 
 def test_get_level_reader_sfc(eccodes_msgid):
-    level_reader = _get_level_reader(eccodes_msgid)
+    level_reader = get_level_reader(eccodes_msgid)
     assert isinstance(level_reader, SurfaceLevelReader)
 
 def test_get_level_reader_o3d(eccodes_msgid_o3d):
-    level_reader = _get_level_reader(eccodes_msgid_o3d)
+    level_reader = get_level_reader(eccodes_msgid_o3d)
     assert isinstance(level_reader, OceanLevelReader)
 
 def test_decode_level_reader_sfc(grib_message):
