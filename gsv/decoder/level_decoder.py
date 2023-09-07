@@ -25,12 +25,15 @@ def get_level_reader(msgid: int) -> LevelReader:
     LevelReader
         Class with specific reading implementation for each type of level.
     """
-    type_of_level = ecc.codes_get(msgid, "typeOfLevel")
-    if type_of_level == "isobaricInhPa":
+    levtype = ecc.codes_get(msgid, "levtype")
+    if levtype == "pl":
         return PressureLevelReader()
-    elif type_of_level == "surface" or type_of_level == "oceanSurface":
+    elif any([
+        levtype == "sfc",
+        levtype == "o2d"
+    ]):
         return SurfaceLevelReader()
-    elif type_of_level == "oceanModelLayer":
+    elif levtype == "o3d":
         return OceanLevelReader()
 
 
