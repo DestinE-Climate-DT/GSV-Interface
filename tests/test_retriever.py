@@ -135,7 +135,7 @@ def test_create_dataset_pl(da_pl_atmos):
 
     assert isinstance(gsv.ds, xr.Dataset)
     assert isinstance(gsv.ds["2t"], xr.DataArray)
-    assert gsv.ds["2t"].dims == ("time", "height", "lat", "lon")
+    assert gsv.ds["2t"].dims == ("time", "level", "lat", "lon")
 
 
 def test_check_messages_in_fdb(fdb_request):

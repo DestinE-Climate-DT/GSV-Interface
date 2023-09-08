@@ -1,9 +1,32 @@
 import pytest
 import numpy as np
 
-from gsv.decoder import decode_message
+from gsv.decoder.message_decoder import (
+    decode_message
+)
+from gsv.decoder.grid_decoder import (
+    _read_lonlat_grid, _read_unstructured_grid, _get_grid_reader,
+    read_grid
+)
+from gsv.decoder.level_decoder import (
+    get_level_reader, decode_level_reader
+)
+from gsv.decoder.attribute_decoder import _read_xarray_cf_attributes, xarray_cf_attributes
 from gsv.grids import LonLatGrid, UnstructuredGrid
+from gsv.levels import (
+    PressureLevelReader, SurfaceLevelReader, OceanLevelReader
+)
 from gsv.exceptions import InvalidShapeError
+
+
+def test_read_xarray_attributes(eccodes_msgid):
+    attrs = _read_xarray_cf_attributes(eccodes_msgid, xarray_cf_attributes)
+    assert "standard_name" in attrs
+    assert "long_name" in attrs
+    assert "units" in attrs
+    assert attrs["units"] == "K"
+    assert attrs["long_name"] == "Sea surface temperature"
+    assert attrs["standard_name"] == "unknown"  # Why?
 
 
 def test_decode_message_without_grid(grib_message):
@@ -11,6 +34,9 @@ def test_decode_message_without_grid(grib_message):
     assert da.name == "sst"
     assert set(da.coords) == {"lon", "lat", "time"}
     assert da.values.shape == (1, 91, 180)
+    assert "standard_name" in da.attrs
+    assert "long_name" in da.attrs
+    assert "units" in da.attrs
 
 
 def test_decode_message_lonlat_grid(grib_message):
@@ -19,6 +45,9 @@ def test_decode_message_lonlat_grid(grib_message):
     assert da.name == "sst"
     assert set(da.coords) == {"lon", "lat", "time"}
     assert da.values.shape == (1, 91, 180)
+    assert "standard_name" in da.attrs
+    assert "long_name" in da.attrs
+    assert "units" in da.attrs
 
 
 def test_decode_message_tco_grid(grib_message_tco399):
@@ -27,6 +56,9 @@ def test_decode_message_tco_grid(grib_message_tco399):
     assert da.name == "ssrdc"
     assert set(da.coords) == {"lon", "lat", "time"}
     assert da.values.shape == (1, 4*400*(400+9))
+    assert "standard_name" in da.attrs
+    assert "long_name" in da.attrs
+    assert "units" in da.attrs
 
 
 def test_decode_message_incorrect_grid(grib_message):
@@ -55,3 +87,50 @@ def test_decode_invertlat(grib_message, grib_message_invertlat):
     assert np.all(
         da_right[~np.isnan(da_right)] == da_inverted[~np.isnan(da_inverted)]
         )
+
+def test_read_lonlat_grid(eccodes_msgid):
+    grid = _read_lonlat_grid(eccodes_msgid)
+    assert grid == LonLatGrid(180, 91)
+
+def test_read_tco_grid(eccodes_msgid_tco399):
+    grid = _read_unstructured_grid(eccodes_msgid_tco399)
+    assert grid == UnstructuredGrid("O400", "reduced_gg")
+
+def test_get_grid_reader_lonlat(eccodes_msgid):
+    reader = _get_grid_reader(eccodes_msgid)
+    assert reader == _read_lonlat_grid
+
+def test_get_grid_reader_tco399(eccodes_msgid_tco399):
+    reader = _get_grid_reader(eccodes_msgid_tco399)
+    assert reader == _read_unstructured_grid
+
+def test_read_grid(eccodes_msgid, eccodes_msgid_tco399):
+    msgids = [eccodes_msgid, eccodes_msgid_tco399]
+    expected_grids = [LonLatGrid(180, 91), UnstructuredGrid("O400", "reduced_gg")]
+    for msgid, expected_grid in zip(msgids, expected_grids):
+        grid = read_grid(msgid)
+        assert grid == expected_grid
+
+def test_get_level_reader_pl(eccodes_msgid_pl):
+    level_reader = get_level_reader(eccodes_msgid_pl)
+    assert isinstance(level_reader, PressureLevelReader)
+
+def test_get_level_reader_sfc(eccodes_msgid):
+    level_reader = get_level_reader(eccodes_msgid)
+    assert isinstance(level_reader, SurfaceLevelReader)
+
+def test_get_level_reader_o3d(eccodes_msgid_o3d):
+    level_reader = get_level_reader(eccodes_msgid_o3d)
+    assert isinstance(level_reader, OceanLevelReader)
+
+def test_decode_level_reader_sfc(grib_message):
+    levels = decode_level_reader(grib_message)
+    assert isinstance(levels, SurfaceLevelReader)
+
+def test_decode_level_reader_pl(grib_message_pl):
+    levels = decode_level_reader(grib_message_pl)
+    assert isinstance(levels, PressureLevelReader)
+
+def test_decode_level_reader_o3d(grib_message_o3d):
+    levels = decode_level_reader(grib_message_o3d)
+    assert isinstance(levels, OceanLevelReader)

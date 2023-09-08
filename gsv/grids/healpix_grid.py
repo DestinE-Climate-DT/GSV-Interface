@@ -19,7 +19,7 @@ class HealpixGrid(Grid):
     latitudes = None
     lon_corners = None
     lat_corners = None
-    dims: T.ClassVar[T.List[str]] = ["time", "height", "ncells"]
+    dims: T.ClassVar[T.List[str]] = ["time", "level", "ncells"]
     grid_type: T.ClassVar[str] = "healpix"
     ATTRIBUTES = {}
 
@@ -97,7 +97,8 @@ class HealpixGrid(Grid):
     @requires_coordinates
     def full_coords(self):
         """
-        Docsintrgs
+        Dictionary mapping cell coordinate and cell corner coordinate
+        names to their corresponding DataArrays.
         """
         return self.coords | self.coord_bounds
 

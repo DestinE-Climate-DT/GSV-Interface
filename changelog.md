@@ -1,6 +1,21 @@
 # Changelog
 
-## v0.5.1 (30-'8-2023)
+## v0.6.0 (08-09-2023)
+
+### New features
+
+### New features
+ - NEMO levels are now returned in meters from surface instead of just the NEMO model level number.
+ - Vertical coordinates now have `units` attribute.
+ - Added support for `levtype`: `pl` (IFS pressure levels), `sfc` (Atmosferic 2D variables), `o3d` (NEMO 3D variables), `02d` (NEMO 2D varialbes).
+
+
+### Bug fixes
+ - Vertical coordinate is renamed as `level` instead of `height`.
+ - NEMO 2D data no longer has vertical dimension
+ - Added attributes `standard_name`, `long_name` and `units` to variables.
+
+## v0.5.1 (30-08-2023)
 
 ### Bug fixes
  - Fix attribute list getting bigger with every message.

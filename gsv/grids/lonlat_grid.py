@@ -41,7 +41,7 @@ class LonLatGrid(Grid):
     nj: int
     longitudes = None
     latitudes = None
-    dims: T.ClassVar[T.List[str]] = ["time", "height", "lat", "lon"]
+    dims: T.ClassVar[T.List[str]] = ["time", "level", "lat", "lon"]
     grid_type: T.ClassVar[str] = "regular_ll"
     ATTRIBUTES: T.ClassVar[T.List[str]] = [
         "Nx",
@@ -105,7 +105,8 @@ class LonLatGrid(Grid):
     @requires_coordinates
     def full_coords(self):
         """
-        Docstrings
+        Dictionary mapping cell coordinate and cell corner coordinate
+        names to their corresponding DataArrays.
         """
         return self.coords
 

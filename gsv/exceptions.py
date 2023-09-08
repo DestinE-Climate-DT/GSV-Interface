@@ -192,3 +192,11 @@ class MissingGridDefinitionPathError(Exception):
                  f"set. This variable must point to the location of " \
                  f"grid-defining netCDF files. Without this path " \
                  f"Unstructured Grids cannot be decoded."
+
+
+class UnsupportedTypeOfLevelError(Exception):
+
+    def __init__(self, type_of_level, message=None):
+        self.message = message if message \
+            else f"GRIB TypeOfLevel '{type_of_level}' is not supported. " \
+                 f"Supported values are 'isobaricInhPa' and 'surface'."
