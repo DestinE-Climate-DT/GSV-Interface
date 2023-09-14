@@ -3,7 +3,8 @@ import typing as T
 import eccodes as ecc
 
 from gsv.levels import (
-    LevelReader, PressureLevelReader, SurfaceLevelReader, OceanLevelReader
+    LevelReader, PressureLevelReader, SurfaceLevelReader, OceanLevelReader,
+    UnknownLevelReader
 )
 
 
@@ -35,6 +36,8 @@ def get_level_reader(msgid: int) -> LevelReader:
         return SurfaceLevelReader()
     elif levtype == "o3d":
         return OceanLevelReader()
+    else:
+        return UnknownLevelReader()
 
 
 def decode_level_reader(message: bytes) -> LevelReader:
