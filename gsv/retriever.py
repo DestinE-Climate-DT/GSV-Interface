@@ -19,7 +19,7 @@ from gsv.exceptions import (
     MissingDatasetError, MissingGSVMessageError, MissingDatareaderError,
     MissingKeyError
 )
-
+from gsv.area import basic_crop
 
 class GSVRetriever:
     """
@@ -78,6 +78,7 @@ class GSVRetriever:
         self.level_reader = None
         self.output_grid = None
         self.interpolation_method = None
+        self.area = None
         self.weights = {}
         self.data_variables = {}
         self.ds = None
@@ -376,6 +377,10 @@ class GSVRetriever:
         # Read and decode messages as xarray dataset
         self._decode_messages()
         self._create_dataset()
+
+        # Crop if needed
+        if self.area is not None:
+            self.ds = basic_crop(self.ds, self.area)
         
         return self.ds
 
