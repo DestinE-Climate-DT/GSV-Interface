@@ -19,7 +19,7 @@ from gsv.exceptions import (
     MissingDatasetError, MissingGSVMessageError, MissingDatareaderError,
     MissingKeyError
 )
-from gsv.area import basic_crop
+from gsv.area import crop_area
 
 class GSVRetriever:
     """
@@ -380,7 +380,7 @@ class GSVRetriever:
 
         # Crop if needed
         if self.area is not None:
-            self.ds = basic_crop(self.ds, self.area)
+            self.ds = crop_area(self.ds, self.area)
         
         return self.ds
 
