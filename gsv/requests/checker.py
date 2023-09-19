@@ -6,7 +6,8 @@ from gsv.exceptions import (
     InvalidDateError, InvalidTimeError, InvalidStepError,
     InvalidLevelError, UnknownVariableError, MissingKeyError,
     InvalidKeyError, UnexpectedKeyError,
-    InvalidInterpolationMethodError, InvalidTargetGridError
+    InvalidInterpolationMethodError, InvalidTargetGridError,
+    InvalidAreaError
 )
 from gsv.requests.utils import (
     shortname2grib, IMPLICIT_DATE_PATTERN, IMPLICIT_TIME_PATTERN,
@@ -516,6 +517,47 @@ def check_method(method: str):
     """
     if method not in {'nn', 'con'}:
         raise InvalidInterpolationMethodError(method)
+
+def check_area(area: List[float]):
+    """
+    Docstrings
+    """
+    north, west, south, east = area[0], area[1], area[2], area[3]
+    if not north > south:  # A1
+        raise InvalidAreaError(
+            area,
+            f"Invalid area {area}. North coordinate must be greater than "
+            "south coordinate."
+        )
+    if not east > west:  # A2
+        raise InvalidAreaError(
+            area,
+            f"Invalid area {area}. East coordinate must be greater than "
+            "west coordinate."
+        )
+    if not north <= 90.0:  # A4
+        raise InvalidAreaError(
+            area,
+            f"Invalid area {area}. North coordinate cannot be greater than "
+            "90.0."
+        )
+    if not south >= -90.0:  # A5
+        raise InvalidAreaError(
+            f"Invalid area {area}. South coordinate cannot be less than "
+            f"-90.0."
+        )
+    if not west >= -180.0:  # A6
+        raise InvalidAreaError(
+            area,
+            f"Invalid area {area}. West coordinate cannot be less than "
+            "-180.0."
+        )    
+    if not east <= 360.0:  # A7
+        raise InvalidAreaError(
+            area,
+            f"Invalid area {area}. East coordinate canno be greater than "
+            f"360.0."
+        )
 
 
 def check_requested_levels(request: dict):

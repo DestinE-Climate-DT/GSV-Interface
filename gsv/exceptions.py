@@ -200,3 +200,10 @@ class UnsupportedTypeOfLevelError(Exception):
         self.message = message if message \
             else f"GRIB TypeOfLevel '{type_of_level}' is not supported. " \
                  f"Supported values are 'isobaricInhPa' and 'surface'."
+
+class InvalidAreaError(Exception):
+
+    def __init__(self, area, message=None):
+        self.message = message if message \
+            else f"Invalid area {area}. Please introduce a vaid region " \
+                 f"in N/W/S/E format."
