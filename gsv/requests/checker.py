@@ -523,7 +523,8 @@ def check_area(area: List[float]):
     Docstrings
     """
     north, west, south, east = area[0], area[1], area[2], area[3]
-    if not north > south:  # A1
+
+    if not north >= south:  # A1
         raise InvalidAreaError(
             area,
             f"Invalid area {area}. North coordinate must be greater than "
