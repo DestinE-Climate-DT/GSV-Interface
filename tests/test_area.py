@@ -1,7 +1,10 @@
 import pytest
 
-
+from gsv.requests.checker import check_area
 from gsv.area import crop_area
+from gsv.exceptions import InvalidAreaError
+
+
 def test_crop_area_east(ds_r180x91):
     area = [90.0, 10.0, -90.0, 40.0]
     ds = crop_area(ds_r180x91, area)
@@ -25,7 +28,7 @@ def test_crop_area_west_360_limits(ds_r180x91):
     area = [90.0, 180.0, -90.0, 360.0]
     ds = crop_area(ds_r180x91, area)
     assert ds.coords["lon"].values[0] == 180.0
-    assert ds.coords["lon"].values[-1] == 358.0
+    assert ds.coords["lon"].values[-1] == 360.0
 
 def test_crop_area_west_180(ds_r180x91):
     area = [90.0, -90.0, -90.0, -30.0]
@@ -82,3 +85,38 @@ def test_crop_area_east_to_west_wrap(ds_r180x91):
 
 def test_crop_area_east_to_west(ds_r180x91):
     pass 
+
+def test_crop_area_invalid_south_larger_than_north(ds_r180x91):  #A1
+    area = [60, 0.0, 80.0, 360.0]
+    with pytest.raises(InvalidAreaError):
+        check_area(area)
+
+def test_crop_area_invalid_north_over_90(ds_r180x91):  # A4
+    area = [91.0, 0.0, -90.0, 360.0]
+    with pytest.raises(InvalidAreaError):
+        check_area(area)
+
+def test_crop_area_invalid_south_under_neg_90(ds_r180x91):  # A5
+    area = [90.0, 0.0, -91.0, 360.0]
+    with pytest.raises(InvalidAreaError):
+        check_area(area)
+
+def test_crop_area_invalid_west_under_neg_180(ds_r180x91):  # A6
+    area = [90.0, -190.0, -90.0 ,360.0]
+    with pytest.raises(InvalidAreaError):
+        check_area(area)
+
+def test_crop_area_invalid_west_over_360(ds_r180x91):  # A6
+    area = [90.0, 361.0, -90.0 ,360.0]
+    with pytest.raises(InvalidAreaError):
+        check_area(area)
+
+def test_crop_area_invalid_east_under_neg_180(ds_r180x91):  # A7
+    area = [90.0, 0.0, -90.0 ,-190.0]
+    with pytest.raises(InvalidAreaError):
+        check_area(area)
+
+def test_crop_area_invalid_east_over_360(ds_r180x91):  # A7
+    area = [90.0, 0.0, -90.0 ,361.0]
+    with pytest.raises(InvalidAreaError):
+        check_area(area)
