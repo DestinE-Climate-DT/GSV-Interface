@@ -164,6 +164,9 @@ def gsv_with_data():
     gsv.weights = {"dummy": xr.Dataset()}
     return gsv
 
+@pytest.fixture
+def ds_r180x91():
+    return LonLatGrid(180, 91).create_dummy_variable()
 
 @pytest.fixture
 def mars_keys():
