@@ -59,6 +59,14 @@ def apply_crop(da: xr.DataArray, area: T.List[float]):
 
     # Crop longitudes
     if west >= 0.0:  # C1 or C2
+
+        # Handle edge case, regions from (0< to 360.0)
+        if abs(east -360.0) < 1e-5 and west > 0.0:
+            values = da.coords["lon"].values
+            values[0] = values[0] + 360.0
+            da.coords["lon"] = values
+            da = da.sortby(da.lon)
+
         da = da.sel(lon=(da.lon >= west) & (da.lon <= east))
     
     else:
@@ -96,6 +104,7 @@ def crop_area(da:  xr.DataArray, area: T.List[float]):
     # C4. Area between -180.0 and 360 (crosses both meridian and antimeridian). Not an easy solution. An option will be to change to a "odd" format from xlat to xlat+360, with xlat between -180 and 180
 
     # For this approach, let's cover Cases C1, C2 and C3
+    check_area(area)
     area = standardize_area(area)
     da = apply_crop(da, area)
     return da
