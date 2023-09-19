@@ -529,12 +529,7 @@ def check_area(area: List[float]):
             f"Invalid area {area}. North coordinate must be greater than "
             "south coordinate."
         )
-    if not east > west:  # A2
-        raise InvalidAreaError(
-            area,
-            f"Invalid area {area}. East coordinate must be greater than "
-            "west coordinate."
-        )
+
     if not north <= 90.0:  # A4
         raise InvalidAreaError(
             area,
@@ -546,13 +541,13 @@ def check_area(area: List[float]):
             f"Invalid area {area}. South coordinate cannot be less than "
             f"-90.0."
         )
-    if not west >= -180.0:  # A6
+    if not west >= -180.0 or not west <= 360.0:  # A6
         raise InvalidAreaError(
             area,
             f"Invalid area {area}. West coordinate cannot be less than "
             "-180.0."
         )    
-    if not east <= 360.0:  # A7
+    if not east >= -180.0 or not east <= 360.0:  # A7
         raise InvalidAreaError(
             area,
             f"Invalid area {area}. East coordinate canno be greater than "
