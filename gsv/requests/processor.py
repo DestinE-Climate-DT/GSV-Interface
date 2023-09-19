@@ -194,6 +194,10 @@ def _render_grid(grid: str | List):
     return list((float(grid[0]), float(grid[1])))
 
 
+def _render_area(area):
+    return area
+
+
 def process_request(user_request: Dict[str, T.Any]) -> Dict[str, T.Any]:
     """
     Process user-friendly MARS request to pyfdb-readable syntax.
@@ -224,5 +228,8 @@ def process_request(user_request: Dict[str, T.Any]) -> Dict[str, T.Any]:
     if "grid" in user_request:
         user_request["grid"] = _render_grid(user_request["grid"])
         user_request["method"] = user_request.get("method", "nn")
+
+    if "area" in user_request:
+        user_request["area"] = _render_area(user_request["area"])
 
     return user_request
