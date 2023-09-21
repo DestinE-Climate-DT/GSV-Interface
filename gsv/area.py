@@ -74,6 +74,13 @@ def apply_crop(da: xr.DataArray, area: T.List[float]):
         da.coords['lon'] = (da.coords['lon'] + 180.0) % 360 - 180.0
         da = da.sortby(da.lon)
 
+        # # Handle edge case, regions from (0> to 180.0)
+        # if abs(east -180.0) < 1e-5 and west > -180.0:
+        #     values = da.coords["lon"].values
+        #     values[0] = values[0] + 360.0
+        #     da.coords["lon"] = values
+        #     da = da.sortby(da.lon)
+
         # Crop
         da = da.sel(lon=(da.lon >= west) & (da.lon <= east))
     
