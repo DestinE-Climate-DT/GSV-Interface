@@ -518,10 +518,40 @@ def check_method(method: str):
     if method not in {'nn', 'con'}:
         raise InvalidInterpolationMethodError(method)
 
-def check_area(area: List[float]):
+
+def check_area(area: str | List):
     """
     Docstrings
     """
+
+    # Convert MARS-like string to list
+    if isinstance(area, str):
+        area = list(area.split("/"))
+
+    # Check length of list is 4
+    if  isinstance(area, list) or isinstance(area, tuple):
+        if len(area) != 4:
+            raise InvalidAreaError(
+                area,
+                "Area needs four parameters N/W/S/E."
+            )
+
+    else:
+        raise InvalidAreaError(
+            area,
+            "Area cannot be interpeted. Use implicit or explicit formats."
+        )
+
+    # Ensure list elements are (or can be converted to) float
+    try:
+        area = float(area[0]), float(area[1]), float(area[2]), float(area[3])
+    except ValueError:
+        raise InvalidAreaError(
+            area,
+            "Area coordinates cannot be converted to float."
+        )
+
+    # Exclude invalid areas
     north, west, south, east = area[0], area[1], area[2], area[3]
 
     if not north >= south:  # A1
@@ -554,7 +584,6 @@ def check_area(area: List[float]):
             f"Invalid area {area}. East coordinate canno be greater than "
             f"360.0."
         )
-
 
 def check_requested_levels(request: dict):
     """
@@ -618,6 +647,17 @@ def check_requested_interpolation(request):
             "key in request for interpolation."
         )
 
+def check_requested_area(request):
+    if "area" in request:
+
+        if "grid" not in request:
+            raise UnexpectedKeyError(
+                "Area selection is only supported for "
+                "LonLat interpolated requests ."
+                "Specify target output with the keyword 'grid'."
+            )
+        else:
+            check_area(request["area"])
 
 def check_request(request: Dict):
     """
@@ -645,3 +685,6 @@ def check_request(request: Dict):
 
     # Check output grid and interpolation method
     check_requested_interpolation(request)
+
+    # Check select area
+    check_requested_area(request)

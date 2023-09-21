@@ -195,7 +195,18 @@ def _render_grid(grid: str | List):
 
 
 def _render_area(area):
-    return area
+    """
+    Docstrings
+    """
+    if isinstance(area, str):
+        area = area.split('/')
+
+    return list((
+        float(area[0]),
+        float(area[1]),
+        float(area[2]),
+        float(area[3])
+        ))
 
 
 def process_request(user_request: Dict[str, T.Any]) -> Dict[str, T.Any]:
