@@ -17,6 +17,9 @@ def longitude_to_180(lon):
 def lon_hemisphere(lon):
     if abs(lon - 180.0) < 1e-5:
         return True
+
+    if abs(lon - 360.0) < 1e-5:
+        return False
     
     return longitude_to_180(lon) >= 0.0
 
@@ -24,11 +27,15 @@ def lon_hemisphere(lon):
 def standardize_area(area: T.List[float]):
     north, west, south, east = area
 
+    # Remove overlapping areas (A3)
+    if east - west > 360.0:
+        west, east = 0.0, 360.0
+
     # Ensure wrapping areas follow west < east
     if west > east:
         if lon_hemisphere(west) == lon_hemisphere(east):
             raise InvalidAreaError("Area cannot be selected")
-        
+
         # West is positive.
         
         # Cases
@@ -43,9 +50,12 @@ def standardize_area(area: T.List[float]):
         else:
             east = longitude_to_360(east)
 
-    # Remove overlapping areas (A3)
-    if east - west > 360.0:
-        east = west + 360.0
+    else:
+        if all([
+            (east - west) % 360.0 > 180.0,
+            lon_hemisphere(west) == lon_hemisphere(east)
+        ]):
+            raise InvalidAreaError("Area cannot be selected")
     
     area = [north, west, south, east]
     return area
@@ -55,7 +65,7 @@ def apply_crop(da: xr.DataArray, area: T.List[float]):
     north, west, south, east = standardize_area(area)
 
     # Crop latitudes
-    da = da.sel(lat=slice(north, south))
+    da = da.sel(lat=(da.lat <= north) & (da.lat >= south))
 
     # Crop longitudes
     if west >= 0.0:  # C1 or C2
