@@ -128,6 +128,24 @@ def request_interp_con():
         "method": "con"
     }
 
+@pytest.fixture
+def fdb_request_area():
+    return {
+        "class": "rd",
+        "stream": "lwda",
+        "expver": "hz9n",
+        "domain": "g",
+        "type": "fc",
+        "anoffset": "9",
+        "date": "20200120",
+        "time": "0000",
+        "param": "2t",
+        "step": "0",
+        "levtype": "sfc",
+        "grid": "1.0/1.0",
+        "method": "nn",
+        "area": "90.0/0.0/-90.0/180.0"
+    }
 
 @pytest.fixture
 def shortname_request():
