@@ -141,10 +141,11 @@ class GSVRetriever:
         """
         self.interpolation_method = request.get('method')
 
-    def _get_output_region(self, request: Dict[str, Any]):
-        raise NotImplementedError(
-            f"Selecting an output region is not supported."
-        )
+    def _get_output_area(self, request: Dict[str, Any]):
+        """
+        Docstrings
+        """
+        self.area = request.get('area')
 
     def _list(self, request) -> pyfdb.ListIterator:
         """
@@ -373,6 +374,9 @@ class GSVRetriever:
         # Set up interpolation if needed
         self._get_output_grid(self.request)
         self._get_interpolation_method(self.request)
+
+        # Set up area selection if needed
+        self._get_output_area(self.request)
 
         # Read and decode messages as xarray dataset
         self._decode_messages()
