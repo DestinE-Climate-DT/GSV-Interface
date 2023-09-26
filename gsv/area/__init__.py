@@ -1,0 +1,1 @@
+from .rectangular_area import crop_area
