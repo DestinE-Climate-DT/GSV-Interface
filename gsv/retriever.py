@@ -15,11 +15,11 @@ from gsv.message_iterator import MessageIterator
 from gsv.decoder import decode_message, decode_grid, decode_level_reader
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
 from gsv.grids import Grid, LonLatGrid
+from gsv.area import RectangularAreaSelector
 from gsv.exceptions import (
     MissingDatasetError, MissingGSVMessageError, MissingDatareaderError,
     MissingKeyError
 )
-from gsv.area import crop_area
 
 class GSVRetriever:
     """
@@ -150,7 +150,8 @@ class GSVRetriever:
         request : dict
             Data request in Python dict format.
         """
-        self.area = request.get('area')
+        if 'area' in request:
+            self.area = RectangularAreaSelector(request['area'])
 
     def _list(self, request) -> pyfdb.ListIterator:
         """
@@ -389,7 +390,7 @@ class GSVRetriever:
 
         # Crop if needed
         if self.area is not None:
-            self.ds = crop_area(self.ds, self.area)
+            self.ds = self.area.crop_area(self.ds)
         
         return self.ds
 

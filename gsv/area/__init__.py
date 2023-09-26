@@ -1,1 +1,1 @@
-from .rectangular_area import crop_area
+from .rectangular_area import RectangularAreaSelector

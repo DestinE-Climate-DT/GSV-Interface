@@ -4,6 +4,7 @@ import pytest
 
 from gsv.retriever import GSVRetriever
 from gsv.grids import LonLatGrid
+from gsv.area import RectangularAreaSelector
 from gsv.exceptions import (
     MissingGSVMessageError, MissingDatasetError, MissingDatareaderError,
     MissingKeyError
@@ -52,7 +53,7 @@ def test_get_output_region(basic_request):
     basic_request["area"] = [70.0, -10.0, 30.0, 40.0]
     gsv._get_output_area(basic_request)
 
-    assert gsv.area == [70.0, -10.0, 30.0, 40.0]
+    assert gsv.area == RectangularAreaSelector([70.0, -10.0, 30.0, 40.0])
 
 
 def test_fdb_retrieve(fdb_request):
