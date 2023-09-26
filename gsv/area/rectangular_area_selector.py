@@ -21,19 +21,31 @@ class RectangularAreaSelector():
         return False
 
     @property
-    def north(self):
+    def north(self) -> float:
+        """
+        Northernmost boudnary of rectangular area.
+        """
         return self.area[0]
 
     @property
-    def south(self):
+    def south(self) -> float:
+        """
+        Southernmost boundary of rectangular area.
+        """
         return self.area[2]
 
     @property
-    def west(self):
+    def west(self) -> float:
+        """
+        Westernmost boundary of rectangular area.
+        """
         return self.area[1]
 
     @property
-    def east(self):
+    def east(self) -> float:
+        """
+        Easternmost boundary of rectangular area.
+        """
         return self.area[3]
 
     def standardize_area(self):
@@ -79,7 +91,7 @@ class RectangularAreaSelector():
 
         self.area = north, west, south, east
 
-    def crop_area(self, da: xr.DataArray):
+    def select_area(self, da: xr.DataArray):
         north, west, south, east = self.area
 
         # Crop latitudes

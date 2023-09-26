@@ -390,7 +390,7 @@ class GSVRetriever:
 
         # Crop if needed
         if self.area is not None:
-            self.ds = self.area.crop_area(self.ds)
+            self.ds = self.area.select_area(self.ds)
         
         return self.ds
 
