@@ -521,7 +521,24 @@ def check_method(method: str):
 
 def check_area(area: str | List):
     """
-    Docstrings
+    Check validity of key 'area'.
+
+    Implicit values must be parsed as string with format N/W/S/E, where
+    point represents the boundaries of the selected rectangular area.
+
+    Explicit values are parsed as list (or tuple) of four values.
+
+    Boundary values must meet several conditions:
+     - North (N) and South (S) value must be between `90.0` and `-90.0`.
+     - North (N) value must be greater or equal than south (S) value.
+     - West (W) and East(E) values must be between -180.0 and 360.0.
+
+    Arguments
+    ---------
+    area : str | list
+        Set of four numbers describing boundaries (N,W,S,E) of output
+        rectangle. If parsed as strings format must be 'N/W/S/E'.
+        List are also allowed (e.g. [90, 0, -90, 360])
     """
 
     # Convert MARS-like string to list

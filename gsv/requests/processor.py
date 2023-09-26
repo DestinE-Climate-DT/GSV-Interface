@@ -196,7 +196,18 @@ def _render_grid(grid: str | List):
 
 def _render_area(area):
     """
-    Docstrings
+    Convert area specification to list of loats, if needed.
+
+    Arguments
+    ---------
+    area : str | list
+        Set of four numbers describing boundaries (N,W,S,E) of output
+        rectangle. If parsed as strings format must be 'N/W/S/E'.
+        List are also allowed (e.g. [90, 0, -90, 360])
+
+    Returns:
+    List[float] : List of four float numbers describing boundaries
+    (N, W, S, E).
     """
     if isinstance(area, str):
         area = area.split('/')

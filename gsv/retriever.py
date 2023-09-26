@@ -143,7 +143,12 @@ class GSVRetriever:
 
     def _get_output_area(self, request: Dict[str, Any]):
         """
-        Docstrings
+        Get the output area region from the request.
+
+        Arguments
+        ---------
+        request : dict
+            Data request in Python dict format.
         """
         self.area = request.get('area')
 
