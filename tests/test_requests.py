@@ -10,7 +10,7 @@ from gsv.exceptions import InvalidRequestError, InvalidTargetGridError, \
                            InvalidKeyError, UnexpectedKeyError, \
                            InvalidTimeError, InvalidDateError, \
                            UnknownVariableError, InvalidLevelError, \
-                           InvalidStepError
+                           InvalidStepError, InvalidAreaError
 
 def test_split_request(basic_request):
     ordered_keys = ["step", "param", "date", "time", "levtype", "levelist"]
@@ -192,6 +192,41 @@ def test_check_incorrect_interpolation_method(request_interp_nn):
     with pytest.raises(InvalidInterpolationMethodError):
         checker.check_request(request_interp_nn)
 
+def test_check_area_correct(request_interp_nn):
+    correct_areas = [
+        [90.0, 10.0, -90.0, 40.0],
+        [90.0, "10.0", -90.0, 40.0],
+        "90.0/0.0/-90.0/360.0"
+    ]
+
+    for area in correct_areas:
+        request_interp_nn["area"] = area
+        checker.check_request(request_interp_nn)
+
+
+def test_check_area_invalid(request_interp_nn):
+    invalid_areas = [
+        [90.0, -90.0, 0.0],
+        ["dummy", 0.0, 0.0, 360.0],
+        [91.0, 0.0, -90.0, 360.0],
+        ["91.0", 0.0, -90.0, 360.0],
+        "90.0/-90.0/360.0",
+        "dummy/0.0/0.0/360.0"
+        "91.0/0.0/-90.0/360.0",
+        True,
+        None,
+        "Dummy"
+    ]
+
+    for area in invalid_areas:
+        request_interp_nn["area"] = area
+        with pytest.raises(InvalidAreaError):
+            checker.check_request(request_interp_nn)
+
+def test_check_area_witohut_interpolation(basic_request):
+    basic_request["area"] = [90.0, 0.0, -90.0 ,360.0]
+    with pytest.raises(UnexpectedKeyError):
+        checker.check_request(basic_request)
 
 def test_render_param():
     short_names = ["10u", "10v", "2t"]
@@ -266,6 +301,33 @@ def test_render_grid_list():
     grid = processor._render_grid(user_grid)
     assert grid == [72.0, 36.0]
 
+def test_render_area_string():
+    user_area = "90.0/0.0/-90.0/360.0"
+    area = processor._render_area(user_area)
+    assert area == [90.0, 0.0, -90.0 ,360.0]
+
+    user_area = "90/0/-90/360"
+    area = processor._render_area(user_area)
+    assert area == [90.0, 0.0, -90.0 ,360.0]
+
+def test_render_area_list():
+    user_area = [90.0 ,0.0, -90.0, 360.0]
+    area = processor._render_area(user_area)
+    assert area == [90.0, 0.0, -90.0 ,360.0]
+
+    user_area = ["90.0", "0.0", "-90.0", 360.0]
+    area = processor._render_area(user_area)
+    assert area == [90.0, 0.0, -90.0, 360.0]
+
+def test_render_area_tuple():
+    user_area = (90.0 ,0.0, -90.0, 360.0)
+    area = processor._render_area(user_area)
+    assert area == [90.0, 0.0, -90.0 ,360.0]
+
+    user_area = ("90.0", "0.0", "-90.0", 360.0)
+    area = processor._render_area(user_area)
+    assert area == [90.0, 0.0, -90.0, 360.0]
+
 
 def test_load_yaml(basic_request):
     yaml_path = "tests/request_testing.yaml"
@@ -276,6 +338,11 @@ def test_load_yaml(basic_request):
 def test_process_request(basic_request, shortname_request):
     request = processor.process_request(shortname_request)
     assert request == basic_request
+
+def test_process_request_area(request_interp_nn):
+    request_interp_nn["area"] = [90.0, 0.0, -90.0, 360.0]
+    request = processor.process_request(request_interp_nn)
+    assert request["area"] == [90.0, 0.0, -90.0, 360.0]
 
 
 def test_parse_request_dict(basic_request):

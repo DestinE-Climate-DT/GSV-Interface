@@ -15,11 +15,11 @@ from gsv.message_iterator import MessageIterator
 from gsv.decoder import decode_message, decode_grid, decode_level_reader
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
 from gsv.grids import Grid, LonLatGrid
+from gsv.area import RectangularAreaSelector
 from gsv.exceptions import (
     MissingDatasetError, MissingGSVMessageError, MissingDatareaderError,
     MissingKeyError
 )
-
 
 class GSVRetriever:
     """
@@ -78,6 +78,7 @@ class GSVRetriever:
         self.level_reader = None
         self.output_grid = None
         self.interpolation_method = None
+        self.area = None
         self.weights = {}
         self.data_variables = {}
         self.ds = None
@@ -140,10 +141,17 @@ class GSVRetriever:
         """
         self.interpolation_method = request.get('method')
 
-    def _get_output_region(self, request: Dict[str, Any]):
-        raise NotImplementedError(
-            f"Selecting an output region is not supported."
-        )
+    def _get_output_area(self, request: Dict[str, Any]):
+        """
+        Get the output area region from the request.
+
+        Arguments
+        ---------
+        request : dict
+            Data request in Python dict format.
+        """
+        if 'area' in request:
+            self.area = RectangularAreaSelector(request['area'])
 
     def _list(self, request) -> pyfdb.ListIterator:
         """
@@ -373,9 +381,16 @@ class GSVRetriever:
         self._get_output_grid(self.request)
         self._get_interpolation_method(self.request)
 
+        # Set up area selection if needed
+        self._get_output_area(self.request)
+
         # Read and decode messages as xarray dataset
         self._decode_messages()
         self._create_dataset()
+
+        # Crop if needed
+        if self.area is not None:
+            self.ds = self.area.select_area(self.ds)
         
         return self.ds
 

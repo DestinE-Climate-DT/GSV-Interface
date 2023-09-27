@@ -194,6 +194,32 @@ def _render_grid(grid: str | List):
     return list((float(grid[0]), float(grid[1])))
 
 
+def _render_area(area):
+    """
+    Convert area specification to list of loats, if needed.
+
+    Arguments
+    ---------
+    area : str | list
+        Set of four numbers describing boundaries (N,W,S,E) of output
+        rectangle. If parsed as strings format must be 'N/W/S/E'.
+        List are also allowed (e.g. [90, 0, -90, 360])
+
+    Returns:
+    List[float] : List of four float numbers describing boundaries
+    (N, W, S, E).
+    """
+    if isinstance(area, str):
+        area = area.split('/')
+
+    return list((
+        float(area[0]),
+        float(area[1]),
+        float(area[2]),
+        float(area[3])
+        ))
+
+
 def process_request(user_request: Dict[str, T.Any]) -> Dict[str, T.Any]:
     """
     Process user-friendly MARS request to pyfdb-readable syntax.
@@ -224,5 +250,8 @@ def process_request(user_request: Dict[str, T.Any]) -> Dict[str, T.Any]:
     if "grid" in user_request:
         user_request["grid"] = _render_grid(user_request["grid"])
         user_request["method"] = user_request.get("method", "nn")
+
+    if "area" in user_request:
+        user_request["area"] = _render_area(user_request["area"])
 
     return user_request

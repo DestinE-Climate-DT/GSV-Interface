@@ -4,6 +4,7 @@ import pytest
 
 from gsv.retriever import GSVRetriever
 from gsv.grids import LonLatGrid
+from gsv.area import RectangularAreaSelector
 from gsv.exceptions import (
     MissingGSVMessageError, MissingDatasetError, MissingDatareaderError,
     MissingKeyError
@@ -48,9 +49,11 @@ def test_get_interpolation_method_interp(
 
 def test_get_output_region(basic_request):
     gsv = GSVRetriever()
-    basic_request["area"] = (70.0, -10.0, 30.0, 40.0)
-    with pytest.raises(NotImplementedError):
-        gsv._get_output_region(basic_request)
+    basic_request["grid"] = "1.0/1.0"
+    basic_request["area"] = [70.0, -10.0, 30.0, 40.0]
+    gsv._get_output_area(basic_request)
+
+    assert gsv.area == RectangularAreaSelector([70.0, -10.0, 30.0, 40.0])
 
 
 def test_fdb_retrieve(fdb_request):
@@ -206,6 +209,14 @@ def test_data_request_fdb_interpolation(fdb_request):
     assert not np.isnan(gsv.ds["10v"].values).any()
     assert not np.isnan(gsv.ds["2t"].values).any()
 
+def test_data_request_fdb_area(fdb_request_area):
+    gsv = GSVRetriever()
+    gsv.request_data(fdb_request_area)
+
+    assert abs(min(gsv.ds.coords["lat"].values) +89.5) < 1e-5
+    assert abs(max(gsv.ds.coords["lat"].values) - 89.5) < 1e-5
+    assert abs(min(gsv.ds.coords["lon"].values) - 0.0) < 1e-5
+    assert abs(max(gsv.ds.coords["lon"].values) - 180.0) < 1e-5
 
 def test_clear_data(gsv_with_data):
     gsv_with_data.clear_data()
