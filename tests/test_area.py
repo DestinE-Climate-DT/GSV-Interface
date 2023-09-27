@@ -5,6 +5,27 @@ from gsv.area import RectangularAreaSelector
 from gsv.exceptions import InvalidAreaError
 
 
+def test_rectangular_area_selector_coordinates():
+    area = RectangularAreaSelector([90.0, 10.0, -90.0, 40.0])
+    assert area.north == 90.0
+    assert area.south == -90.0
+    assert area.west == 10.0
+    assert area.east == 40.0
+
+
+def test_rectangular_area_selector_equality_true():
+    area_1 = RectangularAreaSelector([90.0, 10.0, -90.0, 40.0])
+    area_2 = RectangularAreaSelector([90.0, 10.0, -90.0, 40.0])
+    assert area_1 == area_2
+
+
+def test_rectangular_area_selector_equality_false():
+    area_1 = RectangularAreaSelector([90.0, 10.0, -90.0, 40.0])
+    area_2 = RectangularAreaSelector([90.0, 10.0, -90.0, 30.0])
+    assert not area_1 == area_2
+    assert not area_1 == 40
+
+
 def test_select_area_east(ds_r180x91):
     area = RectangularAreaSelector([90.0, 10.0, -90.0, 40.0])
     ds = area.select_area(ds_r180x91)
