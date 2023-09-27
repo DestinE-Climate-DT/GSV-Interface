@@ -1,4 +1,3 @@
-from dataclasses import dataclass
 import typing as T
 
 import xarray as xr
@@ -7,7 +6,7 @@ from gsv.area.utils import longitude_to_360, longitude_to_180, lon_hemisphere
 from gsv.requests.checker import check_area
 from gsv.exceptions import InvalidAreaError
 
-@dataclass
+
 class RectangularAreaSelector():
 
     def __init__(self, area: T.List[float]):
