@@ -2,12 +2,12 @@ import typing as T
 
 import xarray as xr
 
+from gsv.area.area_selector import AreaSelector
 from gsv.area.utils import longitude_to_360, longitude_to_180, lon_hemisphere
-from gsv.requests.checker import check_area
 from gsv.exceptions import InvalidAreaError
 
 
-class RectangularAreaSelector():
+class RectangularAreaSelector(AreaSelector):
 
     def __init__(self, area: T.List[float]):
         self.area = area
@@ -91,7 +91,7 @@ class RectangularAreaSelector():
         self.area = north, west, south, east
 
     def select_area(self, da: xr.DataArray):
-        north, west, south, east = self.area
+        north, west, south, east = self.north, self.west, self.south, self.east
 
         # Crop latitudes
         da = da.sel(lat=(da.lat <= north) & (da.lat >= south))
