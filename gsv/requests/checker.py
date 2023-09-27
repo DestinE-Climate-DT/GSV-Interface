@@ -6,7 +6,8 @@ from gsv.exceptions import (
     InvalidDateError, InvalidTimeError, InvalidStepError,
     InvalidLevelError, UnknownVariableError, MissingKeyError,
     InvalidKeyError, UnexpectedKeyError,
-    InvalidInterpolationMethodError, InvalidTargetGridError
+    InvalidInterpolationMethodError, InvalidTargetGridError,
+    InvalidAreaError
 )
 from gsv.requests.utils import (
     shortname2grib, IMPLICIT_DATE_PATTERN, IMPLICIT_TIME_PATTERN,
@@ -518,6 +519,89 @@ def check_method(method: str):
         raise InvalidInterpolationMethodError(method)
 
 
+def check_area(area: str | List):
+    """
+    Check validity of key 'area'.
+
+    Implicit values must be parsed as string with format N/W/S/E, where
+    point represents the boundaries of the selected rectangular area.
+
+    Explicit values are parsed as list (or tuple) of four values.
+
+    Boundary values must meet several conditions:
+     - North (N) and South (S) value must be between `90.0` and `-90.0`.
+     - North (N) value must be greater or equal than south (S) value.
+     - West (W) and East(E) values must be between -180.0 and 360.0.
+
+    Arguments
+    ---------
+    area : str | list
+        Set of four numbers describing boundaries (N,W,S,E) of output
+        rectangle. If parsed as strings format must be 'N/W/S/E'.
+        List are also allowed (e.g. [90, 0, -90, 360])
+    """
+
+    # Convert MARS-like string to list
+    if isinstance(area, str):
+        area = list(area.split("/"))
+
+    # Check length of list is 4
+    if  isinstance(area, list) or isinstance(area, tuple):
+        if len(area) != 4:
+            raise InvalidAreaError(
+                area,
+                "Area needs four parameters N/W/S/E."
+            )
+
+    else:
+        raise InvalidAreaError(
+            area,
+            "Area cannot be interpeted. Use implicit or explicit formats."
+        )
+
+    # Ensure list elements are (or can be converted to) float
+    try:
+        area = float(area[0]), float(area[1]), float(area[2]), float(area[3])
+    except ValueError:
+        raise InvalidAreaError(
+            area,
+            "Area coordinates cannot be converted to float."
+        )
+
+    # Exclude invalid areas
+    north, west, south, east = area[0], area[1], area[2], area[3]
+
+    if not north >= south:  # A1
+        raise InvalidAreaError(
+            area,
+            f"Invalid area {area}. North coordinate must be greater than "
+            "south coordinate."
+        )
+
+    if not north <= 90.0:  # A4
+        raise InvalidAreaError(
+            area,
+            f"Invalid area {area}. North coordinate cannot be greater than "
+            "90.0."
+        )
+    if not south >= -90.0:  # A5
+        raise InvalidAreaError(
+            f"Invalid area {area}. South coordinate cannot be less than "
+            f"-90.0."
+        )
+    if not west >= -180.0 or not west <= 360.0:  # A6
+        raise InvalidAreaError(
+            area,
+            f"Invalid area {area}. West coordinate cannot be less than "
+            "-180.0."
+        )    
+    if not east >= -180.0 or not east <= 360.0:  # A7
+        raise InvalidAreaError(
+            area,
+            f"Invalid area {area}. East coordinate canno be greater than "
+            f"360.0."
+        )
+
 def check_requested_levels(request: dict):
     """
     Check if requested 'levtype' and 'levelist' keys are coherent.
@@ -580,6 +664,17 @@ def check_requested_interpolation(request):
             "key in request for interpolation."
         )
 
+def check_requested_area(request):
+    if "area" in request:
+
+        if "grid" not in request:
+            raise UnexpectedKeyError(
+                "Area selection is only supported for "
+                "LonLat interpolated requests ."
+                "Specify target output with the keyword 'grid'."
+            )
+        else:
+            check_area(request["area"])
 
 def check_request(request: Dict):
     """
@@ -607,3 +702,6 @@ def check_request(request: Dict):
 
     # Check output grid and interpolation method
     check_requested_interpolation(request)
+
+    # Check select area
+    check_requested_area(request)
