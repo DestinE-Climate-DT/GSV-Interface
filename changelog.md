@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.7.0 (27-09-2023)
+
+### New features
+ - Rectangular regions can be selected through the `area` region.
+
+### Bug fixes
+ - Unknown types of level can be read with a generic `LevelReader`
+
 ## v0.6.0 (08-09-2023)
 
 ### New features
