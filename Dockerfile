@@ -1,6 +1,6 @@
 ARG _INSTALL_ROOT=/opt/FDB
 ARG _SRC_ROOT=/opt/sources
-ARG IMAGE=fdb:5.11.10-ubuntu
+ARG IMAGE=ghcr.io/destine-climate-dt/fdb:5.11.10-ubuntu
 FROM ${IMAGE} as deps
 
 
