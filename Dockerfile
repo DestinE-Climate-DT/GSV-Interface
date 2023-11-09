@@ -17,12 +17,17 @@ RUN if [ -x "$(command -v apt-get)" ]; then apt-get update -y && apt-get install
     elif [ -x "$(command -v zypper)" ]; then zypper -n install $_TOOLS gcc-c++ && zypper -n install -t pattern devel_basis && zypper clean --all ; \
     else echo "No valid package manager"; \
     fi
-
+ENV PKG_CONFIG_PATH=$PKG_CONFIG_PATH:$_INSTALL_ROOT/netcdf/lib/pkgconfg
+ENV LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$_INSTALL_ROOT/netcdf/lib:$_INSTALL_ROOT/netcdf/lib64
+ENV LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$_INSTALL_ROOT/hdf5/lib:$_INSTALL_ROOT/hdf5/lib64
+ENV LIBRARY_PATH=$LD_LIBRARY_PATH:$_INSTALL_ROOT/netcdf/lib:$_INSTALL_ROOT/netcdf/lib64
+ENV LIBRARY_PATH=$LD_LIBRARY_PATH:$_INSTALL_ROOT/hdf5/lib:$_INSTALL_ROOT/hdf5/lib64
+ENV CPATH=$CPATH:$_INSTALL_ROOT/netcdf/include
 RUN mkdir -p $_SRC_ROOT
 RUN cd $_SRC_ROOT && wget https://code.mpimet.mpg.de/attachments/download/28882/cdo-2.2.2.tar.gz && \
     tar -xvf  cdo-2.2.2.tar.gz && \
     cd cdo-2.2.2 && \
-    ./configure --prefix=$_INSTALL_ROOT/cdo &&\
+    ./configure --prefix=$_INSTALL_ROOT/cdo --with-netcdf=yes &&\
     make -j 4 && make install
 
 FROM ${IMAGE} 
