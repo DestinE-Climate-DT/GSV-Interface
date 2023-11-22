@@ -39,6 +39,8 @@ RUN cd $_SRC_ROOT/GSV && pip3 install .
 
 COPY --from=deps $_INSTALL_ROOT/cdo $_INSTALL_ROOT/cdo
 ENV LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$_INSTALL_ROOT/eccodes/lib:$_INSTALL_ROOT/eccodes/lib64
+ENV LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$_INSTALL_ROOT/netcdf/lib:$_INSTALL_ROOT/netcdf/lib64
+ENV LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$_INSTALL_ROOT/hdf5/lib:$_INSTALL_ROOT/hdf5/lib64
 ENV PATH=$PATH:$_INSTALL_ROOT/cdo/bin
 # Some tests fails most likely due to missing input data
 # Also /opt/FDB/fdb/etc/fdb/spaces is missing, no idea what should be there.
