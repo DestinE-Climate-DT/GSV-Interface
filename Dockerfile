@@ -27,7 +27,7 @@ RUN mkdir -p $_SRC_ROOT
 RUN cd $_SRC_ROOT && wget https://code.mpimet.mpg.de/attachments/download/28882/cdo-2.2.2.tar.gz && \
     tar -xvf  cdo-2.2.2.tar.gz && \
     cd cdo-2.2.2 && \
-    ./configure --prefix=$_INSTALL_ROOT/cdo --with-netcdf=yes &&\
+    ./configure --enable-netcdf4 --prefix=$_INSTALL_ROOT/cdo --with-netcdf=yes &&\
     make -j 4 && make install
 
 FROM ${IMAGE} 
