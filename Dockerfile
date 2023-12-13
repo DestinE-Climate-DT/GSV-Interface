@@ -20,14 +20,15 @@ RUN if [ -x "$(command -v apt-get)" ]; then apt-get update -y && apt-get install
 ENV PKG_CONFIG_PATH=$PKG_CONFIG_PATH:$_INSTALL_ROOT/netcdf/lib/pkgconfg
 ENV LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$_INSTALL_ROOT/netcdf/lib:$_INSTALL_ROOT/netcdf/lib64
 ENV LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$_INSTALL_ROOT/hdf5/lib:$_INSTALL_ROOT/hdf5/lib64
-ENV LIBRARY_PATH=$LD_LIBRARY_PATH:$_INSTALL_ROOT/netcdf/lib:$_INSTALL_ROOT/netcdf/lib64
-ENV LIBRARY_PATH=$LD_LIBRARY_PATH:$_INSTALL_ROOT/hdf5/lib:$_INSTALL_ROOT/hdf5/lib64
+ENV LIBRARY_PATH=$LIBRARY_PATH:$_INSTALL_ROOT/netcdf/lib:$_INSTALL_ROOT/netcdf/lib64
+ENV LIBRARY_PATH=$LIBRARY_PATH:$_INSTALL_ROOT/hdf5/lib:$_INSTALL_ROOT/hdf5/lib64
+ENV PATH=$_INSTALL_ROOT/netcdf/bin:/$PATH
 ENV CPATH=$CPATH:$_INSTALL_ROOT/netcdf/include
 RUN mkdir -p $_SRC_ROOT
 RUN cd $_SRC_ROOT && wget https://code.mpimet.mpg.de/attachments/download/28882/cdo-2.2.2.tar.gz && \
     tar -xvf  cdo-2.2.2.tar.gz && \
     cd cdo-2.2.2 && \
-    ./configure --enable-netcdf4 --prefix=$_INSTALL_ROOT/cdo --with-netcdf=yes &&\
+    ./configure --enable-netcdf4 --prefix=$_INSTALL_ROOT/cdo --with-netcdf=$_INSTALL_ROOT/netcdf --with-hdf5=$_INSTALL_ROOT/hdf5 &&\
     make -j 4 && make install
 
 FROM ${IMAGE} 
