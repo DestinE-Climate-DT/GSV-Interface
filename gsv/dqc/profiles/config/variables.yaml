@@ -1,0 +1,452 @@
+8:
+  short_name: sro
+  long_name: Surface runoff
+  units: "m"
+  boundaries: null
+9:
+  short_name: ssro
+  long_name: Sub-surface runoff
+  units: "m"
+  boundaries: null
+
+60:
+  short_name: pv
+  long_name: Potencial vorticity
+  units: "K m**2 kg**-1 s**-1"
+  boundaries: null
+
+78:
+  short_name: tclw
+  long_name: Total column cloud liquid water
+  units: "kg m**-2"
+  boundaries: null
+
+79:
+  short_name: tciw
+  long_name: Total column cloud ice water
+  units: "kg m**-2"
+  boundaries: null
+
+129:
+  short_name: z
+  long_name: Geopotential
+  units: "m**2 s**-2"
+  boundaries: null
+
+130:
+  short_name: t
+  long_name: Temperature
+  units: "K"
+  min: 0.0
+
+131:
+  short_name: u
+  long_name: U component of wind
+  units: "m s**-1"
+  boundaries: null
+
+132:
+  short_name: v
+  long_name: V component of wind
+  units: "m s**-1"
+  boundaries: null
+
+133:
+  short_name: q
+  long_name: Specific humidity
+  units: "kg kg**-1"
+  min: 0.0
+
+134:
+  short_name: sp
+  long_name: Surface pressure
+  units: "Pa"
+  boundaries: null
+
+135:
+  short_name: w
+  long_name: Vertical velocity
+  units: "Pa s⁻1"
+  boundaries: null
+
+137:
+  short_name: tcwv
+  long_name: Total column vertically-integrated water vapour
+  units: "kg m**-2"
+  boundaries: null
+
+141:
+  short_name: sd
+  long_name: Snow depth
+  units: "m of water equivalent"
+  boundaries: null
+
+144:
+  short_name: sf
+  long_name: Snowfall
+  units: "m of water equivalent"
+  boundaries: null
+
+146:
+  short_name: sshf
+  long_name: Surface sensible heat flux
+  units: "J m**-2"
+  boundaries: null
+
+147:
+  short_name: slhf
+  long_name: Surface latent heat flux
+  units: "J m**-2"
+  boundaries: null
+
+148:
+  short_name: chnk
+  long_name: charnock
+  units: "Numeric"
+  boundaries: null
+
+151:
+  short_name: msl
+  long_name: Mean sea level
+  units: "Pa"
+  boundaries: null
+
+157:
+  short_name: r
+  long_name: Relative humidity
+  units: "%"
+  min: 0.0
+
+159:
+  short_name: blh
+  long_name: Boundary layer height
+  units: "m"
+  boundaries: null
+
+164:
+  short_name: tcc
+  long_name: Total cloud cover
+  units: "(0-1)"
+  min: 0.0
+  max: 1.0
+
+165:
+  short_name: 10u
+  long_name: 10 metre U wind component
+  units: "m s**-1"
+  min: -75.0
+  max: 75.0
+
+166:
+  short_name: 10v
+  long_name: 10 metre V wind component
+  units: "m s**-1"
+  min: -75.0
+  max: 75.0
+
+167:
+  short_name: 2t
+  long_name: 2 metre temperature
+  units: "K"
+  min: 183.15
+  max: 343.15
+
+168:
+  short_name: 2d
+  long_name: 2 metre dewpoint temperature
+  units: "K"
+  min: 183.15
+  max: 343.15
+
+169:
+  short_name: ssrd
+  long_name: Surface short-wave (solar) radiation downwards
+  units: "J m**-2"
+  min: 0.0
+
+172:
+  short_name: lsm
+  long_name: Land-sea mask
+  units: "(0-1)"
+  min: 0.0
+  max: 1.0
+
+175:
+  short_name: strd
+  long_name: Surface long-wave (thermal) radiation downwards
+  units: "J m**-2"
+  boundaries: null
+
+176:
+  short_name: ssr
+  long_name: Surface net short-wave (solar) radiation
+  units: "J m**-2"
+  boundaries: null
+
+177:
+  short_name: str
+  long_name: Surface net long-wave (thermal) radiation
+  units: "J m**-2"
+  boundaries: null
+
+178:
+  short_name: tsr
+  long_name: Top net short-wave (solar) radiation
+  units: "J m**-2"
+  min: 0.0
+
+179:
+  short_name: ttr
+  long_name: Top net long-wave (thermal) radiation
+  units: "J m**-2"
+  boundaries: null
+
+180:
+  short_name: ewss
+  long_name: Time-integrated eastward turbulent surface stress
+  units: "N m**-2 s"
+  boundaries: null
+
+181:
+  short_name: nsss
+  long_name: Time-integrated northward turbulent surface stress
+  units: "N m**-2 s"
+  boundaries: null
+
+182:
+  short_name: e
+  long_name: Evaporation
+  units: "m of water equivalent"
+  boundaries: null
+
+186:
+  short_name: lcc
+  long_name: Low cloud cover
+  units: "(0-1)"
+  min: 0.0
+  max: 1.0
+
+187:
+  short_name: mcc
+  long_name: Medium cloud cover
+  units: "(0-1)"
+  min: 0.0
+  max: 1.0
+
+188:
+  short_name: hcc
+  long_name: High cloud cover
+  units: "(0-1)"
+  min: 0.0
+  max: 1.0
+
+212:
+  short:name: tisr
+  long_name: TOA incident short-wave (solar) radiation
+  units: "J m**-2"
+  boundaries: null
+
+228:
+  short_name: tp
+  long_name: Total precipitation
+  units: "m" 
+  min: 0.0
+
+235:
+  short_name: skt
+  long_name: "Skin temperature"
+  units: "K"
+  min: 193.15
+  max: 353.15
+
+246:
+  short_name: clwc
+  long_name: Specific cloud liquid water content
+  units: "kg kg**-1"
+  boundaries: null
+
+3073:
+  short_name:  lcc
+  long_name: Low cloud cover
+  units: "%"
+  min: 0.0
+  max: 100.0
+
+3074:
+  short_name: mcc
+  long_name: Medium cloud cover
+  units: "%"
+  min: 0.0
+  max: 100.0
+
+3075:
+  short_name: hcc
+  long_name: High cloud cover
+  units: "%"
+  min: 0.0
+  max: 100.0
+
+228141:
+  short_name: sd
+  long_name: Snow depth water equivalent
+  units: "kg kg**-1"
+  boundaries: null
+
+228144:
+  short_name: sf
+  long_name: Snowfall water equivalent
+  units: "kg m**-2"
+  boundaries: null
+
+228164:
+  short_name: tcc
+  long_name: Total cloud cover
+  units: "%"
+  min: 0.0
+  max: 100.0
+
+228246:
+  short_name: 100u
+  long_name: 100 metre U wind component
+  units: "m s**-1"
+  boundaries: null
+
+228247:
+  short_name: 100v
+  long_name: 100 metre V wind component
+  units: "m s**-1"
+  boundaries: null
+
+231010:
+  short_name: surfro
+  long_name: Surface runoff
+  units: "kg m**-2"
+  boundaries: null
+
+231012:
+  short_name: ssurfro
+  long_name: Sub-surface runoff
+  units: "kg m**-2"
+  boundaries: null
+
+260048:
+  short_name: tprate
+  long_name: Total precipitaion rate
+  units: "kg m**-2 s**-1"
+  boundaries: null
+
+260259:
+  short_name: eva
+  long_name: Evaporation
+  units: "kg m**-2"
+  boundaries: null
+
+263000:
+  short_name: avg_sithick
+  long_name: Time-mean sea ice thickness
+  units: "m"
+  boundaries: null
+
+263001:
+  short_name: avg_siconc
+  long_name: Time-mean sea ice area fraction
+  units: "Fraction"
+  boundaries: null
+
+263003:
+  short_name: avg_siue
+  long_name: Time-mean eastward sea ice velocity
+  units: "m s**-1"
+  boundaries: null
+
+263004:
+  short_name: avg_sivn
+  long_name: Time-mean northward sea ice velocity
+  units: "m s**-1"
+  boundaries: null
+
+263008:
+  short_name: avg_sivol
+  long_name: Time-mean sea ice volume per unit area
+  units: "m**3 m**-2"
+  boundaries: null
+
+263009:
+  short_name: avg_snvol
+  long_name: Time-mean snow volume over sea ice per unit area
+  units: "m**3 m**-2"
+  boundaries: null
+
+263021:
+  short_name: avg_six
+  long_name: Time-mean X-component of sea ice velocity
+  units: "m s**-1"
+  boundaries: null
+
+263022:
+  short_name: avg_siy
+  long_name: Time-mean Y-component of sea ice velocity
+  units: "m s**-1"
+  boundaries: null
+
+263100:
+  short_name: avg_sos
+  long_name: Time-mean sea surface practical salinity
+  units: "g kg**-1"
+  boundaries: null
+
+263101:
+  short_name: avg_tos
+  long_name: Time-mean sea surface temperature
+  units: "K"
+  min: 193.15
+  max: 353.15
+
+263121:
+  short_name: avg_hc300m
+  long_name: Time-mean vertically-integrated heat content in the upper 300 m
+  units: "J m**-2"
+  boundaries: null
+
+263122:
+  short_name: avg_hc700m
+  long_name: Time-mean vertically-integrated heat content in the upper 700 m
+  units: "J m**-2"
+  boundaries: null
+
+263124:
+  short_name: avg_zos
+  long_name: Time-mean sea surface height
+  units: "m"
+  boundaries: null
+
+263500:
+  short_name: avg_so
+  long_name: Time-mean sea water practical salinity
+  units: "g kg**-1"
+  boundaries: null
+
+263501:
+  short_name: avg_thetao
+  long_name: Time-mean sea water potential temperature
+  units: "K"
+  min: 0.0
+
+263505:
+  short_name: avg_von
+  long_name: Time-mean northward sea water velocity
+  units: "m s**-1"
+  boundaries: null
+
+263506:
+  short_name: avg_uoe
+  long_name: Time-mean eastward sea water velocity
+  units: "m s**-1"
+  boundaries: null
+
+263507:
+  short_name: avg_wo
+  long_name: Time-mean upward sea water velocity
+  units: "m s**-1"
+  boundaries: null
+

@@ -1,27 +1,34 @@
 from typing import Dict, Tuple, List, Any, BinaryIO, Optional, Union
 from pathlib import Path
-import warnings
+import logging
 
 import numpy as np
 import xarray as xr
 import pyfdb
 
-from gsv import requests
+
+from gsv.requests.parser import parse_request
+from gsv.requests.utils import (
+    split_request, filter_request, count_combinations
+)
 from gsv.message_iterator import MessageIterator
-from gsv.decoder import decode_message
+from gsv.decoder import decode_message, decode_grid, decode_level_reader
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
 from gsv.grids import Grid, LonLatGrid
-from gsv.exceptions import MissingDatasetError, MissingGSVMessageError
-
+from gsv.area import RectangularAreaSelector
+from gsv.exceptions import (
+    MissingDatasetError, MissingGSVMessageError, MissingDatareaderError,
+    MissingKeyError, InvalidLoggingLevelError
+)
 
 class GSVRetriever:
     """
     Class to manage retrieval of GSV data from FDB.
-    
+
     This class collects the basic functionalities of
     GSV interface for reading, decoding, and interpolating
     GRIB data stored in FDB.
-    
+
     Attributes
     ----------
     fdb : pyfdb.FDB
@@ -34,11 +41,11 @@ class GSVRetriever:
     datareader : pyfdb.DataRetriever
         File object returned by pyfdb that can access
         all the messages matching the request parsed to pyfdb.
-    input_grid : gsv.Grid
-        Instance of gsv.Grid object representing input grid
+    input_grid : gsv.grids.Grid
+        Grid object representing input grid
         (source grid of data in GSV).
-    output_grid : gsv.Grid
-        Instance of gsv.Grid object representing output grid
+    output_grid : gsv.grids.Grid
+        Grid object representing output grid
         (target grid if interpolation is requested).
         If no interpolation is requested, it defaults to input_grid.
     interpolation_method : str
@@ -59,37 +66,102 @@ class GSVRetriever:
         stored in `data_variables`.
     """
 
-    MARS_KEYS = ['date', 'time', 'levtype', 'levelist', 'step', 'param']
+    MARS_KEYS = ['date', 'time', 'levtype', 'levelist', 'step', 'param',
+                 'class', 'stream', 'domain', 'type', 'expver', 'anoffset',
+                 'dataset', 'activity', 'experiment', 'generation', 'model',
+                 'realization', 'resolution', 'frequency', 'direction',
+                 'year', 'month'
+    ]
 
-    def __init__(self):
+    def __init__(self, logging_level: Optional[str]="INFO"):
+        """
+        Constructor for GSVRetriever class.
+
+        Arguments
+        ---------
+        logging_level : str
+            Set level for log messages. Options are: DEBUG, INFO,
+            WARNING, ERROR and CRITICAL. Default is INFO
+        """
         self.fdb = pyfdb.FDB()
         self.request = None
         self.datareader = None
         self.input_grid = None
+        self.level_reader = None
         self.output_grid = None
         self.interpolation_method = None
+        self.area = None
         self.weights = {}
         self.data_variables = {}
         self.ds = None
+        self.logger = self._get_logger(logging_level=logging_level)
+
+    def _get_logger(self, logging_level):
+        """
+        Get Logger object for GSVRetriever logs.
+
+        Arguments
+        ---------
+        logging_level : str
+            Minimum severity level for log messages to be printed.
+            Options are 'DEBUG', 'INFO', 'WARNING', 'ERROR' and
+            'CRITICAL'.
+
+        Returns
+        -------
+        logging.Logger
+            Logger object for GSVRetriever logs.
+        """
+        logging_level_copy = logging_level
+        logging_level = logging_level.upper()
+        if logging_level not in {
+            'DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL'
+        }:
+            raise InvalidLoggingLevelError(logging_level_copy)
+
+        logger = logging.getLogger(__name__)
+        logger.setLevel(getattr(logging, logging_level))
+
+        if not logger.handlers:  # was the logger already initialized?
+            formatter = logging.Formatter('%(levelname)s:%(name)s:%(message)s')
+            stream_handler = logging.StreamHandler()
+            stream_handler.setFormatter(formatter)
+            logger.addHandler(stream_handler)
+        return logger
+
 
     def _get_input_grid(self):
         """
         Get the original grid in which GSV is written.
-
-        Note: currently it is hard-coded to return LonLatGrid(5000, 2500)
-        as that is the grid in which testing FDB has been set.
-        This implementation could change depending on what grid(s)
-        we choose to store the final GSV data in. In the final version,
-        some logic could be needed in order to identify the input_grid.
         """
-        self.input_grid = LonLatGrid(5000, 2500)
+        # Fail if no datareader has been used
+        if self.datareader is None:
+            raise MissingDatareaderError(self)
+
+        iterator = MessageIterator(self.datareader)
+
+        # Raise custom error instead of StopIteration
+        try:
+            message = next(iterator)
+        except StopIteration:
+            raise MissingGSVMessageError(self.request)
+
+        self.datareader.seek(0)
+        self.input_grid = decode_grid(message)
+        self.level_reader = decode_level_reader(message)
+
+        # Log results
+        self.logger.debug(
+            f"Correctly decoded source grid: {self.input_grid}"
+            )
+
 
     def _get_output_grid(self, request: Dict[str, Any]):
         """
         Get the output grid from the request.
 
         If the 'grid' key is present in request, target grid is
-        interpretedas a regular lon/lat with the corresponding
+        interpreted as a regular lon/lat with the corresponding
         resolution in degrees. Value of 'grid' must be a list
         (or tuple) of two float numbers, representing the resolution
         (in degrees) along dimensions lon and lat respectively.
@@ -111,6 +183,11 @@ class GSVRetriever:
         else:
             self.output_grid = self.input_grid
 
+        # Log results
+        self.logger.debug(
+            f"Output grid set to {self.output_grid}"
+        )
+
     def _get_interpolation_method(self, request: Dict[str, Any]):
         """
         Get the interpolation method from the request.
@@ -121,11 +198,22 @@ class GSVRetriever:
             Data request in Python dict format.
         """
         self.interpolation_method = request.get('method')
-
-    def _get_output_region(self, request: Dict[str, Any]):
-        raise NotImplementedError(
-            f"Selecting an output region is not supported."
+        self.logger.debug(
+            f"Interpolation method set to {self.interpolation_method}"
         )
+
+    def _get_output_area(self, request: Dict[str, Any]):
+        """
+        Get the output area region from the request.
+
+        Arguments
+        ---------
+        request : dict
+            Data request in Python dict format.
+        """
+        if 'area' in request:
+            self.area = RectangularAreaSelector(request['area'])
+            self.logger.debug(f"Output data will be cropped to {self.area}")
 
     def _list(self, request) -> pyfdb.ListIterator:
         """
@@ -142,8 +230,8 @@ class GSVRetriever:
             Iterator that runs over all the messages that match the
             given request, without reading the message content.
         """
-        mars_request = requests.filter_request(request, self.MARS_KEYS)
-        return self.fdb.list(mars_request)
+        mars_request = filter_request(request, self.MARS_KEYS)
+        return self.fdb.list(mars_request, duplicates=True, keys=True)
 
     def _retrieve(self, request) -> pyfdb.DataRetriever:
         """
@@ -161,7 +249,7 @@ class GSVRetriever:
             over all the GRIB messages in FDB that match
             the request.
         """
-        mars_request = requests.filter_request(request, self.MARS_KEYS)
+        mars_request = filter_request(request, self.MARS_KEYS)
         return self.fdb.retrieve(mars_request)
 
     def _add_array(self, da: xr.DataArray):
@@ -175,20 +263,17 @@ class GSVRetriever:
             directory
         """
         name = da.name
-        level = da.height.values[0] if 'height' in da.dims else "sfc"
+        level = da.level.values[0] if 'level' in da.dims else "sfc"
 
         if name not in self.data_variables:
             self.data_variables[name] = {}
 
         level_dict = self.data_variables[name]
 
-        if level in level_dict:
-            old_da = level_dict[level]
-            new_da = xr.concat([old_da, da], dim='time')
-            level_dict[level] = new_da
-        else:
-            level_dict[level] = da
+        if level not in level_dict:
+            level_dict[level] = []
 
+        level_dict[level].append(da)
 
     def _decode_messages(self):
         """
@@ -208,7 +293,7 @@ class GSVRetriever:
         iterator = MessageIterator(self.datareader)
 
         for message in iterator:
-            da = decode_message(message, self.input_grid)
+            da = decode_message(message, self.input_grid, self.level_reader)
 
             if self.interpolation_method is not None:
                 weights_name = get_weights_name(
@@ -219,7 +304,7 @@ class GSVRetriever:
                 if weights_name not in self.weights:
                     weights = get_weights(
                         da, self.input_grid, self.output_grid,
-                        self.interpolation_method
+                        self.interpolation_method, self.logger
                         )
                     self.weights[weights_name] = weights
 
@@ -228,9 +313,9 @@ class GSVRetriever:
             self._add_array(da)
 
             # Report result
-            level = da.height.values[0] if 'height' in da.dims else "sfc"
+            level = da.level.values[0] if 'level' in da.dims else "sfc"
             timestamp = np.datetime_as_string(da.time.values[0], unit='s')
-            print(
+            self.logger.debug(
                 f"Correctly decoded {da.name: <6} on level " \
                 f"{level: <6} at {timestamp}"
                 )
@@ -239,20 +324,31 @@ class GSVRetriever:
         """
         Merge all DatArrays in data_variables into a single Dataset.
         """
-        self.ds = xr.Dataset()
+        if self.interpolation_method is None:
+            self.ds = self.input_grid.create_empty_dataset()
+        else:
+            self.ds = xr.Dataset()
 
         for name, level_dict in self.data_variables.items():
 
+            for level, timesteps in level_dict.items():
+                level_dict[level] = xr.concat(timesteps, dim="time")
+
+            # Check if this is really necessary. What about o2d?
             if "sfc" in level_dict:
                 da = level_dict["sfc"]
             else:
-                da = xr.concat(list(level_dict.values()), dim="height")
+                da = xr.concat(list(level_dict.values()), dim="level")
 
             self.ds[name] = da
 
-    def check_messages_in_fdb(self, request, process_request=False):
+    def check_messages_in_fdb(self, request, process_request=True):
         """
         Check that all requested messages are available in FDB.
+
+        For performance improvement, only the number of expected
+        and available messages messages is checked. If these two
+        numbers do not match, an error is raised.
 
         Arguments
         ---------
@@ -260,23 +356,47 @@ class GSVRetriever:
             Request to check
         process_request : bool
             If True, request checker and processer are runned before
-            checking messages in FDB. Default is False.
+            checking messages in FDB. Default is True.
         """
-        if process_request:
-            request = requests.parse_request(request)
+        request = parse_request(request, process_request)
+        request = filter_request(request, self.MARS_KEYS)
 
-        request_list = requests.split_request(request, self.MARS_KEYS)
-        for req in request_list:
-            if not list(self._list(req)):
-                raise MissingGSVMessageError(
-                    f"Missing message in FDB for MARS request: {req}"
+        # Catch missing messages in FDB
+        n_expected_messages = count_combinations(request, self.MARS_KEYS)
+        matching_messages = list(self._list(request))
+        n_gsv_messages = len(matching_messages)
+
+        if n_expected_messages != n_gsv_messages:
+            raise MissingGSVMessageError(
+                request,
+                f"Some messages are not available in FDB and "
+                "request cannot be fulfilled. "
+                f"{n_expected_messages} were requested in request {request} "
+                f"but only {n_gsv_messages} were found on FDB."
+                )
+
+        # Catch requests being too unespecific
+        mars_keys_fdb = set(matching_messages[0]["keys"])
+        missing_mars_keys = mars_keys_fdb - set(request)
+
+        for key in missing_mars_keys:
+            if matching_messages[0]["keys"][key]:
+                raise MissingKeyError(
+                    f"The following MARS keys are missing in the request: "
+                    f"{missing_mars_keys}"
                     )
+        
+        self.logger.debug(
+            f"All requested {n_expected_messages} messages are available "
+            f"in FDB.")
 
     def request_data(
         self,
-        request: Dict,
-        interpolate: Optional[Tuple[int]] = None,
-        method: Optional[str] = 'nn'
+        request: Union[Dict, str],
+        check_messages_in_fdb=False,
+        definitions=None,
+        logging_level=None,
+        report_valid_time=False
         ) -> xr.Dataset:
         """
         Request GSV data as a xarray.Dataset
@@ -298,18 +418,35 @@ class GSVRetriever:
             Request with data to retrieve.
             If dict, request is parsed as a Python dict
             If str, a path to Yaml file containing request
-            is interpreted
-        interpolate : (int, int), optional
-            DEPRECATED. Please use instead a 'grid' value in request.
-            Resolution of the output Grid. Tuple is interpreted
-            as (Ni, Nj), where Ni is the number of points along
-            x-direction and Nj, number of points along y-direction.
-            If None, no interpolation is performed
-        method : str, optional
-            DEPRECATED. Please use instead a 'method' value in request.
-            Interpolation method to use.
-            Options are: 'nn' for 'nearest neighbor' or
-            'con' for 'first order conservative'
+            is interpreted.
+
+        check_messages_ni_fdb : bool
+            If True, messages are checked in FDB before trying
+            data retrieval. Default is False.
+
+        definitions : str
+            Optional. Path to YAML file with defintions of extra
+            short names and its GRIB paramIds. Short names not in
+            default list will be appended. Short names that are already
+            in the default list will be overwritten by the user defined
+            ones (be careful with this). If None, only short names on
+            default list can be used.
+        
+        report_valid_time : bool
+            Optional. If True, resulting dataset will contain
+            both `time` and `valid_time` as coordinates. If False,
+            it will only contai `time` coordinate. Default is False.
+            Warning: `valid_time` coordinate can contain incorrect
+            values if both instantaneous and accumulated/averaged
+            variables are mixed in the same reuqest.
+
+        Deprecated arguments
+        --------------------
+        logging_level : str
+            Set level for log messages. Options are: DEBUG, INFO,
+            WARNING, ERROR and CRITICAL. Default is INFO.
+            Since version 0.11.0 , this argument should be passed
+            to class constructor. 
 
         Returns
         -------
@@ -317,51 +454,75 @@ class GSVRetriever:
             A dataset containing all the variables, timesteps,
             and levels requested.
         """
+        # Update logging_level with DeprecationWarning
+        if logging_level is not None:
+            self.logger = self._get_logger(logging_level=logging_level)
+            self.logger.warning(
+                f"DeprecationWarning: argument `logging_level` in "
+                f"GSVRetriever.request_data() method is deprecated and "
+                f"will no longer be available on future releases. Please "
+                "specify logging_level on class constructor."
+            )
+
         # Clean previous requests
         if self.ds is not None:
             self.clear_data()
 
-        # Check and process request
-        self.request = requests.parse_request(request)
-
-        # Deprecation warning for old API -> Remove block in release 0.3.0
-        if interpolate is not None:
-            print(
-                "DEPRECATION WARNING: Keyword arguments 'interpolate' "
-                "and 'method' are deprecated and will not be supported "
-                "in next releases. Please use instead the 'grid' and 'method' "
-                "keys in the request."
+        # Report parsed definitions file
+        if definitions is None:
+            self.logger.debug(
+                "No short_name definitions file specified. Default "
+                "definitions will be used for interpreting short names."
                 )
-            if "grid" not in self.request:
-                print(
-                    "No 'grid' found on request. Keyword arguments "
-                    "'interpolate', and 'method' will be used for "
-                    "this request."
-                    )
-                ni, nj = interpolate
-                self.request["grid"] =  (360.0/ni, 180.0/nj)
-                self.method = method
-            else:
-                print(
-                    "Found 'grid' on request. Keyword arguments "
-                    "'interpolate' and 'method' will be omitted."
-                    )
+        else:
+            self.logger.debug(
+                f"File {definitions} specified for short name definitons. "
+                "Default definitions will be updated with the content of "
+                "this file."
+            )
+
+        # Check and process request
+        self.request = parse_request(
+            request, check_and_process=True, definitions=definitions)
+        self.logger.debug(f"Checked and processed request: {self.request}")
 
         # Check if messages are in FDB
-        self.check_messages_in_fdb(self.request)
+        if check_messages_in_fdb:
+            self.check_messages_in_fdb(self.request, process_request=False)
 
-        # Identify input grid
+        # Retrieve data from FDB
+        self.datareader = self._retrieve(self.request)
+
+        # Identify input grid from datareader
         self._get_input_grid()
 
         # Set up interpolation if needed
         self._get_output_grid(self.request)
         self._get_interpolation_method(self.request)
 
-        # Retrieve and process data
-        self.datareader = self._retrieve(self.request)
+        # Set up area selection if needed
+        self._get_output_area(self.request)
+
+        # Read and decode messages as xarray dataset
         self._decode_messages()
         self._create_dataset()
-        
+
+        # Drop valid_time
+        if not report_valid_time:
+            if 'valid_time' in self.ds.coords:
+                self.ds = self.ds.drop('valid_time')
+
+        else:
+            self.logger.warning(
+                "Valid_time coordinate can report incorrect values "
+                "if instantaneous and accumulated/averaged variables "
+                "are mixed in the same request."
+            )
+
+        # Crop if needed
+        if self.area is not None:
+            self.ds = self.area.select_area(self.ds)
+
         return self.ds
 
     def to_netcdf(self, path: str='.'):
@@ -401,6 +562,7 @@ class GSVRetriever:
             If true, loaded weights in self.weights
             are also cleared. Default is False
         """
+        self.logger.debug(f"Cleaning previously retrieved data")
         self.request = None
         self.output_grid = None
         self.interpolation_method = None

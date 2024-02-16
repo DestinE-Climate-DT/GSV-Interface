@@ -1,0 +1,47 @@
+date-format: date
+mars-keys:
+  class: d1
+  dataset: climate-dt
+  activity: CMIP6
+  experiment: hist
+  generation: 1
+  model: IFS-FESOM # To be overwritten?
+  realization: 1
+  expver: a0fe  # To be overwritten by workflow
+  stream: clte
+  date: 19900101  # To be overwritten by workflow
+  resolution: standard
+  type: fc
+  levtype: pl
+  time: 0000/to/2300/by/0100
+  levelist:
+   - 1
+   - 5
+   - 10
+   - 20
+   - 30
+   - 50
+   - 70
+   - 100
+   - 150
+   - 200
+   - 250
+   - 300
+   - 400
+   - 500
+   - 600
+   - 700
+   - 850
+   - 925
+   - 1000
+  param:
+   - 60  # pv
+   - 129  # z
+   - 130  # t
+   - 131  # u
+   - 132  # v
+   - 133  # q
+   - 135  # w
+   - 157  # r
+   - 246  # clwc
+grid: healpix-standard

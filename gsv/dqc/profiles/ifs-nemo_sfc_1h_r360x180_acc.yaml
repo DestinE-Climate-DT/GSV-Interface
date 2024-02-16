@@ -1,0 +1,18 @@
+fdb5_config_file: /gpfs/scratch/dese28/dese28006/config_aina.yaml
+date-format: step
+mars-keys:
+  class: rd
+  type: fc
+  domain: g
+  stream: scda
+  levtype: sfc
+  param: [8, 144, 146, 147, 169, 175, 176, 177, 178, 179, 180, 181, 182]
+  time: 0000/to/2300
+  date: 20200120  # To be overwritten by workflow
+  expver: hz9n  # To be overwritten by workflow
+spatial_consistency_keys:
+  gridType: regular_ll
+  Ni: 360
+  Nj: 180
+  latitudeOfFirstGridPoint: 90.0
+  longitudeOfFirstGridPoint: 0.0

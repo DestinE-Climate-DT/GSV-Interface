@@ -1,0 +1,33 @@
+- name: ifs-nemo-sfc-hourly
+  fdb5_config_file: /gpfs/scratch/dese28/dese28006/fdb-long/config.yaml
+  date-format: step
+  mars-keys:
+    class: rd
+    type: fc
+    domain: g
+    stream: lwda
+    levtype: sfc
+    param: [134, 139, 159, 165, 166, 167, 168, 173, 235, 228246, 228247
+            260048]
+    time: 0000/to/2300
+    date: 20200120  # To be overwritten by workflow
+    expver: hz9n  # To be overwritten by workflow
+  spatial_consistency_keys:
+    gridType: reduced_gg
+    gridName: O
+
+
+# - name: ifs-nemo-pl-hourly
+#   variables: [130, 131]
+
+# - name: ifs-nemo-o2d-hourly
+
+# - name: ifs-nemo-o3d-hourly
+
+# - name: ifs-nemo-sfc-daily
+
+# - name: ifs-nemo-pl-daily
+
+# - name: ifs-nemo-o2d-daily
+
+# - name: ifs-nemo-03d-daily

@@ -1,163 +1,19 @@
-from typing import Dict, List
-import typing as T
-from pathlib import Path
-from datetime import datetime, timedelta
-import yaml
+from typing import List, Dict
+from datetime import datetime
 import re
-from copy import deepcopy
 
-from gsv.exceptions import InvalidRequestError, InvalidTargetGridError, \
-                           InvalidInterpolationMethodError, MissingKeyError, \
-                           InvalidKeyError, UnexpectedKeyError, \
-                           InvalidTimeError, InvalidDateError, \
-                           UnknownVariableError, InvalidLevelError, \
-                           InvalidStepError
-
-
-shortname2grib = {
-    "z": "129",
-    "sf": "144",
-    "sshf": "146",
-    "slhf": "147",
-    "msl": "151",
-    "r": "157",
-    "tcc": "164",
-    "10u": "165",
-    "10v": "166",
-    "2t": "167",
-    "2d": "168",
-    "ssrd": "169",
-    "strd": "175",
-    "ssr": "176",
-    "str": "177",
-    "tsr": "178",
-    "ttr": "179",
-    "10si": "207",
-    "tp": "228228",
-    "skt": "235",
-    "nsf": "150171",
-    "100u": "228246",
-    "100v": "228247",
-    "100si": "228249",
-    "10wdir": "260260"
-}
-
-IMPLICIT_DATE_PATTERN = r'^(\d{8})(/to/(\d{8})|/to/(\d{8})/by/(\d+))?$'
-IMPLICIT_TIME_PATTERN = r'^(\d{4})(/to/(\d{4})|/to/(\d{4})/by/(\d+))?$'
-
-
-def expand_request_key(
-        request_list: List[Dict], key_to_expand: str
-        ) -> List[Dict]:
-    """
-    Expand a key of a request into different requests.
-
-    Expanding a key refers to taking a dictionary having a list
-    of values for a given key and returning a list of request,
-    each one having a unique element as a value for that key.
- 
-    Arguments
-    ---------
-    request_lsit : list
-        List of request to expand. A unique request or
-        several requests can be parsed.
-    key_to_expand : str
-        Key that will be used to expand the request_list
-        into a bigger list.
-
-    Returns
-    -------
-    list
-        List of request where the specified key has been expanded
-        into different requests.
-    """
-    new_list = []
-
-    for request in request_list:
-
-        for element in request[key_to_expand]:
-            new_request = deepcopy(request)
-            new_request[key_to_expand] = element
-            new_list.append(new_request)
-
-    return new_list
-
-
-def split_request(request: Dict, ordered_keys: List) -> List:
-    """
-    Split a request into a list of requests.
-
-    Keys with more than one value are expanded into different requests,
-    each one asking for a single value for that key.The set of keys
-    to expand is determined by the user.
-
-    Arguments:
-    ----------
-    request : dict
-        MARS request to split
-    ordered_keys : list
-        List of keys to expand. Keys of request not present in
-        ordered_keys will not be expanded. The order of the keys
-        determine the order of the resulting list (first keys
-        change slower).
-
-    Returns:
-    --------
-    list
-        List of MARS requets with some (or all) keys expanded into
-        different requests.
-    """
-    request_list = [request]
-    for key in ordered_keys:
-
-        if key in request and  isinstance(request[key], list):
-            request_list = expand_request_key(request_list, key)
-
-    return request_list
-
-
-def filter_request(request: Dict, keys: List):
-    """
-    Filter a request selecting only a subset of keys.
-
-    Arguments:
-    ----------
-    request : dict
-        MARS request to filter
-    keys : list[str]
-        List of keys to select from request. If some key in
-        keys is not present in request, it is just omitted.
-
-    Returns:
-    --------
-    dict
-        Filtered request with only the desired keys.
-    """
-    return {key: request.get(key, None) for key in request.keys() & keys}
-
-
-def count_combinations(request: Dict, keys: List[str]):
-    """
-    Count combinations of any subset of keys in a request.
-
-    Arguments:
-    ----------
-    request : dict
-        Request to count combinations on.
-    keys : list[str]
-        List of keys to consider when counting combinations. Keys
-        that are not in this list will not contribute to the counting.
-
-    Returns:
-    --------
-    int
-        Number of combinations on a given subset of a request
-    """
-    combinations = 1
-    for value in filter_request(request, keys).values():
-        if isinstance(value, list):
-            combinations *= len(value)
-    return combinations
+from gsv.exceptions import (
+    InvalidDateError, InvalidTimeError, InvalidStepError,
+    InvalidLevelError, UnknownVariableError, MissingKeyError,
+    InvalidKeyError, InvalidMonthError, InvalidYearError,
+    UnexpectedKeyError, InvalidInterpolationMethodError,
+    InvalidTargetGridError, InvalidAreaError
+)
+from gsv.requests.utils import (
+    _get_shortname_dict, IMPLICIT_DATE_PATTERN, IMPLICIT_TIME_PATTERN,
+    IMPLICIT_STEP_PATTERN, IMPLICIT_MONTH_PATTERN,
+    IMPLICIT_YEAR_PATTERN
+)
 
 
 def check_date_valid(date: str):
@@ -193,9 +49,37 @@ def check_time_valid(time: str):
     except ValueError:
         raise InvalidTimeError(
             time,
-            "Could not interpret string {time} as a date"
-            "Dates should follow format YYYYMMDD"
+            f"Could not interpret string {time} as a date"
+            f"Dates should follow format YYYYMMDD"
             )
+
+
+def check_month_valid(month: str):
+    """
+    Improve docstrings
+    """
+    try:
+        month = int(month)
+    except ValueError:
+        raise InvalidMonthError(month)
+
+    else:
+        if month <= 0 or month > 12:
+            raise InvalidMonthError(month)
+
+
+def check_year_valid(year: str):
+    """
+    Improve docstrings
+    """
+    try:
+        year = int(year)
+    except ValueError:
+        raise InvalidYearError(year)
+
+    else:
+        if year < 1 or year > 9999:
+            raise InvalidYearError(year)
 
 # Note: this logic is exactly the same as check_level_valid
 # Some refactoring is needed
@@ -254,39 +138,50 @@ def check_level_valid(level: str):
             )
 
 
-def check_params(params: List[str | int]):
+def check_params(params: List[str | int],
+                 definitions=None
+                 ):
     """
     Check `param` key of request.
 
-    Params can be either GRIB2 codes or GRIB short names.
+    Params can be either GRIB paramIds or GRIB short names.
 
     Strings with no alphanumeric characters are interpreted as
-    GRIB2 codes. GRIB2 can be either parsed either as strings
-    or integers. Accepted GRIB2 codes are those in shortname2grib
-    values.
+    GRIB paramIds. ParamIds can be either parsed either as strings
+    or integers.
 
     Strings with at least one alphanumeric character are interpreted as
-    short names. Short names must be parsed as strings. Accepted
-    short names are those in shortname2grib keys.
+    short names. Short names must be parsed as strings.
+
+    By default, only short names in
+    `gsv.requests.shortname_to_paramid.yaml` are accepted. More
+    variables can be added defining a custom defition YAML file,
+    mappint short names and GRIB codes, and parsing through the
+    `definitions` argument.
 
     Arguments:
     ----------
     params : list[str | int]
+        List of params to check.
+
+    definitions : str
+        Optional. Path to YAML file with defintions of extra
+        short names and its GRIB paramIds. Short names not in
+        default list will be appended. Short names that are already
+        in the default list will be overwritten by the user defined
+        ones (be careful with this). If None, only short names on
+        default list can be used.
     """
     # Create list for consistency
+    shortname2grib = _get_shortname_dict(definitions)
+
     if not isinstance(params, list):
         params = [params]
 
     for param in params:
-        # Check for unknown GRIB2 codes
-        if not re.search('[a-zA-Z]', str(param)) \
-        and str(param) not in shortname2grib.values():
-            raise UnknownVariableError(
-                variable=param,
-                message=f"Unknown variable with GRIB2 code {param}."
-            )
+
         # Check for unknown shortnames
-        elif re.search('[a-zA-Z]', str(param)) \
+        if re.search('[a-zA-Z]', str(param)) \
         and str(param) not in shortname2grib:
             raise UnknownVariableError(
                 variable=param,
@@ -353,6 +248,7 @@ def check_dates(dates: List | str | int):
 
         start_date = match.group(1)
         end_date = match.group(3) or match.group(4)
+        step_date = match.group(5)
 
         check_date_valid(start_date)
 
@@ -364,7 +260,14 @@ def check_dates(dates: List | str | int):
                     dates,
                     f"Invalid implicit date {dates}. Start date cannot be "
                     "larger than end date."
-                    )
+                )
+
+            if step_date is not None and int(str(step_date)) == 0:
+                raise InvalidDateError(
+                    dates,
+                    f"Invalid implicit date request {dates}. "
+                    "Step between dates cannot be zero."
+                )
 
     else:
         raise InvalidDateError(
@@ -437,6 +340,7 @@ def check_times(times: List | str | int):
 
         start_time = match.group(1)
         end_time = match.group(3) or match.group(4)
+        step_time = match.group(5)
 
         check_time_valid(start_time)
 
@@ -450,11 +354,206 @@ def check_times(times: List | str | int):
                     "larger than end time."
                     )
 
+            if step_time is not None:  # Avoid infinite loops when processing
+                check_time_valid(step_time)
+                if step_time == "0000":
+                    raise InvalidTimeError(
+                    times,
+                    f"Invalid implicit time request {times}. "
+                    "Step between timesteps cannot be zero."
+                )
+
     else:
         raise InvalidTimeError(
             times,
             "Wrong type for key 'time'. Use list of strings for explicit "
             "times request or a string for implicit times request."
+            )
+
+
+def check_months(months: List | str | int):
+    """
+    Improve docstrings
+    """
+    # Explicit month as int
+    if isinstance(months, int):
+        months = [months]
+
+    # Explicit month as list or tuple
+    if isinstance(months, list) or isinstance(months, tuple):
+        for month in months:
+            check_month_valid(str(month))
+
+    # Implicit months as MARS-like string
+    elif isinstance(months, str):  # Implicit months as MARS-like string
+        match = re.match(
+            IMPLICIT_MONTH_PATTERN, months
+            )
+
+        if match is None:
+            raise InvalidMonthError(
+                months,
+                f"Could not interpret implicit months request {months}. " \
+                "Use format 'a' to ask for a unique month. "
+                "Use 'a/to/b' to ask for a range of months. " \
+                "Use 'a/to/b/by/c' to ask for a range of months " \
+                "with a timestep of c months. "
+                "Months are represented by integers between 1 and 12."
+                )
+
+        start_month = match.group(1)
+        end_month = match.group(3) or match.group(4)
+        step_month = match.group(5)
+
+        check_month_valid(start_month)
+
+        if end_month is not None:
+            check_month_valid(end_month)
+
+            if int(start_month) > int(end_month):
+                raise InvalidMonthError(
+                    end_month,
+                    f"Invalid implicit month {months}. Start month cannot be "
+                    "larger than end month."
+                    )
+
+        if step_month is not None:
+            check_month_valid(step_month)
+
+    else:
+        raise InvalidMonthError(months)
+
+def check_years(years: List | str | int):
+    """
+    Improve docstrings
+    """
+    # Explicit month as int
+    if isinstance(years, int):
+        years = [years]
+
+    # Explicit month as list or tuple
+    if isinstance(years, list) or isinstance(years, tuple):
+        for year in years:
+            check_year_valid(str(year))
+
+    # Implicit months as MARS-like string
+    elif isinstance(years, str):  # Implicit months as MARS-like string
+        match = re.match(
+            IMPLICIT_YEAR_PATTERN, years
+            )
+
+        if match is None:
+            raise InvalidYearError(
+                years,
+                f"Could not interpret implicit years request {years}. " \
+                "Use format 'a' to ask for a unique year. "
+                "Use 'a/to/b' to ask for a range of years. " \
+                "Use 'a/to/b/by/c' to ask for a range of years " \
+                "with a timestep of c years. "
+                "Years are represented by integers between 1 and 9999."
+                )
+
+        start_year = match.group(1)
+        end_year = match.group(3) or match.group(4)
+        step_years = match.group(5)
+
+        check_year_valid(start_year)
+
+        if end_year is not None:
+            check_year_valid(end_year)
+
+            if int(start_year) > int(end_year):
+                raise InvalidYearError(
+                    end_year,
+                    f"Invalid implicit year {years}. Start year cannot be "
+                    "larger than end year."
+                    )
+
+        if step_years is not None:
+            check_year_valid(step_years)
+
+    else:
+        raise InvalidYearError(years)
+
+
+# Note: this logic is basically the same as check_levelist.
+# Some refactoring needed here.
+def check_steps(steps: List | str | int):
+    """
+    UPDATE DOCSTRINGS
+    Check `time` key of request.
+
+    Times are parsed as explicit times or implicit times.
+
+    Explicit times must specify all the requested times in a list
+    or a tuple. Times can be either integer or string. In both cases
+    the number of digits must be exactly 4. Dates must follow
+    format hhmm.
+
+    Implicit times are parsed as strings following a MARS-like syntax:
+      - `0000/to/1800` will request times from `0000`
+      to `1800` with the default timestep of 1 hour
+      - `0000/to/1800/by/0600` will request dates from `0000`
+      to `1800` with a timestep of 6 hours.
+      - To specify a non-equally-spaced set of times use explicit
+      request.
+
+    Note: The use of integers to specify times is highly discouraged,
+    as integers with three digits will fail the check. This is
+    intended to avoid ambigous strings as '120' which could be
+    interpreted either as '01:20' or '12:00'.
+
+    Arguments:
+    ----------
+    times : list | str | int
+        Set of dates to check parsed as either explicit or implcit
+        dates.
+    """
+    # Explicit step as int
+    if isinstance(steps, int):
+        steps = [steps]
+
+    # Explicit steps as list or tuple
+    if isinstance(steps, list) or isinstance(steps, tuple):
+        for step in steps:
+            check_step_valid(str(step))
+
+    # Implicit steps as MARS-like string
+    elif isinstance(steps, str):  # Implicit dates as MARS-like string
+        match = re.match(
+            IMPLICIT_STEP_PATTERN, steps
+            )
+
+        if match is None:
+            raise InvalidStepError(
+                steps,
+                f"Could not interpret implicit steps request {steps}. " \
+                "Use format 'a' to ask for a unique step. "
+                "Use 'a/to/b' to ask for a range of steps. " \
+                "Use 'a/to/b/by/c' to ask for a range of steps " \
+                "with a timestep of c steps."
+                )
+
+        start_step = match.group(1)
+        end_step = match.group(3) or match.group(4)
+
+        check_step_valid(start_step)
+
+        if end_step is not None:
+            check_step_valid(end_step)
+
+            if int(start_step) > int(end_step):
+                raise InvalidStepError(
+                    end_step,
+                    f"Invalid implicit step {steps}. Start step cannot be "
+                    "larger than end step."
+                    )
+
+    else:
+        raise InvalidStepError(
+            steps,
+            "Wrong type for key 'step'. Use list of strings for explicit "
+            "steps request or a string for implicit steps request."
             )
 
 
@@ -478,13 +577,14 @@ def check_levtype(levtype: str):
         else:
             levtype = levtype[0]
 
-    # Check element is either 'sfc' or 'pl'
-    if levtype not in {"sfc", "pl"}:
-        raise InvalidKeyError(
-            levtype,
-            f"Invalid value '{levtype}' for key 'levtype'. " \
-            "'levtype' must be 'sfc' (surface) or 'pl' (pressure levels)."
-        )
+    # Check disabled in order to admit some unplanned levtypes
+    # # Check element is either 'sfc' or 'pl'
+    # if levtype not in {"sfc", "pl"}:
+    #     raise InvalidKeyError(
+    #         levtype,
+    #         f"Invalid value '{levtype}' for key 'levtype'. " \
+    #         "'levtype' must be 'sfc' (surface) or 'pl' (pressure levels)."
+    #     )
 
 
 def check_levelist(levelist: list | str | int):
@@ -513,41 +613,6 @@ def check_levelist(levelist: list | str | int):
         raise InvalidLevelError(
             levelist,
             f"Invalid value {levelist} of type {type(levelist)} "
-            "for key 'levelist'. "
-            "Levels must be parsed as integer or strings. "
-            "A set of discrete levels can be specified with a list "
-            "(or tuple) of either integers or strings."
-        )
-
-
-# Note: this logic is basically the same as check_levelist.
-# Some refactoring needed here.
-def check_steps(steps: list | str | int):
-    """
-    Check validity of the 'step' key.
-
-    Arguments
-    ---------
-    steps : list | str | int
-        Step or set of steps to request. A single step can be
-        parsed either as string or integer. A set of discrete
-        steps can be parsed as list (or tuple) of integers or
-        strings. Mixed lists of strings and integers are also
-        allowed. Implicit steps requests are not supported.
-    """
-    # Ensure single step in list
-    if isinstance(steps, int) or isinstance(steps, str):
-        steps = [steps]
-
-    # Explicit steps as list
-    if isinstance(steps, list) or isinstance(steps, tuple):
-        for step in steps:
-            check_step_valid(str(step))
-
-    else:
-        raise InvalidStepError(
-            steps,
-            f"Invalid value {steps} of type {type(steps)} "
             "for key 'levelist'. "
             "Levels must be parsed as integer or strings. "
             "A set of discrete levels can be specified with a list "
@@ -623,6 +688,133 @@ def check_method(method: str):
         raise InvalidInterpolationMethodError(method)
 
 
+def check_area(area: str | List):
+    """
+    Check validity of key 'area'.
+
+    Implicit values must be parsed as string with format N/W/S/E, where
+    point represents the boundaries of the selected rectangular area.
+
+    Explicit values are parsed as list (or tuple) of four values.
+
+    Boundary values must meet several conditions:
+     - North (N) and South (S) value must be between `90.0` and `-90.0`.
+     - North (N) value must be greater or equal than south (S) value.
+     - West (W) and East(E) values must be between -180.0 and 360.0.
+
+    Arguments
+    ---------
+    area : str | list
+        Set of four numbers describing boundaries (N,W,S,E) of output
+        rectangle. If parsed as strings format must be 'N/W/S/E'.
+        List are also allowed (e.g. [90, 0, -90, 360])
+    """
+
+    # Convert MARS-like string to list
+    if isinstance(area, str):
+        area = list(area.split("/"))
+
+    # Check length of list is 4
+    if  isinstance(area, list) or isinstance(area, tuple):
+        if len(area) != 4:
+            raise InvalidAreaError(
+                area,
+                "Area needs four parameters N/W/S/E."
+            )
+
+    else:
+        raise InvalidAreaError(
+            area,
+            "Area cannot be interpeted. Use implicit or explicit formats."
+        )
+
+    # Ensure list elements are (or can be converted to) float
+    try:
+        area = float(area[0]), float(area[1]), float(area[2]), float(area[3])
+    except ValueError:
+        raise InvalidAreaError(
+            area,
+            "Area coordinates cannot be converted to float."
+        )
+
+    # Exclude invalid areas
+    north, west, south, east = area[0], area[1], area[2], area[3]
+
+    if not north >= south:  # A1
+        raise InvalidAreaError(
+            area,
+            f"Invalid area {area}. North coordinate must be greater than "
+            "south coordinate."
+        )
+
+    if not north <= 90.0:  # A4
+        raise InvalidAreaError(
+            area,
+            f"Invalid area {area}. North coordinate cannot be greater than "
+            "90.0."
+        )
+    if not south >= -90.0:  # A5
+        raise InvalidAreaError(
+            f"Invalid area {area}. South coordinate cannot be less than "
+            f"-90.0."
+        )
+    if not west >= -180.0 or not west <= 360.0:  # A6
+        raise InvalidAreaError(
+            area,
+            f"Invalid area {area}. West coordinate cannot be less than "
+            "-180.0."
+        )    
+    if not east >= -180.0 or not east <= 360.0:  # A7
+        raise InvalidAreaError(
+            area,
+            f"Invalid area {area}. East coordinate canno be greater than "
+            f"360.0."
+        )
+
+def check_requested_dates(request: dict):
+    """
+    Improve docstrings
+    """
+    if 'date' in request and 'time' in request:
+        check_dates(request["date"])
+        check_times(request["time"])
+        if 'year' in request or 'month' in request:
+            raise InvalidKeyError(
+                'year/month',
+                "Cannot have `date/time` and `year/month` keys in the "
+                "same request. Requests must follow one of the two "
+                "format only."
+            )
+
+        if 'step' in request:
+            check_steps(request["step"])
+
+    elif 'year' in request and 'month' in request:
+        if 'date' in request or 'time' in request:
+            raise InvalidKeyError(
+                'date/time',
+                "Cannot have `date/time` and `year/month` keys in the "
+                "same request. Requests must follow one of the two "
+                "format only."
+            )
+
+        if 'step' in request:
+            raise InvalidKeyError(
+                'step',
+                "Cannot request key `step` when dates are specified "
+                "with 'month' and 'year' keys."
+            )
+        check_years(request["year"])
+        check_months(request["month"])
+
+    else:
+        raise MissingKeyError(
+            'date',
+            "Missing date specificaiton. Dates should be specified by "
+            "specifyng date/time, date/time/step or month/year."
+        )
+
+
 def check_requested_levels(request: dict):
     """
     Check if requested 'levtype' and 'levelist' keys are coherent.
@@ -685,8 +877,21 @@ def check_requested_interpolation(request):
             "key in request for interpolation."
         )
 
+def check_requested_area(request):
+    if "area" in request:
 
-def check_request(request: Dict):
+        if "grid" not in request:
+            raise UnexpectedKeyError(
+                "Area selection is only supported for "
+                "LonLat interpolated requests ."
+                "Specify target output with the keyword 'grid'."
+            )
+        else:
+            check_area(request["area"])
+
+def check_request(request: Dict,
+                  definitions=None
+                  ):
     """
     Check validity of request.
 
@@ -694,18 +899,26 @@ def check_request(request: Dict):
     ----------
     request : dict
         MARS request to check
+
+    definitions : str
+        Optional. Path to YAML file with defintions of extra
+        short names and its GRIB paramIds. Short names not in
+        default list will be appended. Short names that are already
+        in the default list will be overwritten by the user defined
+        ones (be careful with this). If None, only short names on
+        default list can be used.
     """
     # Check compulsory fields
-    COMPULSORY_KEYS = ["date", "time", "step", "param", "levtype"]
+    COMPULSORY_KEYS = ["param", "levtype"]
     for key in COMPULSORY_KEYS:
         if key not in request:
             raise MissingKeyError(key)
 
-    check_params(request["param"])
-    check_dates(request["date"])
-    check_times(request["time"])
-    check_steps(request["step"])
+    check_params(request["param"], definitions)
     check_levtype(request["levtype"])
+
+    # Check dates
+    check_requested_dates(request)
 
     # Check levtype and levelist
     check_requested_levels(request)
@@ -713,232 +926,5 @@ def check_request(request: Dict):
     # Check output grid and interpolation method
     check_requested_interpolation(request)
 
-
-def _render_params(params: List[str | int] | str) -> List[str]:
-    """
-    Convert shortnames into GRIB parameter numbers
-    if needed.
-
-    Arguments:
-    ----------
-    params : list[str] | str
-        Parameter or list of parameters to render. If parameters are
-        short_names they are converted into GRIB parameters.
-        If parameters are GRIB parameters they are kept as they are.
-        If only one parameter is passed, a list containing the rendered
-        parameter is returned.
-
-    Returns:
-    --------
-    list[str]
-        List of parameters as GRIB parameter numbers.
-    """
-    if not isinstance(params, list):
-        params = [params]
-
-    return list(map(
-        lambda param: shortname2grib[param] \
-            if re.search('[a-zA-Z]', str(param)) \
-            else param,
-            params
-        ))
-
-
-def _render_dates(dates: List | str | int) -> List[str]:
-    """
-    Convert dates into list of explicit dates if needed.
-
-    Arguments:
-    ----------
-    dates : List | str | int
-        Set of dates parsed as either explicit or implcit dates.
-        Explicit dates are converted to a list of strings
-        for consistency. Implcit dates are first converted to
-        explicit dates and returned as list of strings.
-
-    Returns:
-    --------
-    list[str]
-        Set of dates as list of strings.
-    """
-    # Explicit date as int
-    if isinstance(dates, int):
-        return [str(dates)]
-
-    # Explicit dates as list or tuple
-    if isinstance(dates, list) or isinstance(dates, tuple):
-        return [str(date) for date in dates]
-
-    # Implicit dates as MARS-like string
-    if isinstance(dates, str):
-        match = re.match(IMPLICIT_DATE_PATTERN, dates)
-        start_date = match.group(1)
-        end_date = match.group(3) or match.group(4)
-        end_date = end_date if end_date else start_date
-        step_date = int(match.group(5)) if match.group(5) else 1
-
-        date_list = [start_date]
-
-        while True:
-            last_date =date_list[-1]
-            next_date = datetime.strftime(
-                datetime.strptime(last_date, '%Y%m%d')
-                + timedelta(days=step_date),
-                "%Y%m%d")
-
-            if int(next_date) > int(end_date):
-                break
-
-            date_list.append(next_date)
-
-        return date_list
-
-
-def _render_times(times: List | str | int) -> List[str]:
-    """
-    Convert time into list of explicit times if needed.
-
-    Arguments:
-    ----------
-    times : List | str | int
-        Set of times parsed as either explicit or implcit times.
-        Explicit times are converted to a list of strings
-        for consistency. Implcit times are first converted to
-        explicit times and returned as list of strings.
-
-    Returns:
-    --------
-    list[str]
-        Set of times as list of strings.
-    """
-    # Explicit date as int
-    if isinstance(times, int):
-        return [str(times)]
-
-    # Explicit dates as list or tuple
-    if isinstance(times, list) or isinstance(times, tuple):
-        return [str(time) for time in times]
-
-    # Implicit dates as MARS-like string
-    if isinstance(times, str):
-        match = re.match(IMPLICIT_TIME_PATTERN, times)
-        start_time = match.group(1)
-        end_time = match.group(3) or match.group(4)
-        end_time = end_time if end_time else start_time
-        step_time = int(match.group(5)) if match.group(5) else 100 # Otherwise?
-
-        step_hours = step_time // 100
-        step_minutes = step_time % 100
-        end_time = datetime.strptime(end_time, '%H%M')
-        time_list = [start_time]
-
-        while True:
-            last_time = datetime.strptime(time_list[-1], '%H%M')
-            next_time = last_time \
-                + timedelta(hours=step_hours, minutes=step_minutes)
-
-            if (next_time > end_time or
-                   next_time > datetime(year=1900, month=1, day=2)
-            ):
-                break
-
-            time_list.append(datetime.strftime(next_time, '%H%M'))
-
-        return time_list
-
-
-def _render_grid(grid: str | List):
-    """
-    Convert grid specification to list of floats, if needed.
-
-    Arguments:
-    ----------
-    grid : str | list
-        Pair of float numbers describing resolution of the target grid
-        in degrees. If parsed as string, format must be '0.1/0.1'.
-        Lists are also allowed (e.g. [0.1, 0.1]).
-    """
-    if isinstance(grid, str):
-        grid = grid.split('/')
-
-    return list((float(grid[0]), float(grid[1])))
-
-
-def load_yaml(path) -> Dict:
-    """
-    Read request from YAML file.
-
-    Arguments:
-    ----------
-    path : str
-        Path to YAML file containing the request
-
-    Returns:
-    --------
-    dict
-        Request in a Python dict format
-    """
-    with open(path) as f:
-        request = yaml.load(f, Loader=yaml.loader.SafeLoader)
-
-    return request
-
-
-def process_request(user_request: Dict[str, T.Any]) -> Dict[str, T.Any]:
-    """
-    Process user-friendly MARS request to pyfdb-readable syntax.
-
-    Params are converted to list of strings containing GRIB2 codes.
-    Dates are converted to explicit list of dates as strings.
-    Times are converted to explicit list of times as strings.
-    Output grid is converted to a tuple of two float numbers
-    representing the resolution in degrees along dimensions lon and lat
-    respectively.
-
-    Arguments:
-    ----------
-    user_request : dict
-        Request in user-friendly dict format
-
-    Returns:
-    --------
-    dict
-        Request in pyfdb-readable format
-    """
-    user_request["param"] = _render_params(user_request["param"])
-    user_request["date"] = _render_dates(user_request["date"])
-    user_request["time"] = _render_times(user_request["time"])
-
-    # Render output grid specification
-    if "grid" in user_request:
-        user_request["grid"] = _render_grid(user_request["grid"])
-        user_request["method"] = user_request.get("method", "nn")
-
-    return user_request
-
-
-def parse_request(user_request: str | Dict[str, T.Any]) -> Dict[str, T.Any]:
-    """
-    Interpret user request and convert it to pyfdb-readable dict.
-
-    Arguments:
-    ----------
-    user_request : str or dict
-        If str, a path to YAML file is interpreted. This file is
-        opened to obtain a dict and then processed
-        If dict, request in dict form is interpreted, and is
-        directly processed.
-
-    Returns:
-    --------
-    dict
-        Dictionary containing MARS request in pyfdb-readable format.
-    """
-    if isinstance(user_request, str) or isinstance(user_request, Path):
-        user_request = load_yaml(user_request)
-    elif not isinstance(user_request, dict):
-        raise InvalidRequestError(user_request)
-
-    check_request(user_request)
-
-    return process_request(user_request)
+    # Check select area
+    check_requested_area(request)

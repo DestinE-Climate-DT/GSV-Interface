@@ -1,0 +1,18 @@
+fdb5_config_file: /gpfs/scratch/dese28/dese28006/fdb-long/config.yaml
+date-format: step
+mars-keys:
+  class: rd
+  type: fc
+  domain: g
+  stream: dcda
+  levtype: sfc
+  param: [165, 166, 167, 260048]
+  time: 0000/to/2300
+  date: 20200120  # To be overwritten by workflow
+  expver: hz9n  # To be overwritten by workflow
+spatial_consistency_keys:
+  gridType: regular_ll
+  Ni: 3600
+  Nj: 1800
+  latitudeOfFirstGridPoint: 90.0
+  longitudeOfFirstGridPoint: 0.0

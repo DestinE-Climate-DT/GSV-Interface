@@ -4,7 +4,7 @@ A tool for accessing the GSV data from `FDB` and converting it to `xarray`.
 **Disclaimer:** The `gsv` package is in a preliminary development phase and the **public API can suffer from compatibility-breaking changes** in the first releases. Furthermore, some expected features are not implemented yet, and bugs are expected to occur. For any report feel free to open an issue at the GitLab repository:
 https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface
 
-The **latest released version** can be found at branch [main](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/main) (currently [0.2.1](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/v0.2.1))
+The **latest released version** can be found at branch [main](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/main) (currently [0.14.2](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/v0.14.2))
 
 The **most recent features** can be found at branch [develop](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/tree/develop) (this branch can have some non-tested features)
 
@@ -21,19 +21,21 @@ The current approach can be summarized in three steps:
 
  All requested messages are packed in a single `xarray.Dataset` object and returned to the user.
 
-## Getting the source
-As there is currently no package-based installation for `fdb` the source must be obtained.
+## Installation instructionss
+Since version `0.2.2` the `gsv` package can be installed through pip in Lumi with the following steps:
 
-In **Lumi** this can be easily done cloning the repository directly:
+1. Clone the repository from https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface.git
+2. Checkout to desired release (`main` for latest release)
+3. Run `source load_modules_lumi.sh`. This will load some dependencies that are not pip installable, and set the needed enrironment variables.
+4. Run `pip install .` inside the root directory. This will create a local installation of the `gsv` package.
 
+## Checking installation
+Top check the installation was succesfull run Python and try to import `gsv`.
 ```
-git clone https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface.git
-cd gsv_interface
-git checkout main
+>>> import gsv
+>>> gsv.__version__
 ```
-
-In **MareNostrum4** there is no outwards internet connection, so the code must be first cloned locally and then uploaded to the HPC.
-
+This should print the version number of the chosen release.
 
  ## Dependencies
  This tool depends on the following modules:
@@ -48,34 +50,26 @@ In **MareNostrum4** there is no outwards internet connection, so the code must b
   - `sparse`
   - `dask.array`
 
-All dependencies can be loaded sourcing a bash script for each machine.
-
-For **MareNostrum4**
-```
-source load_modules_mn4.sh
-```
+All dependencies can be loaded sourcing a bash script.
 
 For **Lumi**:
 ```
 source load_modules_lumi.sh
 ```
-**Note:** This script needs to be executed from the root directory of the repository, otherwise the `gsv` package path won't be correctly added to `PYTHONPATH`. This step will be skipped in future by providing some more automatic way of loading the `gsv` package.
 
-**Note about new LUMI project:** Currently, all `gsv` dependencies as well as data on `fdb-test` are located into directories inside the old LUMI project `project_462000048`. This means that users without access to the old project cannot test the `gsv` interface on Lumi. This issue is being addressed and there is ongoing work to reinstall dependencies on the new project `project_465000454`.
+**Note:** Some of these dependencies cannot be correctly installed from PyPI, and must be loaded from Lumi preinstalled software stack. This is the reason `load_modules_lumi.sh` must be source before pip installing `gsv`.
 
+## Data in fdb-long
+An FDB dataset with **4 years of hourly data** has been set up in order to test applications. The specifications of the dataset can be found at  [Specifications of fdb-long](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Specifications-of-fdb-long)
 
-## Data in fdb-test
-A `FDB` database has been set up with data requested by the different use-cases and AQUA, in both machines. I will refer to this database as `fdb-test`. The location of the `FDB` is in these directories:
+The database is located in Lumi in:
 
-In **MareNostrum4**:
-`/gpfs/scratch/dese28/dese28006/fdb-test`
+```
+/scratch/project_465000454/igonzalez/fdb-long
+```
 
-In **Lumi**:
-`/scratch/project_462000048/igonzalez/fdb-test`
+**Note:** `gsv` version `0.4.0` or higher is needed to decode this dataset.
 
-All the needed configuration for `FDB` to work with `fdb-test` is automatically done when executing `load_modules_mn4.sh`/`load_moduleslumi.sh`.
-
-**Note:** As there is no current standardization for Healpix in GRIB tables, we cannot provide any `FDB` instance with Healpix data. Therefore, the data in this particular `FDB` is in regular LonLat grid (5000 x 2500).
 
 ## Getting started
 A quick start guide can be found at the GitLab Wiki page: [Quick start](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Quick-start)
@@ -84,4 +78,10 @@ Specifications about how requests are expected to be parsed can be found at:
 [GSV request syntax](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/GSV-request-syntax)
 
 
-For more information about what variables, timesteps, etc.  are available on `fdb-test` refer to wiki page: [Specification of fdb-test](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Specification-of-fdb-test)
+For more information about what variables, timesteps, etc.  are available on `fdb-long` refer to wiki page: [Specifications of fdb-long](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Specifications-of-fdb-long)
+
+For information about grids supported by `GSV` refer to [Supported grids](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Supported-grids)
+
+For examples and limitations of **area selection** feature refer to [Area selection](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Area-selection)
+
+For checking how request variables with short names not in the default list refer to[Requesting variables using short names](https://earth.bsc.es/gitlab/digital-twins/de_340/gsv_interface/-/wikis/Requesting-variables-using-shortname)

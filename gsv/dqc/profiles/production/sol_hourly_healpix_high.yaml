@@ -1,0 +1,26 @@
+fdb5_config_file: /gpfs/scratch/dese28/dese28006/config_aina.yaml
+date-format: date
+mars-keys:
+  class: d1
+  dataset: climate-dt
+  activity: CMIP6
+  experiment: hist
+  generation: 1
+  model: IFS-NEMO # To be overwritten by workflow
+  realization: 1
+  expver: a0fe  # To be overwritten by workflow
+  stream: clte
+  date: 19900101  # To be overwritten by workflow
+  resolution: high
+  type: fc
+  levtype: sol
+  time: 0000/to/2300/by/0100
+  levelist:
+   - 1
+   - 2
+   - 3
+   - 4
+   - 5
+  param:
+   - 228141  # sd
+grid: healpix-high

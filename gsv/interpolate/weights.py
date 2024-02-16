@@ -1,6 +1,10 @@
 import os
 from pathlib import Path
+import logging
+import typing as T
+from types import SimpleNamespace
 
+import numpy as np
 import xarray as xr
 
 from gsv.grids import Grid
@@ -75,8 +79,8 @@ def flatten(da: xr.DataArray) -> xr.DataArray:
     """
     if "time" in da.dims:
         da = da.isel(time=0)
-    if "height" in da.dims:
-        da = da.isel(height=0)
+    if "level" in da.dims:
+        da = da.isel(level=0)
 
     return da
 
@@ -95,10 +99,7 @@ def get_variable_type(variable: str) -> str:
     str
         'atmos' for atmospheric variables or 'ocean' for ocean ones.
     """
-    if variable not in VARIABLE_TYPES:
-        raise UnknownVariableError(variable)
-
-    return VARIABLE_TYPES[variable]
+    return VARIABLE_TYPES.get(variable, None)
 
 
 def get_weights_name(
@@ -131,10 +132,10 @@ def get_weights_name(
     da : xr.DataArray
         DataArray in the source grid, with correct variable name,
         mask and vertical level.
-    input_grid : gsv.Grid
-        gsv.Grid object representing the source data grid.
-    output_grid : gsv.Grid
-        gsv.Grid object representing the target data grid.
+    input_grid : gsv.grids.Grid
+        Grid object representing the source data grid.
+    output_grid : gsv.grids.Grid
+        Grid object representing the target data grid.
     method : str
         Interpolation method used to calculate weights: 'nn' or 'con'.
 
@@ -144,7 +145,12 @@ def get_weights_name(
         Unique identifier of weights dataset.
     """
     vartype = get_variable_type(da.name)
-    level = da.height.values[0] if "height" in da.dims else "sfc"
+
+    # If variable not recognized interpret it from mask
+    if vartype is None:
+        vartype = "ocean" if np.isnan(da.values).any() else "atmos"
+
+    level = da.level.values[0] if "level" in da.dims else "sfc"
     mask_id = f"ocean_{level}" if vartype == "ocean" else "atmos"
 
     return f"weights_{method}_{input_grid.grid_id}_" \
@@ -167,10 +173,10 @@ def get_weights_filename(
     da : xr.DataArray
         DataArray in the source grid, with correct variable name,
         mask and vertical level.
-    input_grid : gsv.Grid
-        gsv.Grid object representing the source data grid.
-    output_grid : gsv.Grid
-        gsv.Grid object representing the target data grid.
+    input_grid : gsv.grids.Grid
+        Grid object representing the source data grid.
+    output_grid : gsv.grids.Grid
+        Grid object representing the target data grid.
     method : str
         Interpolation method used to calculate weights: 'nn' or 'con'.
 
@@ -203,8 +209,8 @@ def compute_weights(
     ----------
     src_da : xr.DataArray
         DataArray in the source grid, with correct mask.
-    output_grid : gsv.Grid
-        gsv.Grid object representing the target grid.
+    output_grid : gsv.grids.Grid
+        Grid object representing the target grid.
     method : str
         Interpolation method used to calculate weights: 'nn' or 'con'.
 
@@ -218,8 +224,12 @@ def compute_weights(
 
 
 def get_weights(
-    da: xr.DataArray, input_grid: Grid,
-    output_grid: Grid, method='nn') -> xr.Dataset:
+    da: xr.DataArray,
+    input_grid: Grid,
+    output_grid: Grid,
+    method: str,
+    logger: T.Optional[logging.Logger]=None
+    ) -> xr.Dataset:
     """
     Get interpolation weights dataset.
 
@@ -237,18 +247,26 @@ def get_weights(
     da : xr.DataArray
         DataArray in the source grid, with correct variable name,
         mask and vertical level.
-    input_grid : gsv.Grid
-        gsv.Grid object representing the source data grid.
-    output_grid : gsv.Grid
-        gsv.Grid object representing the target data grid.
+    input_grid : gsv.grids.Grid
+        Grid object representing the source data grid.
+    output_grid : gsv.grids.Grid
+        Grid object representing the target data grid.
     method : str
         Interpolation method used to calculate weights: 'nn' or 'con'.
+    logger : (optional) logging.Logger
+        Logger object to handle log messages. If none provided, basic
+        Python Print will be used.
 
     Returns:
     --------
     xr.Dataset
         Interpolation weights dataset
     """
+    # Create dummy logger if none provided
+    if logger is None:
+        logger = SimpleNamespace()
+        logger.debug = print
+
     if method not in ['nn', 'con']:
         raise InvalidInterpolationMethodError(method)
 
@@ -257,10 +275,9 @@ def get_weights(
     weights_file = Path(root_dir) / weights_filename
 
     if not weights_file.is_file():
-        print(f"Missing weights file {weights_file}. Computing weights")
+        logger.debug(f"Missing weights file {weights_file}. Computing weights")
         return compute_weights(
             flatten(da), output_grid, method
         )
-        
-    print(f"Loading weights file: {weights_file}")
+    logger.debug(f"Loading weights file: {weights_file}")
     return xr.open_dataset(weights_file)

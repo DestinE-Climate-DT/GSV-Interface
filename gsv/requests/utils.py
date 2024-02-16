@@ -1,0 +1,312 @@
+from typing import Dict, List
+import yaml
+from copy import deepcopy
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import numpy as np
+
+from gsv.exceptions import InvalidShortNameDefinitionPath
+
+
+IMPLICIT_DATE_PATTERN = r'^(\d{8})(/to/(\d{8})|/to/(\d{8})/by/(\d+))?$'
+IMPLICIT_TIME_PATTERN = r'^(\d{4})(/to/(\d{4})|/to/(\d{4})/by/(\d+))?$'
+IMPLICIT_STEP_PATTERN = r'^(\d+)(/to/(\d+)|/to/(\d+)/by/(\d+))?$'
+IMPLICIT_YEAR_PATTERN = r'^(\d{4})(/to/(\d{4})|/to/(\d{4})/by/(\d+))?$'
+IMPLICIT_MONTH_PATTERN = r'^(\d+)(/to/(\d+)|/to/(\d+)/by/(\d+))?$'
+
+
+def _get_shortname_dict(definitions=None):
+    default_shortnames = Path(__file__).parent / "shortname_to_paramid.yaml"
+    with open(default_shortnames, 'r') as f:
+        short_names = yaml.safe_load(f)
+
+    if definitions is not None:
+        try:
+            with open(definitions, 'r') as f:
+                new_short_names = yaml.safe_load(f)
+
+        except FileNotFoundError:
+            raise InvalidShortNameDefinitionPath(definitions)
+
+        else:
+            # Add new params and overwrite existing ones
+            short_names = short_names | new_short_names
+
+    return short_names
+
+# Create alias for backwards compatibility
+shortname2grib = _get_shortname_dict()
+
+def expand_request_key(
+        request_list: List[Dict], key_to_expand: str
+        ) -> List[Dict]:
+    """
+    Expand a key of a request into different requests.
+
+    Expanding a key refers to taking a dictionary having a list
+    of values for a given key and returning a list of request,
+    each one having a unique element as a value for that key.
+ 
+    Arguments
+    ---------
+    request_lsit : list
+        List of request to expand. A unique request or
+        several requests can be parsed.
+    key_to_expand : str
+        Key that will be used to expand the request_list
+        into a bigger list.
+
+    Returns
+    -------
+    list
+        List of request where the specified key has been expanded
+        into different requests.
+    """
+    new_list = []
+
+    for request in request_list:
+
+        for element in request[key_to_expand]:
+            new_request = deepcopy(request)
+            new_request[key_to_expand] = element
+            new_list.append(new_request)
+
+    return new_list
+
+
+def split_request(request: Dict, ordered_keys: List) -> List:
+    """
+    Split a request into a list of requests.
+
+    Keys with more than one value are expanded into different requests,
+    each one asking for a single value for that key.The set of keys
+    to expand is determined by the user.
+
+    Arguments:
+    ----------
+    request : dict
+        MARS request to split
+    ordered_keys : list
+        List of keys to expand. Keys of request not present in
+        ordered_keys will not be expanded. The order of the keys
+        determine the order of the resulting list (first keys
+        change slower).
+
+    Returns:
+    --------
+    list
+        List of MARS requets with some (or all) keys expanded into
+        different requests.
+    """
+    request_list = [request]
+    for key in ordered_keys:
+
+        if key in request and  isinstance(request[key], list):
+            request_list = expand_request_key(request_list, key)
+
+    return request_list
+
+
+def filter_request(request: Dict, keys: List):
+    """
+    Filter a request selecting only a subset of keys.
+
+    Arguments:
+    ----------
+    request : dict
+        MARS request to filter
+    keys : list[str]
+        List of keys to select from request. If some key in
+        keys is not present in request, it is just omitted.
+
+    Returns:
+    --------
+    dict
+        Filtered request with only the desired keys.
+    """
+    return {key: request.get(key, None) for key in request.keys() & keys}
+
+def omit_keys_from_request(request, keys):
+    """
+    Docstrings
+    """
+    return {key: value for key, value in request.items() if key not in keys}
+
+
+def count_combinations(request: Dict, keys: List[str]):
+    """
+    Count combinations of any subset of keys in a request.
+
+    Arguments:
+    ----------
+    request : dict
+        Request to count combinations on.
+    keys : list[str]
+        List of keys to consider when counting combinations. Keys
+        that are not in this list will not contribute to the counting.
+
+    Returns:
+    --------
+    int
+        Number of combinations on a given subset of a request
+    """
+    combinations = 1
+    for value in filter_request(request, keys).values():
+        if isinstance(value, list):
+            combinations *= len(value)
+    return combinations
+
+
+def load_yaml(path) -> Dict:
+    """
+    Read request from YAML file.
+
+    Arguments:
+    ----------
+    path : str
+        Path to YAML file containing the request
+
+    Returns:
+    --------
+    dict
+        Request in a Python dict format
+    """
+    with open(path) as f:
+        request = yaml.load(f, Loader=yaml.loader.SafeLoader)
+
+    return request
+
+
+def convert_to_step_format(request, start_date, start_time):
+    """
+    Convert a request from 'datetime format' to 'step' format.
+
+    In 'datetime format', the `date` and `time` keys, refer
+    to the simulated date and time respectively (and the `step` is
+    typically set to 0).
+
+    In the 'step' format, the `date` and `time` are fixed to
+    the `start_date` and `start_time` of the simulation, and
+    the simulated datetime is encoded in  the `step` key.
+
+    Each integer increment in `step` means one hour from the
+    simulation starting point.
+
+    Arguments
+    ---------
+    request : dict
+        Request for the gsv interface in 'datetime format'.
+        Request must be a Python dict in explicit form.
+    start_date : str
+        String representation of the start_date. Format must be
+        'YYYYMMDD
+    start_time : str
+        String representation of the start_time. Format must be
+        'hhmm'
+
+    Returns
+    ------
+    dict
+        Request for the gsv interface in 'step' format, already
+        processed.
+    """
+    start_dt = datetime.strptime(
+        f"{start_date}:{start_time}", "%Y%m%d:%H%M"
+        )
+
+    # Make combinations of date and time
+    date, time = request["date"], request["time"]
+    combinations = np.array(np.meshgrid(date, time)).T.reshape(-1, 2)
+
+    # Compute step for each combinations
+    explicit_steps = []
+    dt = [datetime.strptime(f"{date}:{time}", "%Y%m%d:%H%M")
+          for date, time in combinations
+        ]
+    explicit_steps = [
+        str(int((current_dt - start_dt).total_seconds() // 3600))
+        for current_dt in dt
+    ]
+
+    # Update request
+    request["date"] = start_date
+    request["time"] = start_time
+    request["step"] = explicit_steps
+
+    return request
+
+
+def convert_to_datetime_format(request):
+    """
+    Convert a request from 'step format' to 'datetime' format.
+
+    In 'datetime format', the `date` and `time` keys, refer
+    to the simulated date and time respectively (and the `step` is
+    typically set to 0).
+
+    In the 'step' format, the `date` and `time` are fixed to
+    the `start_date` and `start_time` of the simulation, and
+    the simulated datetime is encoded in  the `step` key.
+
+    Each integer increment in `step` means one hour from the
+    simulation starting point.
+
+    Arguments
+    ---------
+    request : dict
+        Request for the gsv interface in 'step' format.
+        Request must be a Python dict in explicit form.
+    start_date : str
+        String representation of the start_date. Format must be
+        'YYYYMMDD
+    start_time : str
+        String representation of the start_time. Format must be
+        'hhmm'
+
+    Returns
+    ------
+    dict
+        Request for the gsv interface in 'step' format, already
+        processed.
+    """
+    date, time, step = request["date"], request["time"], request["step"]
+
+    if isinstance(date, list) or isinstance(date, tuple):
+        if len(date) != 1:
+            raise Exception(
+                "Request in step format can only contain one start date."
+            )
+        date = date[0]
+
+    if isinstance(time, list) or isinstance(date, tuple):
+        if len(time) != 1:
+            raise Exception(
+                "Request in step format can only contain one start time"
+            )
+        time = time[0]
+
+    if isinstance(step, list) or isinstance(step, tuple):
+        if len(step) != 1:
+            raise Exception(
+                "Only requests of one step can be converted to datetime format"
+            )
+        step = step[0]
+
+
+    # Extract start datetime
+    start_dt = datetime.strptime(
+        f"{date}:{time}", "%Y%m%d:%H%M"
+        )
+
+    # Compute valid time
+    valid_dt = start_dt + timedelta(hours=int(step))
+    valid_date = datetime.strftime(valid_dt, "%Y%m%d")
+    valid_time = datetime.strftime(valid_dt, "%H%M")
+
+    # Update request
+    request["date"] = valid_date
+    request["time"] = valid_time
+    request["step"] = "0"
+
+    return request

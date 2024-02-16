@@ -1,0 +1,32 @@
+fdb5_config_file: /gpfs/scratch/dese28/dese28006/config_aina.yaml
+date-format: date
+mars-keys:
+  class: d1
+  dataset: climate-dt
+  activity: CMIP6
+  experiment: hist
+  generation: 1
+  model: IFS-FESOM # To be overwritten by workflow
+  realization: 1
+  expver: a0fe  # To be overwritten by workflow
+  stream: clte
+  date: 19900101  # To be overwritten by workflow
+  resolution: high
+  type: fc
+  levtype: o2d
+  time: "0000"
+  param:
+   - 263000  # avg_sithick
+   - 263001  # avg_siconc
+   - 263003  # avg_siue
+   - 263004  # avg_sivn
+   - 263008  # avg_sivol
+   - 263009  # avg_snvol
+   - 263021  # avg_six
+   - 263022  # avg_siy
+   - 263100  # avg_sos
+   - 263101  # avg_tos
+   - 263121  # avg_hc300m
+   - 263122  # avg_hc700m
+   - 263124  # avg_zos
+grid: healpix-high
