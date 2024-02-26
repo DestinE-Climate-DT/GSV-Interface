@@ -14,19 +14,13 @@ mars-keys:
   resolution: standard
   type: fc
   levtype: o2d
-  time: "0000"
+  time: 0000/to/2300/by/0100
   param:
    - 263000  # avg_sithick
    - 263001  # avg_siconc
    - 263003  # avg_siue
    - 263004  # avg_sivn
-   - 263008  # avg_sivol
    - 263009  # avg_snvol
-   - 263021  # avg_six
-   - 263022  # avg_siy
-   - 263100  # avg_sos
-   - 263101  # avg_tos
-   - 263121  # avg_hc300m
-   - 263122  # avg_hc700m
+   - 263114  # ????
    - 263124  # avg_zos
 grid: healpix-standard

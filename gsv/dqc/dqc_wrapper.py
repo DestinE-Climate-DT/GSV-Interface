@@ -184,6 +184,9 @@ class DQCWrapper:
             If False, checker only logs error messages but without
             raising any error.
          """
+        self.logging_level = logging_level
+        self.logger = GSVRetriever(logging_level=self.logging_level).logger
+        self.profile_path = profile_path
         self.profiles = self.get_data_profiles(profile_path, profiles)
         self.expver = expver
         self.date = date
@@ -194,8 +197,6 @@ class DQCWrapper:
         self.experiment = experiment
         self.activity = activity
         self.realization = realization
-        self.logging_level = logging_level
-        self.logger = GSVRetriever(logging_level=self.logging_level).logger
         self.additional_keys  = additional_keys
         self.fdb5_config_file = fdb5_config_file
         self.sample_length = sample_length
@@ -515,6 +516,16 @@ class DQCWrapper:
             # Get expected number of messages
             n_messages = count_combinations(request, GSVRetriever.MARS_KEYS)
 
+            # Check sample length is not bigger than expected n _messages
+            if self.sample_length is not None and self.sample_length > n_messages:
+                self.logger.warning(
+                    f"WARNING: A sample length of {self.sample_length} "
+                    f"was requested but only {n_messages} are expected "
+                    f"for request {request}. All messages will be "
+                    "checked."
+                )
+                self.sample_length = None
+
             # Check data available
             data_available_checker = DataAvailableChecker(request)
             data_available_checker.run()
@@ -528,21 +539,35 @@ class DQCWrapper:
                     raise DQCDataAvailableError(data_available_checker.err_msg)
 
             else:  # Report data available checker passed
-                self.logger.debug(f"Found all requested {n_messages} in FDB.")
+                self.logger.debug(
+                    f"Found all requested {n_messages} messages in FDB."
+                    )
 
             # Retrieve datawith GSV Interface
             gsv = GSVRetriever(logging_level=self.logging_level)
             datareader = gsv._retrieve(request)
             iterator = MessageIterator(datareader)
 
+            # Update n_messages if sample_length is defined
+            if self.sample_length is not None:
+                self.logger.info(
+                    f"Checking only first {self.sample_length} messages "
+                    f"out of total {n_messages}."
+                )
+                n_messages = self.sample_length
+
+            # Track number of checked messages
+            n_checked_messages = 0
+
             # Iterate over messages and run checkers
-            for i, msg in enumerate(iterator):
+            # Start index from 1 to match number of checked messages
+            for i, msg in enumerate(iterator, 1):
 
                 if self.sample_length is not None:
-                    if i >= self.sample_length:
+                    if i > self.sample_length:
                         break
 
-                self.logger.debug(f"Checking message {i+1}/{n_messages}")
+                self.logger.debug(f"Checking message {i}/{n_messages}")
                 msgid = ecc.codes_new_from_message(msg)
                 msg_str = self.get_message_string(msgid, request)
 
@@ -553,7 +578,7 @@ class DQCWrapper:
 
                     if checker.status == 0:
                         self.logger.debug(
-                            f"Message {i+1}/{n_messages}: Standard Compliance checker passed")
+                            f"Message {i}/{n_messages}: Standard Compliance checker passed")
 
                     else:
                         profile_status += checker.status * checker.CHECKER_CODE
@@ -571,7 +596,7 @@ class DQCWrapper:
 
                     if checker.status == 0:
                         self.logger.debug(
-                            f"Message {i+1}/{n_messages}: Spatial Consistency checker passed")
+                            f"Message {i}/{n_messages}: Spatial Consistency checker passed")
 
                     else:
                         profile_status += checker.status * checker.CHECKER_CODE
@@ -588,7 +613,7 @@ class DQCWrapper:
 
                     if checker.status == 0:
                         self.logger.debug(
-                            f"Message {i+1}/{n_messages}: Spatial Completeness checker passed")
+                            f"Message {i}/{n_messages}: Spatial Completeness checker passed")
 
                     else:
                         profile_status += checker.status * checker.CHECKER_CODE
@@ -605,7 +630,7 @@ class DQCWrapper:
 
                     if checker.status == 0:
                         self.logger.debug(
-                            f"Message {i+1}/{n_messages}: Physical Plausibility checker passed")
+                            f"Message {i}/{n_messages}: Physical Plausibility checker passed")
 
                     else:
                         profile_status += checker.status * checker.CHECKER_CODE
@@ -617,6 +642,35 @@ class DQCWrapper:
 
                 # Release message from memory
                 ecc.codes_release(msgid)
+
+                # Update number of checked messages
+                n_checked_messages = i
+
+            # Ensure all listed messages were read and checked
+            if data_available_checker.status == 0:
+                expected_n_checked_messages = self.sample_length if self.sample_length is not None else n_messages
+                if n_checked_messages != expected_n_checked_messages:
+                    if self.sample_length is None:
+                        err_msg = (
+                            f"DataAvailableChecker: {n_messages} were detected "
+                            f"by fdb-list but only {n_checked_messages} were "
+                            f"retrieved by fdb-read."
+                        )
+                    else:
+                        err_msg = (
+                            f"DataAvailableChecker: A sample length of "
+                            f"{self.sample_length} messages was requested for "
+                            f"checking but only {n_checked_messages} were "
+                            f"read with fdb-read. Some messages detected by "
+                            f"fdb-list could not be retrieved by fdb-read."
+                        )
+
+                    self.logger.error(err_msg)
+                    profile_status = 1
+                    self.any_failed = True
+
+                    if self.halt_mode == "always":
+                        raise DQCDataAvailableError(err_msg)
 
             if profile_status == 0:
                 self.logger.info(f"Checker passed with profile: {profile['file']}")

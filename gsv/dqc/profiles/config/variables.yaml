@@ -286,6 +286,21 @@
   min: 0.0
   max: 100.0
 
+
+# ICON only
+140101:
+  short_name: utaua
+  long_name: U-component of atmospheric surface momentum flux
+  units: "N m**-2"
+  boundaries: null
+
+# ICON only
+140102:
+  short_name: vtaua
+  long_name: V-component of atmospheric surface momentum flux
+  units: "N m**-2"
+  boundaries: null
+
 228141:
   short_name: sd
   long_name: Snow depth water equivalent
@@ -333,6 +348,12 @@
   short_name: tprate
   long_name: Total precipitaion rate
   units: "kg m**-2 s**-1"
+  boundaries: null
+
+260074:
+  short_name: prmsl
+  long_name: Pressure reduced to MSL
+  units: Pa
   boundaries: null
 
 260259:
@@ -401,6 +422,13 @@
   units: "K"
   min: 193.15
   max: 353.15
+
+# ICON only
+263114:
+  short_name: "avg_mlotst030"
+  long_name: "Time-mean ocean mixed layer depth defined by sigma theta 0.03 kg m**-3"
+  units: "m"
+  boundaries: null
 
 263121:
   short_name: avg_hc300m

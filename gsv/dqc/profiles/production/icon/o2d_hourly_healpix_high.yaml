@@ -13,11 +13,14 @@ mars-keys:
   date: 19900101  # To be overwritten by workflow
   resolution: high
   type: fc
-  levtype: hl
+  levtype: o2d
   time: 0000/to/2300/by/0100
-  levelist:
-   - 100
   param:
-   - 228246  # 100u
-   - 228247  # 100v
+   - 263000  # avg_sithick
+   - 263001  # avg_siconc
+   - 263003  # avg_siue
+   - 263004  # avg_sivn
+   - 263009  # avg_snvol
+   - 263114  # ????
+   - 263124  # avg_zos
 grid: healpix-high

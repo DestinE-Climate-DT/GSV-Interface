@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.0.0 (26-02-2024)
+
+### Packaging note
+ - Very similar to `v0.15.0`, tagged as first stable version.
+
+### Bug fixes
+ - Adapt the DQC profiles to allow checking ICON data.
+
+## v0.15.0 (23-02-2024)
+
+### New features
+ - Add postprocessing `fixer` module to fix encoding problems in the
+ original GRIB messages (like unit missmatch).
+ - DQC can catch messages listed by fdb-list but not read by
+ fdb-read.
+.
+### Bug fixes
+ - Fix DQC crashing due to `profile_path` not correctly stored
+ in DQCWrapper object.
+
+### Miscelaneous
+ - Add DQC running script example and dqc log-exploring functions
+
 ## v0.14.2 (12-02-2024)
 
 ### New features

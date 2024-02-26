@@ -1,0 +1,23 @@
+ssrd:
+  - action: multiply
+    factor: 3600.0
+
+strd:
+  - action: multiply
+    factor: 3600.0
+
+ssr:
+  - action: multiply
+    factor: 3600.0
+
+str:
+  - action: multiply
+    factor: 3600.0
+
+tsr:
+  - action: multiply
+    factor: 3600.0
+
+ttr:
+  - action: multiply
+    factor: 3600.0

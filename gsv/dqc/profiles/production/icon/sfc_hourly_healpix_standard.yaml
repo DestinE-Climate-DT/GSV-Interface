@@ -15,20 +15,13 @@ mars-keys:
   levtype: sfc
   time: 0000/to/2300/by/0100
   param:
-    - 8  # sro
-    - 9  # ssro
     - 78  # tclw
     - 79  # tciw
+    - 130  # ????
     - 134  # sp
     - 137  # tcwv
-    - 141  # sd
-    - 144  # sf
     - 146  # sshf
     - 147  # slhf
-    - 148  # chnk
-    - 151  # msl
-    - 159  # blh
-    - 164  # tcc
     - 165  # 10u
     - 166  # 10v
     - 167  # 2t
@@ -39,14 +32,10 @@ mars-keys:
     - 177  # str
     - 178  # tsr
     - 179  # ttr
-    - 180  # ewss
-    - 181  # nsss
-    - 182  # e
-    - 186  # lcc
-    - 187  # mcc
-    - 188  # hcc
-    - 212  # tisr
-    - 228  # tp
     - 235  # skt
+    - 140101  # ????
+    - 140102  # ????
+    - 228164  # ????
     - 260048  # tprate
+    - 260074  # ????
 grid: healpix-standard

@@ -16,6 +16,7 @@ from gsv.decoder import decode_message, decode_grid, decode_level_reader
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
 from gsv.grids import Grid, LonLatGrid
 from gsv.area import RectangularAreaSelector
+from gsv.fixer import Fixer
 from gsv.exceptions import (
     MissingDatasetError, MissingGSVMessageError, MissingDatareaderError,
     MissingKeyError, InvalidLoggingLevelError
@@ -377,6 +378,14 @@ class GSVRetriever:
 
         # Catch requests being too unespecific
         mars_keys_fdb = set(matching_messages[0]["keys"])
+
+        # Ad hoc fix for ICON o2d and sfc data reporting levelist as MARS key
+        if matching_messages[0]["keys"]["levtype"] == "o2d" and "levelist" in mars_keys_fdb:
+            mars_keys_fdb.remove("levelist")
+
+        if matching_messages[0]["keys"]["levtype"] == "sfc" and "levelist" in mars_keys_fdb:
+            mars_keys_fdb.remove("levelist")
+
         missing_mars_keys = mars_keys_fdb - set(request)
 
         for key in missing_mars_keys:
@@ -396,7 +405,8 @@ class GSVRetriever:
         check_messages_in_fdb=False,
         definitions=None,
         logging_level=None,
-        report_valid_time=False
+        report_valid_time=False,
+        apply_fixer=False
         ) -> xr.Dataset:
         """
         Request GSV data as a xarray.Dataset
@@ -439,6 +449,13 @@ class GSVRetriever:
             Warning: `valid_time` coordinate can contain incorrect
             values if both instantaneous and accumulated/averaged
             variables are mixed in the same reuqest.
+
+        apply_fixer : bool
+            Optional. If True, data will be passed through a data fixer
+            defined in module `fixer`. This ifxer is a temporary
+            workaround to some encoding problems on the original GRIB
+            fields that could not be fixed on time for production runs.
+            Default is False.
 
         Deprecated arguments
         --------------------
@@ -522,6 +539,12 @@ class GSVRetriever:
         # Crop if needed
         if self.area is not None:
             self.ds = self.area.select_area(self.ds)
+
+        # Apply post-reading fixer if requested
+        if apply_fixer:
+            if "model" in self.request:  # For backwards comp. with old DGOV
+                fixer = Fixer(self.request["model"])
+                self.ds = fixer.apply(self.ds)
 
         return self.ds
 

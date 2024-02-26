@@ -7,7 +7,7 @@ from gsv.grids import LonLatGrid
 from gsv.area import RectangularAreaSelector
 from gsv.exceptions import (
     MissingGSVMessageError, MissingDatasetError, MissingDatareaderError,
-    MissingKeyError
+    MissingKeyError, InvalidLoggingLevelError
 )
 
 
@@ -253,6 +253,19 @@ def test_data_request_non_empty(gsv_with_data, fdb_request):
     assert not np.isnan(gsv.ds["10v"].values).any()
     assert not np.isnan(gsv.ds["2t"].values).any()
 
+
+def test_invalid_logging_level():
+    with pytest.raises(InvalidLoggingLevelError):
+        gsv = GSVRetriever(logging_level="DUMMY")
+
+
+def test_missing_data_error(basic_request):
+    gsv = GSVRetriever()
+    basic_request["date"]="19000101"
+    gsv.datareader = gsv._retrieve(basic_request)
+
+    with pytest.raises(MissingGSVMessageError):
+        gsv._get_input_grid()
 
 # Test disabled because 1- it's more a test for FDB than a test for gsv
 # and 2- it slows down the test suite too much
