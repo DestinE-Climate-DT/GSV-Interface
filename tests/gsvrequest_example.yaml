@@ -1,0 +1,12 @@
+GSVREQUEST:
+   domain: "g"
+   stream: "lwda"
+   levtype: "sfc"
+   date: "20200120"
+   time: "0000"
+   step: "2/to/6"
+   param: "34"
+   class: "rd"
+   type: "fc"
+   expver: "hz9n"
+   anoffset: "9"

@@ -17,11 +17,12 @@ mars-keys:
   param:
     - 78  # tclw
     - 79  # tciw
-    - 130  # ????
+    - 130  # t
     - 134  # sp
     - 137  # tcwv
     - 146  # sshf
     - 147  # slhf
+    - 151  # msl
     - 165  # 10u
     - 166  # 10v
     - 167  # 2t
@@ -33,9 +34,8 @@ mars-keys:
     - 178  # tsr
     - 179  # ttr
     - 235  # skt
-    - 140101  # ????
-    - 140102  # ????
-    - 228164  # ????
+    - 228164  # tcc
     - 260048  # tprate
-    - 260074  # ????
+    - 260654  # etsssr
+    - 260655  # ntsssr
 grid: healpix-high

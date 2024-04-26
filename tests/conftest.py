@@ -59,18 +59,18 @@ def fdb_new_hourly_request():
     return {
         "class": "d1",
         "dataset": "climate-dt",
-        "activity": "dummy",
-        "experiment": "dummy",
-        "generation": "dummy",
-        "model": "dummy",
-        "realization": "dummy",
+        "activity": "ScenarioMIP",
+        "experiment": "SSP3-7.0",
+        "generation": "1",
+        "model": "IFS-NEMO",
+        "realization": "1",
         "expver": "0001",
         "stream": "clte",
-        "date": "20200120",
+        "date": "20200201",
         "resolution": "standard",
         "type": "fc",
         "levtype": "sfc",
-        "time": "1200",
+        "time": ["0000", "0600", "1200", "1800"],
         "param": "167"
     }
 

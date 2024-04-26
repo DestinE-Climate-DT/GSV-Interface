@@ -85,16 +85,9 @@ mars-keys:
    - 67
    - 68
    - 69
-   - 70
-   - 71
-   - 72
-   - 73
-   - 74
-   - 75
   param:
    - 263500  # avg_so
    - 263501  # avg_thetao
    - 263505  # avg_von
    - 263506  # avg_uoe
-   - 263507  # avg_wo
 grid: healpix-high

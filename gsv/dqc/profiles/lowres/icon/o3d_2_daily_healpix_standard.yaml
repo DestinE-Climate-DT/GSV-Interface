@@ -16,6 +16,7 @@ mars-keys:
   levtype: o3d
   time: "0000"
   levelist:
+   - 1
    - 2
    - 3
    - 4
@@ -56,42 +57,6 @@ mars-keys:
    - 39
    - 40
    - 41
-   - 42
-   - 43
-   - 44
-   - 45
-   - 46
-   - 47
-   - 48
-   - 49
-   - 50
-   - 51
-   - 52
-   - 53
-   - 54
-   - 55
-   - 56
-   - 57
-   - 58
-   - 59
-   - 60
-   - 61
-   - 62
-   - 63
-   - 64
-   - 65
-   - 66
-   - 67
-   - 68
-   - 69
-   - 70
-   - 71
-   - 72
-   - 73
   param:
-   - 263500  # avg_so  levels 2:73
-   - 263501  # avg_thetao  levels 2:73
-   - 263505  # avg_von  levels 2:73
-   - 263506  # avg_uoe  levels 2:73
-#   - 263507  # avg_wo  levels 1:73 COMMENTED BECAUSE ECCODES ISSUES
-grid: healpix-standard
+   - 263507  # avg_wo
+grid: healpix-lowres

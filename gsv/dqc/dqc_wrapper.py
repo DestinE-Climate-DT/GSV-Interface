@@ -9,7 +9,7 @@ from pathlib import Path
 
 from gsv import GSVRetriever
 from gsv import __version__ as gsv_version
-from gsv.message_iterator import MessageIterator
+from gsv.iterator import MessageIterator, StreamMessageIterator
 from gsv.requests.parser import parse_request
 from gsv.requests.utils import convert_to_step_format, count_combinations
 from gsv.exceptions import (
@@ -85,7 +85,8 @@ class DQCWrapper:
             check_standard_compliance: bool=True,
             check_spatial_consistency: bool=True,
             check_spatial_completeness: bool=True,
-            check_physical_plausibility: bool=True
+            check_physical_plausibility: bool=True,
+            use_stream_iterator: bool=False
         ):
         """
         Constructor for DQCWrapper class.
@@ -94,60 +95,74 @@ class DQCWrapper:
         ---------
         profile_path: str
             Path where profile files are located
+
         profiles: List[str] (optional)
             List of paths for profile files (relative to profile_path)
             to use when checking. This allows checking only specific
             profiles. If not provided, all .yaml files in profile_path
             are used.
+
         expver: str (optional)
             Key `expver` of the experiment being checked. This
             overwrites the `expver` defined in the profile. If not
             provided, the `expver` key defined in the profile is used.
+
         date: str (optional).
             Implicit dates for the period of data being checked. This
             overwrites the `date` key defined in the profile. If not
             provided the `date` key defined in the profile is used.
+
         time: str (optional).
             Implicit times for the period of data being checked. This
             overwrites the `time` key defined in the profile. If not
             provided the `time` key defined in the profile is used.
+
         start_date: str (optional)
             Start date of the experiment for the data being checked.
             This must be provided if data is in 'step format'.
+
         start_time: str (optional)
             Start date of the experiment for the data being checked.
             This is only used if data is in 'step format'. If not
             provided and needed, '0000' is asumed.
+
         model: str (optional)
             Name of the model that generate the data being checked.
             This overwrites the `model` key defined in the profiles.
             Valid options are 'IFS', 'IFS-NEMO', 'IFS-FESOM' and 'ICON'.
             If not provided 'IFS-NEMO' is assumed.
+
         experiment: str (optional)
             Name of the experiment configuration that generated
             the data being checked. This overwrites the `experiment`
             key defined in the profiles. If not provided
             'hist' is assumed.
+
         activity: str (optional)
             Name of the multIO activity of the experiment that
             generated the data being checked. This overwrites
             the `activity` key defined in the profiles. If not provided
             'CMIP6' is assumed.
+
         realization: int (optional)
             Number of the ensemble member to be checked. This
             overwrittes the `realization` key defined in the profiles.
             If not provided 1 is asumed.
+
         additional_keys: dict (optional)
             Additional MARS keys to overwrites the ones defined in
             profile files. If not provided no additional keys are
             overwriten.
+
         logging_level: str (optional)
             Logging level for the gsv interface. If not provided
             level is set to DEBUG (maximum verbosity).
+
         fdb5_config_file: str (optional)
             Path to the FDB5_CONFIG_FILE. If not provided, the one
             defined in the environment variable FDB5_CONFIG_FILE is
             used.
+
         sample_length: int (optional)
             Number of messages to apply the check for each profile.
             If provided, only the first N messages of each profile
@@ -155,6 +170,7 @@ class DQCWrapper:
             will be checked (DataAvailableChecker always applies to
             all messages defined in the profiles, regardless of the
             `sample_length value).
+
         halt_mode: str (optional)
             Set when the DQC is supossed to stop and raise an error.
             Accepted valeus are:
@@ -162,18 +178,27 @@ class DQCWrapper:
                 - "end": checker stops only after checking all messages.
                 - "off": checker never raises any error, only logs.
             Default is "end".
+
         check_standard_compliance: bool (optional)
             If True, Standard Compliance Checker will be run.
             If False, it will not. Default is True.
+
         check_spatial_consistency: bool (optional)
             If True, Spatial Consistency Checker will be run.
             If False, it will not. Default is True.
+
         check_spatial_completeness: bool (optional):
             If True, Spatial Completeness Checker will be run.
             If False, it will be not. Default is True.
+
         check_physical_plausibility: bool (optional):
             If True, Physical Plausibility Checker will be run.
             If False, it will not. Default is True.
+
+        use_stream_iterator: bool (optional):
+            If True, StreamMessageIterator will be used for reading
+            the GRIB messages.
+            If False, normal MessageIterator will be used.
 
         Deprecated arguments
         --------------------
@@ -205,6 +230,7 @@ class DQCWrapper:
         self._check_spatial_consistency = check_spatial_consistency
         self._check_spatial_completeness = check_spatial_completeness
         self._check_physical_plausibility = check_physical_plausibility
+        self.use_stream_iterator = use_stream_iterator
         self.any_failed = False
 
         self.validate_halt_mode()
@@ -517,17 +543,18 @@ class DQCWrapper:
             n_messages = count_combinations(request, GSVRetriever.MARS_KEYS)
 
             # Check sample length is not bigger than expected n _messages
-            if self.sample_length is not None and self.sample_length > n_messages:
+            current_sample_length = self.sample_length
+            if current_sample_length is not None and current_sample_length > n_messages:
                 self.logger.warning(
-                    f"WARNING: A sample length of {self.sample_length} "
+                    f"WARNING: A sample length of {current_sample_length} "
                     f"was requested but only {n_messages} are expected "
                     f"for request {request}. All messages will be "
                     "checked."
                 )
-                self.sample_length = None
+                current_sample_length = None
 
             # Check data available
-            data_available_checker = DataAvailableChecker(request)
+            data_available_checker = DataAvailableChecker(request, self.logging_level)
             data_available_checker.run()
 
             if data_available_checker.status != 0:
@@ -539,22 +566,35 @@ class DQCWrapper:
                     raise DQCDataAvailableError(data_available_checker.err_msg)
 
             else:  # Report data available checker passed
-                self.logger.debug(
+                self.logger.info(
                     f"Found all requested {n_messages} messages in FDB."
                     )
+
+            if not any([
+                self._check_standard_compliance,
+                self._check_spatial_completeness,
+                self._check_spatial_consistency,
+                self._check_physical_plausibility
+            ]):
+                self.logger.debug("Skipping all the checks without reading")
+                continue
 
             # Retrieve datawith GSV Interface
             gsv = GSVRetriever(logging_level=self.logging_level)
             datareader = gsv._retrieve(request)
-            iterator = MessageIterator(datareader)
+
+            if self.use_stream_iterator:
+                iterator = StreamMessageIterator(datareader)
+            else:
+                iterator = MessageIterator(datareader)
 
             # Update n_messages if sample_length is defined
-            if self.sample_length is not None:
+            if current_sample_length is not None:
                 self.logger.info(
-                    f"Checking only first {self.sample_length} messages "
+                    f"Checking only first {current_sample_length} messages "
                     f"out of total {n_messages}."
                 )
-                n_messages = self.sample_length
+                n_messages = current_sample_length
 
             # Track number of checked messages
             n_checked_messages = 0
@@ -563,8 +603,8 @@ class DQCWrapper:
             # Start index from 1 to match number of checked messages
             for i, msg in enumerate(iterator, 1):
 
-                if self.sample_length is not None:
-                    if i > self.sample_length:
+                if current_sample_length is not None:
+                    if i > current_sample_length:
                         break
 
                 self.logger.debug(f"Checking message {i}/{n_messages}")
@@ -648,9 +688,9 @@ class DQCWrapper:
 
             # Ensure all listed messages were read and checked
             if data_available_checker.status == 0:
-                expected_n_checked_messages = self.sample_length if self.sample_length is not None else n_messages
+                expected_n_checked_messages = current_sample_length if current_sample_length is not None else n_messages
                 if n_checked_messages != expected_n_checked_messages:
-                    if self.sample_length is None:
+                    if current_sample_length is None:
                         err_msg = (
                             f"DataAvailableChecker: {n_messages} were detected "
                             f"by fdb-list but only {n_checked_messages} were "
@@ -659,7 +699,7 @@ class DQCWrapper:
                     else:
                         err_msg = (
                             f"DataAvailableChecker: A sample length of "
-                            f"{self.sample_length} messages was requested for "
+                            f"{current_sample_length} messages was requested for "
                             f"checking but only {n_checked_messages} were "
                             f"read with fdb-read. Some messages detected by "
                             f"fdb-list could not be retrieved by fdb-read."

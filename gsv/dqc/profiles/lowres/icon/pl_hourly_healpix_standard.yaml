@@ -43,4 +43,4 @@ mars-keys:
    - 135  # w
    - 157  # r
    - 246  # clwc
-grid: healpix-standard
+grid: healpix-lowres

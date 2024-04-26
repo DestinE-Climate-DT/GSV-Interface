@@ -1,17 +1,19 @@
 from typing import Dict, Tuple, List, Any, BinaryIO, Optional, Union
 from pathlib import Path
 import logging
+import os
 
 import numpy as np
 import xarray as xr
 import pyfdb
+import io
 
 
 from gsv.requests.parser import parse_request
 from gsv.requests.utils import (
     split_request, filter_request, count_combinations
 )
-from gsv.message_iterator import MessageIterator
+from gsv.iterator import MessageIterator, StreamMessageIterator
 from gsv.decoder import decode_message, decode_grid, decode_level_reader
 from gsv.interpolate import smmregrid, get_weights, get_weights_name
 from gsv.grids import Grid, LonLatGrid
@@ -39,9 +41,14 @@ class GSVRetriever:
     request : dict
         Python dict containing the last processed request
         in a format pyfdb can read.
-    datareader : pyfdb.DataRetriever
-        File object returned by pyfdb that can access
+    datareader : BinaryIO
+        Generic stream data type compatible with FDB datareader and Maestro data object, that can access
         all the messages matching the request parsed to pyfdb.
+    engine : str
+        Transport choice for data retrieval.
+        Either "fdb" or "maestro"
+    cdos : list
+        Names string list of CDOs to retrieve, using maestro engine
     input_grid : gsv.grids.Grid
         Grid object representing input grid
         (source grid of data in GSV).
@@ -87,6 +94,8 @@ class GSVRetriever:
         self.fdb = pyfdb.FDB()
         self.request = None
         self.datareader = None
+        self.engine = None
+        self.cdos = None
         self.input_grid = None
         self.level_reader = None
         self.output_grid = None
@@ -95,6 +104,7 @@ class GSVRetriever:
         self.weights = {}
         self.data_variables = {}
         self.ds = None
+        self.iterator_class = MessageIterator
         self.logger = self._get_logger(logging_level=logging_level)
 
     def _get_logger(self, logging_level):
@@ -234,7 +244,26 @@ class GSVRetriever:
         mars_request = filter_request(request, self.MARS_KEYS)
         return self.fdb.list(mars_request, duplicates=True, keys=True)
 
-    def _retrieve(self, request) -> pyfdb.DataRetriever:
+    def _retrieve(self, request=None) -> pyfdb.DataRetriever:
+        """
+        Dispatch retrieve operation to the chosen engine
+
+        Returns
+        -------
+        pyfdb.Datareader
+            File-like object that can be used to read
+            over all the GRIB messages in FDB that match
+            the request.
+        """
+        if request == None:
+            request = self.request
+        if self.engine == "maestro":
+            self.datareader = self._retrieve_from_maestro()
+        else:
+            self.datareader = self._retrieve_from_fdb(request)
+        return self.datareader
+
+    def _retrieve_from_fdb(self, request) -> pyfdb.DataRetriever:
         """
         Call fdb-read to retrieve data from FDB.
         
@@ -252,6 +281,67 @@ class GSVRetriever:
         """
         mars_request = filter_request(request, self.MARS_KEYS)
         return self.fdb.retrieve(mars_request)
+
+    def _retrieve_from_maestro(self) -> BinaryIO:
+        """
+        Retrieve data by demanding Maestro CDOs from list.
+
+        Assumptions:
+        - mstro_init() was already performed
+
+        Returns
+        -------
+        BytesIO
+            Generic stream containing requested GRIB messages
+        """
+        try:
+            import maestro_core as M
+        except:
+            print("Could not import maestro package. Please double check $PYTHONPATH.")
+
+        self.datareader = io.BytesIO()
+        # Fill `el` with CDO handles, regardless of string or handle items in `self.cdos`
+        el = {}
+        for item in self.cdos:
+            cdo_e = {}
+            if isinstance(item, str):
+                cdo_e["handle"] = M.mstro_cdo_declare(item,None)
+                cdo_e["gsv_declare"] = True
+                name = item
+            else:
+                cdo_e["handle"] = item
+                cdo_e["gsv_declare"] = False
+                name = M.mstro_cdo_attribute_get(cdo_e["handle"], M.MSTRO_ATTR_CORE_CDO_NAME, None)
+            el[name] = cdo_e
+
+        # Demand the subset of CDOs we just declared
+        for cdo in el.values():
+            if cdo["gsv_declare"] == True:
+                M.mstro_cdo_require(cdo["handle"])
+                cdo["request"] = M.mstro_cdo_demand_async(cdo["handle"])
+        for cdo in el.values():
+            if cdo["gsv_declare"] == True:
+                M.mstro_request_wait(cdo["request"])
+
+        # Write CDO data into the stream
+        for cdo in el.values():
+            data_len = M.mstro_cdo_attribute_get(cdo["handle"], M.MSTRO_ATTR_CORE_CDO_SCOPE_LOCAL_SIZE, None)
+            assert data_len > 0
+            data = M.mstro_cdo_attribute_get(cdo["handle"], M.MSTRO_ATTR_CORE_CDO_RAW_PTR, None)
+            data_written = self.datareader.write(data)
+            try:
+                assert data_len == data_written
+            except:
+                raise Exception("Partial write for cdo `" + el.keys()[el.values().index(cdo)]+ "` into GSV stream ("+strlen(data_written)+ "out of " +str(data_len)+ ")")
+
+        for cdo in el.values():
+            if cdo["gsv_declare"] == True:
+                M.mstro_cdo_dispose(cdo["handle"])
+
+        self.datareader.flush()
+
+        return self.datareader
+
 
     def _add_array(self, da: xr.DataArray):
         """
@@ -291,9 +381,17 @@ class GSVRetriever:
         if self.datareader is None:
             raise MissingDatasetError(self)
 
-        iterator = MessageIterator(self.datareader)
+        iterator = self.iterator_class(self.datareader)
 
         for message in iterator:
+
+            # Decode grid and levels if needed
+            if self.input_grid is None:
+                self.input_grid = decode_grid(message)
+                self.level_reader = decode_level_reader(message)
+                self._get_output_grid(self.request)
+                self._get_interpolation_method(self.request)
+
             da = decode_message(message, self.input_grid, self.level_reader)
 
             if self.interpolation_method is not None:
@@ -320,6 +418,10 @@ class GSVRetriever:
                 f"Correctly decoded {da.name: <6} on level " \
                 f"{level: <6} at {timestamp}"
                 )
+
+        # Raise missing message error if no message has been decoded
+        if self.input_grid is None:
+            raise MissingGSVMessageError(self.request)
 
     def _create_dataset(self):
         """
@@ -402,18 +504,21 @@ class GSVRetriever:
     def request_data(
         self,
         request: Union[Dict, str],
+        engine="fdb",
+        cdos=None,
         check_messages_in_fdb=False,
         definitions=None,
         logging_level=None,
         report_valid_time=False,
-        apply_fixer=False
+        apply_fixer=False,
+        use_stream_iterator=False
         ) -> xr.Dataset:
         """
         Request GSV data as a xarray.Dataset
 
-        Data is retrieved from FDB and transformed into a
+        Data is retrieved from FDB or Maestro engine and transformed into a
         xarray Dataset with optional interpolation to a
-        regular LonLat gird.
+        regular LonLat grid.
 
         Request can be specified as a Python Dict or as a
         Yaml file.
@@ -427,10 +532,19 @@ class GSVRetriever:
         request : dict or str
             Request with data to retrieve.
             If dict, request is parsed as a Python dict
-            If str, a path to Yaml file containing request
-            is interpreted.
+            If str, depending on `engine`:
+            - "fdb": a path to Yaml file containing request to be
+              interpreted.
+            - "maestro": a CDO name to be demanded
 
-        check_messages_ni_fdb : bool
+        engine : str
+            Transport choice for data retrieval.
+            Either "fdb" or "maestro"
+
+        cdos : list
+            Names string list of CDOs to retrieve, using maestro engine
+
+        check_messages_in_fdb : bool
             If True, messages are checked in FDB before trying
             data retrieval. Default is False.
 
@@ -456,6 +570,9 @@ class GSVRetriever:
             workaround to some encoding problems on the original GRIB
             fields that could not be fixed on time for production runs.
             Default is False.
+
+        use_stream_iterator : bool
+            Docstrings
 
         Deprecated arguments
         --------------------
@@ -498,6 +615,13 @@ class GSVRetriever:
                 "this file."
             )
 
+        self.engine = engine.lower()
+        if self.engine != "fdb" and self.engine != "maestro":
+            raise Exception("Invalid engine argument")
+        if self.engine == "maestro" and cdos == None or cdos == {}:
+            raise Exception("cdos argument cannot be empty if maestro engine is specified")
+        self.cdos = cdos
+
         # Check and process request
         self.request = parse_request(
             request, check_and_process=True, definitions=definitions)
@@ -507,15 +631,21 @@ class GSVRetriever:
         if check_messages_in_fdb:
             self.check_messages_in_fdb(self.request, process_request=False)
 
-        # Retrieve data from FDB
-        self.datareader = self._retrieve(self.request)
+        # Retrieve data using given engine
+        self._retrieve()
 
-        # Identify input grid from datareader
-        self._get_input_grid()
+        # Use StreamMessageIterator if requested
+        if use_stream_iterator:
+            self.logger.debug("Switching to StreamMessageIterator.")
+            self.iterator_class = StreamMessageIterator
 
-        # Set up interpolation if needed
-        self._get_output_grid(self.request)
-        self._get_interpolation_method(self.request)
+        else:
+            # Identify input grid from datareader
+            self._get_input_grid()
+
+            # Set up interpolation if needed
+            self._get_output_grid(self.request)
+            self._get_interpolation_method(self.request)
 
         # Set up area selection if needed
         self._get_output_area(self.request)
