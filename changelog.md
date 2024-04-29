@@ -1,5 +1,49 @@
 # Changelog
 
+## v1.4.0 (26-04-2024)
+
+### New features
+ - DQC can be used to check randomly picked messages with `sample_length`
+
+### Deprecated
+ - DQC key `halt` is no more supported. `halt_mode=always/end/off` needs to be used. 
+
+## v1.3.0 (23-04-2024)
+
+### New features
+ - Add support for eORCA025 U, V and T grids.
+
+### Bug fixes
+ - Improve DQC output when only DataAvailableChecker is enabled.
+ - Remove automatic upperization of `MODEL` MARS key in DQC.
+
+### Environment
+ - `smmregrid` is now imported as an external library.
+
+## v1.2.0 (08-04-2024)
+
+### New features
+ - Add DQC profiles for IFS-NEMO intermediate resolution simulations
+ - Change default versions of `ecCodes` and `FDB` in `load_modules_lumi.sh`
+ - Create Sphinx automatic documentation configuration files.
+
+
+## v1.1.1 (22-03-2024)
+
+### Bug fixes
+ - DQC does not data if only `DataAvailableChecker` is enabled.
+ - Fix DEBUG messages not being shown in `DataAvailableChecker`
+
+## v1.1.0 (20-03-2024)
+
+### New features
+ - Add `StreamMessageIterator` which supports reading from databridge.
+
+### Bug fixes
+ - Improve DQC profiles for IFS-FESOM and ICON models.
+ - Fix DQC sample_length feature not working properly.
+ - Add `sfc` variables `z` and `lsm` to IFS profiles. 
+
 ## v1.0.0 (26-02-2024)
 
 ### Packaging note

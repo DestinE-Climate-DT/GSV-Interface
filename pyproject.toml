@@ -41,6 +41,7 @@ dependencies = [
   "cfgrib", # is this needed?
   "sparse",
   "cdo",
+  "smmregrid",
 ]
 
 [project.optional-dependencies]

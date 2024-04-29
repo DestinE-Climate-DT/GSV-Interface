@@ -70,7 +70,10 @@ class UnstructuredGrid(Grid):
         "eORCA1_V": "eORCA1_mesh_sfc_grid_V.nc",
         "eORCA12_T": "eORCA12_mesh_sfc_grid_T.nc",
         "eORCA12_U": "eORCA12_mesh_sfc_grid_U.nc",
-        "eORCA12_V": "eORCA12_mesh_sfc_grid_V.nc"
+        "eORCA12_V": "eORCA12_mesh_sfc_grid_V.nc",
+        "eORCA025_T": "eORCA025_mesh_sfc_grid_T.nc",
+        "eORCA025_U": "eORCA025_mesh_sfc_grid_U.nc",
+        "eORCA025_V": "eORCA025_mesh_sfc_grid_V.nc"
     }
 
     @property

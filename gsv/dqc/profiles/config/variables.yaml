@@ -254,7 +254,7 @@
 
 235:
   short_name: skt
-  long_name: "Skin temperature"
+  long_name: Skin temperature
   units: "K"
   min: 193.15
   max: 353.15
@@ -287,14 +287,14 @@
   max: 100.0
 
 
-# ICON only
+# Not used
 140101:
   short_name: utaua
   long_name: U-component of atmospheric surface momentum flux
   units: "N m**-2"
   boundaries: null
 
-# ICON only
+# Not used
 140102:
   short_name: vtaua
   long_name: V-component of atmospheric surface momentum flux
@@ -362,6 +362,20 @@
   units: "kg m**-2"
   boundaries: null
 
+# ICON only
+260654:
+  short_name: etsssr
+  long_name: Time-integrated eastward turbulent surface stress due to surface roughness
+  units: "N m**-2 s"
+  boundaries: null
+
+# ICON only
+260655:
+  short_name: ntsssr
+  long_name: Time-integrated northward turbulent surface stress due to surface roughness
+  units: "N m**-2 s"
+  boundaries: null
+
 263000:
   short_name: avg_sithick
   long_name: Time-mean sea ice thickness
@@ -425,8 +439,8 @@
 
 # ICON only
 263114:
-  short_name: "avg_mlotst030"
-  long_name: "Time-mean ocean mixed layer depth defined by sigma theta 0.03 kg m**-3"
+  short_name: avg_mlotst030
+  long_name: Time-mean ocean mixed layer depth defined by sigma theta 0.03 kg m**-3
   units: "m"
   boundaries: null
 

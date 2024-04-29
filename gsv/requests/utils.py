@@ -2,6 +2,7 @@ from typing import Dict, List
 import yaml
 from copy import deepcopy
 from datetime import datetime, timedelta
+import random
 from pathlib import Path
 
 import numpy as np
@@ -310,3 +311,30 @@ def convert_to_datetime_format(request):
     request["step"] = "0"
 
     return request
+
+
+def pick_random_request(request):
+    """Improve function"""
+    new_request = {}
+
+    for key, value in request.items():
+        if isinstance(value, list) or isinstance(value, tuple):
+            new_value = random.choice(value)
+        else:
+            new_value = value
+
+        new_request[key] = new_value
+
+    return new_request
+
+
+def pick_random_requests(request, n_requests):
+    """
+    Improve function
+    """
+    request_list = []
+
+    for _ in range(n_requests):
+        request_list.append(pick_random_request(request))
+
+    return request_list

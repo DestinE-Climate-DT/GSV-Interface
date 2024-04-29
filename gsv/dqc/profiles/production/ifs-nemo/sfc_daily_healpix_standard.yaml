@@ -1,0 +1,20 @@
+date-format: date
+mars-keys:
+  class: d1
+  dataset: climate-dt
+  activity: CMIP6
+  experiment: hist
+  generation: 1
+  model: IFS-NEMO # To be overwritten by workflow
+  realization: 1
+  expver: a0fe  # To be overwritten by workflow
+  stream: clte
+  date: 19900101  # To be overwritten by workflow
+  resolution: standard
+  type: fc
+  levtype: sfc
+  time: "0000"
+  param:
+    - 129  # z
+    - 172  # lsm
+grid: healpix-standard

@@ -1,4 +1,3 @@
-fdb5_config_file: /gpfs/scratch/dese28/dese28006/config_aina.yaml
 date-format: date
 mars-keys:
   class: d1
@@ -16,6 +15,7 @@ mars-keys:
   levtype: o3d
   time: "0000"
   levelist:
+   - 1
    - 2
    - 3
    - 4
@@ -87,11 +87,9 @@ mars-keys:
    - 70
    - 71
    - 72
-   - 73
   param:
-   - 263500  # avg_so  levels 2:73
-   - 263501  # avg_thetao  levels 2:73
-   - 263505  # avg_von  levels 2:73
-   - 263506  # avg_uoe  levels 2:73
-#   - 263507  # avg_wo  levels 1:73 COMMENTED BECAUSE ECCODES ISSUES
+   - 263500  # avg_so
+   - 263501  # avg_thetao
+   - 263505  # avg_von
+   - 263506  # avg_uoe
 grid: healpix-high

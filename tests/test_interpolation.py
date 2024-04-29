@@ -2,9 +2,10 @@ import numpy as np
 import xarray as xr
 import pytest
 import eccodes as ecc
+import smmregrid
 
 from gsv.decoder import decode_message
-from gsv.interpolate import weights, smmregrid
+from gsv.interpolate import weights
 from gsv.grids import LonLatGrid
 from gsv.exceptions import UnknownVariableError, InvalidInterpolationMethodError
 

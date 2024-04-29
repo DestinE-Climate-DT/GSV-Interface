@@ -1,6 +1,8 @@
 import numpy as np
 import xarray as xr
 import pytest
+from unittest import mock
+import os
 
 from gsv.retriever import GSVRetriever
 from gsv.grids import LonLatGrid
@@ -279,3 +281,9 @@ def test_missing_data_error(basic_request):
 #     gsv.check_messages_in_fdb(
 #         complete_request_pl, process_request=True
 #     )
+
+@mock.patch.dict(os.environ, {"FDB_HOME": "/users/lrb_465000454_fdb/databridge", "FDB5_CONFIG_FILE": "/users/lrb_465000454_fdb/databridge/etc/fdb/config.yaml"})
+def test_databridge_retrieval(fdb_new_hourly_request):
+    gsv = GSVRetriever()
+    gsv.request_data(fdb_new_hourly_request, use_stream_iterator=True)
+    assert gsv.ds.sizes["time"] == 4

@@ -7,6 +7,7 @@ import xarray as xr
 import eccodes as ecc
 
 from gsv import GSVRetriever
+from gsv.dqc import dqc_wrapper
 from gsv.grids import LonLatGrid, HealpixGrid, UnstructuredGrid
 from gsv.requests import utils
 
@@ -59,18 +60,18 @@ def fdb_new_hourly_request():
     return {
         "class": "d1",
         "dataset": "climate-dt",
-        "activity": "dummy",
-        "experiment": "dummy",
-        "generation": "dummy",
-        "model": "dummy",
-        "realization": "dummy",
+        "activity": "ScenarioMIP",
+        "experiment": "SSP3-7.0",
+        "generation": "1",
+        "model": "IFS-NEMO",
+        "realization": "1",
         "expver": "0001",
         "stream": "clte",
-        "date": "20200120",
+        "date": "20200201",
         "resolution": "standard",
         "type": "fc",
         "levtype": "sfc",
-        "time": "1200",
+        "time": ["0000", "0600", "1200", "1800"],
         "param": "167"
     }
 
@@ -567,3 +568,63 @@ def user_definitions(tmp_path):
         print('dummy: "1"', file=f)
         print('2t: "2"', file=f)
     yield temp_def_file
+
+@pytest.fixture
+def dqc_hl_full():
+    return dqc_wrapper.DQCWrapper(
+        profile_path=Path(dqc_wrapper.__file__).parent / "profiles/production/ifs-nemo",
+        profiles=["hl_hourly_healpix_standard.yaml"],
+        expver="0001",
+        date="20200101",
+        model="ifs-nemo",
+        experiment="ssp3-7.0",
+        activity="scenariomip",
+        logging_level="DEBUG",
+        sample_length=None,
+        halt_mode="always",
+        use_stream_iterator=True,
+        check_standard_compliance=True,
+        check_spatial_completeness=True,
+        check_spatial_consistency=True,
+        check_physical_plausibility=True
+    )
+
+@pytest.fixture
+def dqc_hl_subsampled():
+    return dqc_wrapper.DQCWrapper(
+        profile_path=Path(dqc_wrapper.__file__).parent / "profiles/production/ifs-nemo",
+        profiles=["hl_hourly_healpix_standard.yaml"],
+        expver="0001",
+        date="20200101",
+        model="ifs-nemo",
+        experiment="ssp3-7.0",
+        activity="scenariomip",
+        logging_level="DEBUG",
+        sample_length=10,
+        halt_mode="always",
+        use_stream_iterator=True,
+        check_standard_compliance=True,
+        check_spatial_completeness=True,
+        check_spatial_consistency=True,
+        check_physical_plausibility=True
+    )
+
+@pytest.fixture
+def dqc_hl_oversampled():
+    return dqc_wrapper.DQCWrapper(
+        profile_path=Path(dqc_wrapper.__file__).parent / "profiles/production/ifs-nemo",
+        profiles=["hl_hourly_healpix_standard.yaml"],
+        expver="0001",
+        date="20200101",
+        model="ifs-nemo",
+        experiment="ssp3-7.0",
+        activity="scenariomip",
+        logging_level="DEBUG",
+        sample_length=50,
+        halt_mode="always",
+        use_stream_iterator=True,
+        check_standard_compliance=True,
+        check_spatial_completeness=True,
+        check_spatial_consistency=True,
+        check_physical_plausibility=True
+    )

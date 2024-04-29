@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import numpy as np
 import xarray as xr
+import smmregrid
 
 from gsv.grids import Grid
-from gsv.interpolate import smmregrid
 from gsv.exceptions import UnknownVariableError, \
                            InvalidInterpolationMethodError
 

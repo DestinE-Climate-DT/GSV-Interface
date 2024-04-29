@@ -6,8 +6,8 @@ module use /project/project_465000454/devaraju/modules/LUMI/23.03/C
 
 # Load modules
 module purge
-module load ecCodes/2.33.0-cpeCray-23.03
-module load fdb/5.11.94-cpeCray-23.03
+module load ecCodes/2.32.5-cpeCray-23.03
+module load fdb/5.11.111-cpeCray-23.03
 module load eckit/1.25.0-cpeCray-23.03
 module load metkit/1.11.0-cpeCray-23.03
 module load python-climatedt/3.11.7-cpeCray-23.03

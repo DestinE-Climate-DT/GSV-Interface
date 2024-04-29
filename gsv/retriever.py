@@ -1,19 +1,21 @@
 from typing import Dict, Tuple, List, Any, BinaryIO, Optional, Union
 from pathlib import Path
 import logging
+import os
 
 import numpy as np
 import xarray as xr
 import pyfdb
+import smmregrid
 
 
 from gsv.requests.parser import parse_request
 from gsv.requests.utils import (
     split_request, filter_request, count_combinations
 )
-from gsv.message_iterator import MessageIterator
+from gsv.iterator import MessageIterator, StreamMessageIterator
 from gsv.decoder import decode_message, decode_grid, decode_level_reader
-from gsv.interpolate import smmregrid, get_weights, get_weights_name
+from gsv.interpolate import get_weights, get_weights_name
 from gsv.grids import Grid, LonLatGrid
 from gsv.area import RectangularAreaSelector
 from gsv.fixer import Fixer
@@ -95,6 +97,7 @@ class GSVRetriever:
         self.weights = {}
         self.data_variables = {}
         self.ds = None
+        self.iterator_class = MessageIterator
         self.logger = self._get_logger(logging_level=logging_level)
 
     def _get_logger(self, logging_level):
@@ -291,9 +294,17 @@ class GSVRetriever:
         if self.datareader is None:
             raise MissingDatasetError(self)
 
-        iterator = MessageIterator(self.datareader)
+        iterator = self.iterator_class(self.datareader)
 
         for message in iterator:
+
+            # Decode grid and levels if needed
+            if self.input_grid is None:
+                self.input_grid = decode_grid(message)
+                self.level_reader = decode_level_reader(message)
+                self._get_output_grid(self.request)
+                self._get_interpolation_method(self.request)
+
             da = decode_message(message, self.input_grid, self.level_reader)
 
             if self.interpolation_method is not None:
@@ -320,6 +331,10 @@ class GSVRetriever:
                 f"Correctly decoded {da.name: <6} on level " \
                 f"{level: <6} at {timestamp}"
                 )
+
+        # Raise missing message error if no message has been decoded
+        if self.input_grid is None:
+            raise MissingGSVMessageError(self.request)
 
     def _create_dataset(self):
         """
@@ -406,7 +421,8 @@ class GSVRetriever:
         definitions=None,
         logging_level=None,
         report_valid_time=False,
-        apply_fixer=False
+        apply_fixer=False,
+        use_stream_iterator=False
         ) -> xr.Dataset:
         """
         Request GSV data as a xarray.Dataset
@@ -456,6 +472,9 @@ class GSVRetriever:
             workaround to some encoding problems on the original GRIB
             fields that could not be fixed on time for production runs.
             Default is False.
+
+        use_stream_iterator : bool
+            Docstrings
 
         Deprecated arguments
         --------------------
@@ -510,12 +529,18 @@ class GSVRetriever:
         # Retrieve data from FDB
         self.datareader = self._retrieve(self.request)
 
-        # Identify input grid from datareader
-        self._get_input_grid()
+        # Use StreamMessageIterator if requested
+        if use_stream_iterator:
+            self.logger.debug("Switching to StreamMessageIterator.")
+            self.iterator_class = StreamMessageIterator
 
-        # Set up interpolation if needed
-        self._get_output_grid(self.request)
-        self._get_interpolation_method(self.request)
+        else:
+            # Identify input grid from datareader
+            self._get_input_grid()
+
+            # Set up interpolation if needed
+            self._get_output_grid(self.request)
+            self._get_interpolation_method(self.request)
 
         # Set up area selection if needed
         self._get_output_area(self.request)
