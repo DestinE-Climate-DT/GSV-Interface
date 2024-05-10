@@ -1,0 +1,15 @@
+class: d1
+dataset: climate-dt
+activity: scenariomip
+experiment: ssp3-7.0
+model: icon
+generation: 1
+realization: 1
+resolution: high
+stream: clte
+type: fc
+expver: "0001"
+param: 167
+levtype: sfc
+date: 20300101
+time: "0000/to/2300/by/0600"

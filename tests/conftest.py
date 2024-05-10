@@ -427,6 +427,12 @@ def grib_file_grib1():
         yield f
 
 @pytest.fixture
+def grib_file_h32_ring():
+    filename = TEST_FILES / "h32_ring.grb"
+    with open(filename, 'rb') as f:
+        yield f
+
+@pytest.fixture
 def eccodes_msgid(grib_file_small):
         msgid = ecc.codes_new_from_file(grib_file_small, 0)
         yield msgid
@@ -570,6 +576,46 @@ def user_definitions(tmp_path):
     yield temp_def_file
 
 @pytest.fixture
+def request_dqc_base():
+    return {
+        "class": "d1",
+        "dataset": "climate-dt",
+        "experiment": "ssp3-7.0",
+        "activity": "scenariomip",
+        "model": "ifs-nemo",
+        "realization": 1,
+        "generation": 1,
+        "expver": "0001",
+        "type": "fc",
+        "stream": "clte",
+        "resolution": "standard",
+        "levtype": "sfc",
+        "param": "167",
+        "date": "20200201",
+        "time": "0000"
+    }
+
+@pytest.fixture
+def dqc_base():
+    return dqc_wrapper.DQCWrapper(
+        profile_path=Path(dqc_wrapper.__file__).parent / "profiles/production/ifs-nemo",
+        profiles=["sfc_hourly_healpix_standard.yaml"],
+        expver="0001",
+        date="20200101",
+        model="ifs-nemo",
+        experiment="ssp3-7.0",
+        activity="scenariomip",
+        logging_level="DEBUG",
+        sample_length=None,
+        halt_mode="end",
+        use_stream_iterator=True,
+        check_standard_compliance=True,
+        check_spatial_completeness=True,
+        check_spatial_consistency=True,
+        check_physical_plausibility=True
+    )
+
+@pytest.fixture
 def dqc_hl_full():
     return dqc_wrapper.DQCWrapper(
         profile_path=Path(dqc_wrapper.__file__).parent / "profiles/production/ifs-nemo",
@@ -628,3 +674,85 @@ def dqc_hl_oversampled():
         check_spatial_consistency=True,
         check_physical_plausibility=True
     )
+
+@pytest.fixture
+def dqc_dac_passed(dqc_base, request_dqc_base):
+    dqc = dqc_base
+    dqc.profile = dqc.profiles[0]
+    dqc.profile_status = 0
+    dqc.variable_db = dqc.read_variable_database()
+    dqc.expected_n_checked_messages = 1
+    dqc.request = request_dqc_base
+    return dqc
+
+@pytest.fixture
+def grib_file_h128_nest():
+    filename = TEST_FILES / "h128_nest.grb"
+    with open(filename, 'rb') as f:
+        yield f
+
+@pytest.fixture
+def grib_file_h128_nest_4msg():
+    filename = TEST_FILES / "h128_nest_4msg.grb"
+    with open(filename, 'rb') as f:
+        yield f
+
+@pytest.fixture
+def eccodes_msgid_h128_nest(grib_file_h128_nest):
+    msgid = ecc.codes_new_from_file(grib_file_h128_nest, 0)
+    yield msgid
+    ecc.codes_release(msgid)
+
+@pytest.fixture
+def grib_tempfile_h128_ring(grib_file_h128_nest):
+    msgid = ecc.codes_new_from_file(grib_file_h128_nest, 0)
+    ecc.codes_set(msgid, "ordering", 0)
+    output_filepath = TEST_FILES / "tempfile.grb"
+    with open(output_filepath, 'wb') as f:
+        ecc.codes_write(msgid, f)
+
+    with open(output_filepath, 'rb') as f:
+        yield f
+
+    os.remove(output_filepath)
+
+@pytest.fixture
+def grib_tempfile_wrong_bitmap(grib_file_h128_nest):
+    msgid = ecc.codes_new_from_file(grib_file_h128_nest, 0)
+    ecc.codes_set(msgid, "bitMapIndicator", 0)
+    output_filepath = TEST_FILES / "tempfile.grb"
+    with open(output_filepath, 'wb') as f:
+        ecc.codes_write(msgid, f)
+
+    with open(output_filepath, 'rb') as f:
+        yield f
+
+    os.remove(output_filepath)
+
+@pytest.fixture
+def grib_tempfile_wrong_values(grib_file_h128_nest):
+    msgid = ecc.codes_new_from_file(grib_file_h128_nest, 0)
+    values = ecc.codes_get_array(msgid, 'values')
+    values[10] = 100.0
+    ecc.codes_set_array(msgid, "values", values)
+    output_filepath = TEST_FILES / "tempfile.grb"
+    with open(output_filepath, 'wb') as f:
+        ecc.codes_write(msgid, f)
+
+    with open(output_filepath, 'rb') as f:
+        yield f
+
+    os.remove(output_filepath)
+
+@pytest.fixture
+def grib_tempfile_wrong_tables_version(grib_file_h128_nest):
+    msgid = ecc.codes_new_from_file(grib_file_h128_nest, 0)
+    ecc.codes_set(msgid, "tablesVersion", 2)
+    output_filepath = TEST_FILES / "tempfile.grb"
+    with open(output_filepath, 'wb') as f:
+        ecc.codes_write(msgid, f)
+
+    with open(output_filepath, 'rb') as f:
+        yield f
+
+    os.remove(output_filepath)

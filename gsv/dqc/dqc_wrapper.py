@@ -89,7 +89,7 @@ class DQCWrapper:
             check_spatial_consistency: bool=True,
             check_spatial_completeness: bool=True,
             check_physical_plausibility: bool=True,
-            use_stream_iterator: bool=False
+            use_stream_iterator: bool=False,
         ):
         """
         Constructor for DQCWrapper class.
@@ -228,6 +228,10 @@ class DQCWrapper:
         self.any_failed = False
 
         self.validate_halt_mode()
+        self.param_definitions = None
+
+        if self._check_standard_compliance:
+            self.param_definitions = StandardComplianceChecker.get_grib_param_definitions()
 
     def validate_halt_mode(self):
         if self.halt_mode not in {"always", "end", "off"}:
@@ -285,7 +289,8 @@ class DQCWrapper:
         
         return profiles        
 
-    def load_yaml_file(self, yaml_file: str) -> T.List[T.Dict[str, T.Any]]:
+    @staticmethod
+    def load_yaml_file(yaml_file: str) -> T.List[T.Dict[str, T.Any]]:
         """
         Load a YAML file into a dictionary.
 
@@ -401,8 +406,9 @@ class DQCWrapper:
         """
         return str({key: ecc.codes_get(msgid, key) for key in request})
 
+    @staticmethod
     def get_spatial_consistency_keys(
-            self, profile: T.Dict[str, T.Any]
+            profile: T.Dict[str, T.Any]
             ) -> T.Dict[str, T.Any]:
         """
         Get the set of key, value pairs to check Spatial Consistency.
@@ -460,7 +466,8 @@ class DQCWrapper:
 
         return spatial_consistency_keys
 
-    def read_variable_database(self) -> T.Dict[str, T.Any]:
+    @classmethod
+    def read_variable_database(cls) -> T.Dict[str, T.Any]:
         """
         Read variable database with physical plausibility data.
 
@@ -473,7 +480,7 @@ class DQCWrapper:
             Variable database loaded into a dictionary.
         """
         variable_database_path = Path(__file__).parent / "profiles/config/variables.yaml"
-        return self.load_yaml_file(variable_database_path)
+        return cls.load_yaml_file(variable_database_path)
 
     def run_message_checker(
             self,
@@ -502,7 +509,8 @@ class DQCWrapper:
 
             # Run Standard Compliance Checker
             if self._check_standard_compliance:
-                checker = StandardComplianceChecker(msgid, self.logger)
+                checker = StandardComplianceChecker(
+                    msgid, self.logger, self.param_definitions)
                 checker.run()
 
                 if checker.status == 0:
@@ -512,7 +520,7 @@ class DQCWrapper:
                     )
 
                 else:
-                    profile_status += checker.status * checker.CHECKER_CODE
+                    self.profile_status += checker.status * checker.CHECKER_CODE
                     self.any_failed = True
                     self.logger.error(
                         f"FAILED Standard compliance checker "
@@ -536,7 +544,7 @@ class DQCWrapper:
                         "Spatial Consistency checker passed")
 
                 else:
-                    profile_status += checker.status * checker.CHECKER_CODE
+                    self.profile_status += checker.status * checker.CHECKER_CODE
                     self.any_failed = True
                     self.logger.error(
                         f"FAILED Spatial Consistency checker "
@@ -558,7 +566,7 @@ class DQCWrapper:
                     )
 
                 else:
-                    profile_status += checker.status * checker.CHECKER_CODE
+                    self.profile_status += checker.status * checker.CHECKER_CODE
                     self.any_failed = True
                     self.logger.error(
                         f"FAILED Spatial Completeness checker "
@@ -582,7 +590,7 @@ class DQCWrapper:
                     )
 
                 else:
-                    profile_status += checker.status * checker.CHECKER_CODE
+                    self.profile_status += checker.status * checker.CHECKER_CODE
                     self.any_failed = True
                     self.logger.warning(
                         f"FAILED Physical Plausibility checker "
@@ -640,7 +648,7 @@ class DQCWrapper:
         for profile in self.profiles:
             # Set profile status to zero (no errors)
             self.profile = profile
-            profile_status = 0
+            self.profile_status = 0
 
             # Log start of checking
             self.logger.info(f"Checking profile {profile['file']}")
@@ -693,7 +701,7 @@ class DQCWrapper:
             data_available_checker.run()
 
             if data_available_checker.status != 0:
-                profile_status = 1
+                self.profile_status = 1
                 self.any_failed = True
                 self.logger.error(data_available_checker.err_msg)
 
@@ -751,13 +759,13 @@ class DQCWrapper:
                             )
 
                         self.logger.error(err_msg)
-                        profile_status = 1
+                        self.profile_status = 1
                         self.any_failed = True
 
                         if self.halt_mode == "always":
                             raise DQCDataAvailableError(err_msg)
 
-            if profile_status == 0:
+            if self.profile_status == 0:
                 self.logger.info(
                     f"Checker passed with profile: {profile['file']}"
                 )

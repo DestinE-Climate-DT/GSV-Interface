@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.5.0 (10-05-2024)
+
+## New features
+ - DQC Standard Compliance checks all the GRIB codes that define given paramId.
+
+## Bug fixes
+ - DQC fix Spatial Consistency Checker crashing
+
+## Testing
+ - Add unit tests for DQC runs.
+
 ## v1.4.0 (26-04-2024)
 
 ### New features
