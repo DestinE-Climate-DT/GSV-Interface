@@ -1,4 +1,5 @@
 from gsv import GSVRetriever
+from gsv.exceptions import MissingGSVMessageError
 
 
 class DataAvailableChecker:
@@ -8,11 +9,11 @@ class DataAvailableChecker:
         self.request = request
         self.logging_level = logging_level
         self.err_msg = None
-    
+
     def run(self):
         gsv = GSVRetriever(logging_level=self.logging_level)
         try:
             gsv.check_messages_in_fdb(self.request, process_request=True)
-        except Exception as e:
+        except MissingGSVMessageError as e:
             self.status = 1
-            self.err_msg = e.message
+            self.err_msg = str(e)

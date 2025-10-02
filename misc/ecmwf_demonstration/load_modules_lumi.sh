@@ -13,7 +13,7 @@ module load metkit/1.11.0-cpeCray-23.03
 module load python-climatedt/3.11.7-cpeCray-23.03
 
 # Set Production HPC FDB
-export FDB_HOME=/users/lrb_465000454_fdb
+export FDB_HOME=/appl/local/climatedt
 
 # GSV Config
 export GSV_WEIGHTS_PATH=/scratch/project_465000454/igonzalez/gsv_weights

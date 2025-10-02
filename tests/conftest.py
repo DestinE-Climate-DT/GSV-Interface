@@ -5,9 +5,12 @@ import pytest
 import numpy as np
 import xarray as xr
 import eccodes as ecc
+import yaml
 
+import gsv
 from gsv import GSVRetriever
 from gsv.dqc import dqc_wrapper
+from gsv.logger import get_logger
 from gsv.grids import LonLatGrid, HealpixGrid, UnstructuredGrid
 from gsv.requests import utils
 
@@ -222,23 +225,23 @@ def shortname_request():
     return request
 
 
+# TODO: rethink this, get_input_gird is not part of retriever
 @pytest.fixture
 def gsv_with_datareader(grib_file_small):
-    gsv = GSVRetriever()
+    gsv = GSVRetriever(logging_level="DEBUG")
     gsv.datareader = grib_file_small
-    gsv._get_input_grid()
     return gsv
 
 @pytest.fixture
 def gsv_input_grid():
-    gsv = GSVRetriever()
-    gsv.input_grid = LonLatGrid(5000, 2500)
+    gsv = GSVRetriever(logging_level="DEBUG")
+    # gsv.input_grid = LonLatGrid(5000, 2500)
     return gsv
 
 
 @pytest.fixture
 def gsv_with_data():
-    gsv = GSVRetriever()
+    gsv = GSVRetriever(logging_level="DEBUG")
     gsv.ds = xr.Dataset()
     gsv.request = basic_request
     gsv.data_variables = {"dummy": xr.Dataset()}
@@ -556,11 +559,11 @@ def grib_message_grib1(eccodes_msgid_grib1):
 
 @pytest.fixture
 def info_logger():
-    return GSVRetriever()._get_logger('INFO')
+    return get_logger(logger_name="GSVTest", logging_level='INFO')
 
 @pytest.fixture
 def debug_logger():
-    return GSVRetriever()._get_logger('DEBUG')
+    return get_logger(logger_name="GSVTest", logging_level='DEBUG')
 
 @pytest.fixture
 def default_shortname_filepath():
@@ -679,6 +682,7 @@ def dqc_hl_oversampled():
 def dqc_dac_passed(dqc_base, request_dqc_base):
     dqc = dqc_base
     dqc.profile = dqc.profiles[0]
+    dqc.profile_name = dqc.profile["file"]
     dqc.profile_status = 0
     dqc.variable_db = dqc.read_variable_database()
     dqc.expected_n_checked_messages = 1
@@ -730,10 +734,44 @@ def grib_tempfile_wrong_bitmap(grib_file_h128_nest):
     os.remove(output_filepath)
 
 @pytest.fixture
+def grib_tempfile_wrong_second_surface_ocean(grib_file_o3d):
+    msgid = ecc.codes_new_from_file(grib_file_o3d, 0)
+    # Transform output to new DestinE DGOV schema
+    ecc.codes_set(msgid, "subCentre", 1003)
+    ecc.codes_set(msgid, "tablesVersion", 31)
+    ecc.codes_set(msgid, "localTablesVersion", 1)
+    ecc.codes_set(msgid, "significanceOfReferenceTime", 2)
+    ecc.codes_set(msgid, "productionStatusOfProcessedData", 12)
+    ecc.codes_set(msgid, "destineLocalVersion", 1)
+    ecc.codes_set(msgid, "dataset", 1)
+    ecc.codes_set(msgid, "activity", 2)
+    ecc.codes_set(msgid, "experiment", 7)
+    ecc.codes_set(msgid, "generation", 1)
+    ecc.codes_set(msgid, "realization", 1)
+    ecc.codes_set(msgid, "resolution", 1)
+    ecc.codes_set(msgid, "model", 3)
+    ecc.codes_set(msgid, "marsStream", 1098)
+    # Set paramId to 263507
+    ecc.codes_set(msgid, "parameterNumber", 27)
+    # The original GRIB file contains typeOfSecondFixedSurface=168 which
+    # is not correct for param 263507, but still the paramId is correctly
+    # computed. This makes it a good test case for param definition key
+    # missmatching,
+
+    output_filepath = TEST_FILES / "tempfile.grb"
+    with open(output_filepath, 'wb') as f:
+        ecc.codes_write(msgid, f)
+
+    with open(output_filepath, 'rb') as f:
+        yield f
+
+    os.remove(output_filepath)
+
+@pytest.fixture
 def grib_tempfile_wrong_values(grib_file_h128_nest):
     msgid = ecc.codes_new_from_file(grib_file_h128_nest, 0)
     values = ecc.codes_get_array(msgid, 'values')
-    values[10] = 100.0
+    values[10] = -1.0
     ecc.codes_set_array(msgid, "values", values)
     output_filepath = TEST_FILES / "tempfile.grb"
     with open(output_filepath, 'wb') as f:
@@ -756,3 +794,127 @@ def grib_tempfile_wrong_tables_version(grib_file_h128_nest):
         yield f
 
     os.remove(output_filepath)
+
+@pytest.fixture
+def modified_definition_path():
+    tmp_def_path = Path("./tmp_defs.yaml")
+    with open(tmp_def_path, 'w') as f:
+        f.write('"2t": "1"')
+    yield tmp_def_path
+    tmp_def_path.unlink()
+
+@pytest.fixture
+def user_variables_database():
+    db_content = """167:
+      min: 0.0
+      max: 100.0"""
+    tmp_db_path = Path("./tmp_vars.yaml")
+    with open(tmp_db_path, 'w') as f:
+        f.write(db_content)
+    yield tmp_db_path
+    tmp_db_path.unlink()
+
+@pytest.fixture
+def user_variables_db_167_disabled():
+    db_content = """167:
+      check_enabled: False"""
+    tmp_db_path = Path("./tmp_vars_167_disabled.yaml")
+    with open(tmp_db_path, 'w') as f:
+        f.write(db_content)
+    yield tmp_db_path
+    tmp_db_path.unlink()
+
+@pytest.fixture
+def dqc_dac_passed_2t_disabeld(request_dqc_base, user_variables_db_167_disabled):
+    dqc = dqc_wrapper.DQCWrapper(
+        profile_path=Path(dqc_wrapper.__file__).parent / "profiles/production/ifs-nemo",
+        profiles=["sfc_hourly_healpix_standard.yaml"],
+        expver="0001",
+        date="20200101",
+        model="ifs-nemo",
+        experiment="ssp3-7.0",
+        activity="scenariomip",
+        logging_level="DEBUG",
+        sample_length=None,
+        halt_mode="end",
+        use_stream_iterator=True,
+        check_standard_compliance=True,
+        check_spatial_completeness=True,
+        check_spatial_consistency=True,
+        check_physical_plausibility=True,
+        variables_config=user_variables_db_167_disabled
+    )
+    dqc.profile = dqc.profiles[0]
+    dqc.profile_name = dqc.profile["file"]
+    dqc.profile_status = 0
+    # dqc.variable_db = dqc.read_variable_database()
+    dqc.expected_n_checked_messages = 1
+    dqc.request = request_dqc_base
+    return dqc
+
+@pytest.fixture
+def dqc_dac_passed_halt_always(request_dqc_base):
+    dqc = dqc_wrapper.DQCWrapper(
+        profile_path=Path(dqc_wrapper.__file__).parent / "profiles/production/ifs-nemo",
+        profiles=["sfc_hourly_healpix_standard.yaml"],
+        expver="0001",
+        date="20200101",
+        model="ifs-nemo",
+        experiment="ssp3-7.0",
+        activity="scenariomip",
+        logging_level="DEBUG",
+        sample_length=None,
+        halt_mode="always",
+        use_stream_iterator=True,
+        check_standard_compliance=True,
+        check_spatial_completeness=True,
+        check_spatial_consistency=True,
+        check_physical_plausibility=True,
+    )
+    dqc.profile = dqc.profiles[0]
+    dqc.profile_name = dqc.profile["file"]
+    dqc.profile_status = 0
+    dqc.expected_n_checked_messages = 1
+    dqc.request = request_dqc_base
+    return dqc
+
+@pytest.fixture
+def derived_variables_db():
+    default_db_file = Path(gsv.__file__).parent / "derived/derived_variables.yaml"
+    with open(default_db_file, 'r') as f:
+        db = yaml.safe_load(f)
+    return db
+
+@pytest.fixture
+def reference_values_2t_r360x180_nn():
+    file = TEST_FILES / "2t_r360x180_nn.nc"
+    ds = xr.open_dataset(file)
+    return ds["2t"].isel(time=0).values
+
+@pytest.fixture
+def reference_values_2t_r360x180_con():
+    file = TEST_FILES / "2t_r360x180_con.nc"
+    ds = xr.open_dataset(file)
+    return ds["2t"].isel(time=0).values
+
+@pytest.fixture
+def reference_values_avg_sithick_r360x180_nn():
+    file = TEST_FILES / "avg_sithick_r360x180_nn.nc"
+    ds = xr.open_dataset(file)
+    return ds["avg_sithick"].isel(time=0).values
+
+@pytest.fixture
+def reference_values_avg_sithick_r360x180_con():
+    file = TEST_FILES / "avg_sithick_r360x180_con.nc"
+    ds = xr.open_dataset(file)
+    return ds["avg_sithick"].isel(time=0).values
+
+@pytest.fixture
+def grib_message_100u(eccodes_msgid_inst):
+    ecc.codes_set(eccodes_msgid_inst, "paramId", 228246)
+    return ecc.codes_get_message(eccodes_msgid_inst)
+
+@pytest.fixture
+def grib_message_100v(eccodes_msgid_inst):
+    ecc.codes_set(eccodes_msgid_inst, "paramId", 228247)
+    return ecc.codes_get_message(eccodes_msgid_inst)

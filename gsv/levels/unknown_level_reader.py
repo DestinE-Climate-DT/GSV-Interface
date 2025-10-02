@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 import eccodes as ecc
 
-from gsv.levels import LevelReader
+from .level_reader import LevelReader
 
 
 @dataclass
@@ -26,7 +26,7 @@ class UnknownLevelReader(LevelReader):
             Numerical value of level key.
         """
         return ecc.codes_get(msgid, "level")
-    
+
     @property
     def units(self):
         """

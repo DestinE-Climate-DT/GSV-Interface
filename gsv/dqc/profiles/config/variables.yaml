@@ -1,170 +1,216 @@
 8:
+  check_enabled: True
   short_name: sro
   long_name: Surface runoff
   units: "m"
   boundaries: null
 9:
+  check_enabled: True
   short_name: ssro
   long_name: Sub-surface runoff
   units: "m"
   boundaries: null
 
+10:
+  check_enabled: True
+  short_name: ws
+  long_name: Wind speed
+  units: "m s**-1"
+  min: -0.000001
+  max: 1000.0
+
 60:
+  check_enabled: True
   short_name: pv
   long_name: Potencial vorticity
   units: "K m**2 kg**-1 s**-1"
   boundaries: null
 
 78:
+  check_enabled: True
   short_name: tclw
   long_name: Total column cloud liquid water
   units: "kg m**-2"
   boundaries: null
 
 79:
+  check_enabled: True
   short_name: tciw
   long_name: Total column cloud ice water
   units: "kg m**-2"
   boundaries: null
 
 129:
+  check_enabled: True
   short_name: z
   long_name: Geopotential
   units: "m**2 s**-2"
   boundaries: null
 
 130:
+  check_enabled: True
   short_name: t
   long_name: Temperature
   units: "K"
   min: 0.0
+  max: 1000.0
 
 131:
+  check_enabled: True
   short_name: u
   long_name: U component of wind
   units: "m s**-1"
-  boundaries: null
+  min: -1000.0
+  max: 1000.0
 
 132:
+  check_enabled: True
   short_name: v
   long_name: V component of wind
   units: "m s**-1"
-  boundaries: null
+  min: -1000.0
+  max: 1000.0
 
 133:
+  check_enabled: True
   short_name: q
   long_name: Specific humidity
   units: "kg kg**-1"
-  min: 0.0
+  min: -0.000001
 
 134:
+  check_enabled: True
   short_name: sp
   long_name: Surface pressure
   units: "Pa"
   boundaries: null
 
 135:
+  check_enabled: True
   short_name: w
   long_name: Vertical velocity
   units: "Pa s⁻1"
   boundaries: null
 
+136:
+  check_enabled: True
+  short_name: tcw
+  long_name: Total column water
+  units: "kg m**-2"
+  boundaries: null
+
 137:
+  check_enabled: True
   short_name: tcwv
   long_name: Total column vertically-integrated water vapour
   units: "kg m**-2"
   boundaries: null
 
 141:
+  check_enabled: True
   short_name: sd
   long_name: Snow depth
   units: "m of water equivalent"
   boundaries: null
 
 144:
+  check_enabled: True
   short_name: sf
   long_name: Snowfall
   units: "m of water equivalent"
   boundaries: null
 
 146:
+  check_enabled: True
   short_name: sshf
   long_name: Surface sensible heat flux
   units: "J m**-2"
   boundaries: null
 
 147:
+  check_enabled: True
   short_name: slhf
   long_name: Surface latent heat flux
   units: "J m**-2"
   boundaries: null
 
 148:
+  check_enabled: True
   short_name: chnk
   long_name: charnock
   units: "Numeric"
   boundaries: null
 
 151:
+  check_enabled: True
   short_name: msl
   long_name: Mean sea level
   units: "Pa"
   boundaries: null
 
 157:
+  check_enabled: True
   short_name: r
   long_name: Relative humidity
   units: "%"
-  min: 0.0
+  min: -0.000001
 
 159:
+  check_enabled: True
   short_name: blh
   long_name: Boundary layer height
   units: "m"
   boundaries: null
 
 164:
+  check_enabled: True
   short_name: tcc
   long_name: Total cloud cover
   units: "(0-1)"
-  min: 0.0
-  max: 1.0
+  min: -0.000001
+  max: 1.000001
 
 165:
+  check_enabled: True
   short_name: 10u
   long_name: 10 metre U wind component
   units: "m s**-1"
-  min: -75.0
-  max: 75.0
+  min: -1000.0
+  max: 1000.0
 
 166:
+  check_enabled: True
   short_name: 10v
   long_name: 10 metre V wind component
   units: "m s**-1"
-  min: -75.0
-  max: 75.0
+  min: -1000.0
+  max: 1000.0
 
 167:
+  check_enabled: True
   short_name: 2t
   long_name: 2 metre temperature
   units: "K"
-  min: 183.15
-  max: 343.15
+  min: 0.0
+  max: 1000.0
 
 168:
+  check_enabled: True
   short_name: 2d
   long_name: 2 metre dewpoint temperature
   units: "K"
-  min: 183.15
-  max: 343.15
+  min: 0.0
+  max: 1000.0
 
 169:
+  check_enabled: True
   short_name: ssrd
   long_name: Surface short-wave (solar) radiation downwards
   units: "J m**-2"
-  min: 0.0
+  boundaries: null
 
 172:
+  check_enabled: True
   short_name: lsm
   long_name: Land-sea mask
   units: "(0-1)"
@@ -172,123 +218,150 @@
   max: 1.0
 
 175:
+  check_enabled: True
   short_name: strd
   long_name: Surface long-wave (thermal) radiation downwards
   units: "J m**-2"
   boundaries: null
 
 176:
+  check_enabled: True
   short_name: ssr
   long_name: Surface net short-wave (solar) radiation
   units: "J m**-2"
   boundaries: null
 
 177:
+  check_enabled: True
   short_name: str
   long_name: Surface net long-wave (thermal) radiation
   units: "J m**-2"
   boundaries: null
 
 178:
+  check_enabled: True
   short_name: tsr
   long_name: Top net short-wave (solar) radiation
   units: "J m**-2"
-  min: 0.0
+  boundaries: null
 
 179:
+  check_enabled: True
   short_name: ttr
   long_name: Top net long-wave (thermal) radiation
   units: "J m**-2"
   boundaries: null
 
 180:
+  check_enabled: True
   short_name: ewss
   long_name: Time-integrated eastward turbulent surface stress
   units: "N m**-2 s"
   boundaries: null
 
 181:
+  check_enabled: True
   short_name: nsss
   long_name: Time-integrated northward turbulent surface stress
   units: "N m**-2 s"
   boundaries: null
 
 182:
+  check_enabled: True
   short_name: e
   long_name: Evaporation
   units: "m of water equivalent"
   boundaries: null
 
 186:
+  check_enabled: True
   short_name: lcc
   long_name: Low cloud cover
   units: "(0-1)"
-  min: 0.0
-  max: 1.0
+  min: -0.000001
+  max: 1.000001
 
 187:
+  check_enabled: True
   short_name: mcc
   long_name: Medium cloud cover
   units: "(0-1)"
-  min: 0.0
-  max: 1.0
+  min: -0.000001
+  max: 1.000001
 
 188:
+  check_enabled: True
   short_name: hcc
   long_name: High cloud cover
   units: "(0-1)"
-  min: 0.0
-  max: 1.0
+  min: -0.000001
+  max: 1.000001
+
+207:
+  check_enabled: True
+  short_name: 10si
+  long_name: 10 metre wind speed
+  units: "m s**-1"
+  min: -0.000001
+  max: 1000.0
 
 212:
+  check_enabled: True
   short:name: tisr
   long_name: TOA incident short-wave (solar) radiation
   units: "J m**-2"
   boundaries: null
 
 228:
+  check_enabled: True
   short_name: tp
   long_name: Total precipitation
   units: "m" 
-  min: 0.0
+  min: -0.000001
 
 235:
+  check_enabled: True
   short_name: skt
   long_name: Skin temperature
   units: "K"
-  min: 193.15
-  max: 353.15
+  min: 0.0
+  max: 1000.0
 
 246:
+  check_enabled: True
   short_name: clwc
   long_name: Specific cloud liquid water content
   units: "kg kg**-1"
   boundaries: null
 
 3073:
+  check_enabled: True
   short_name:  lcc
   long_name: Low cloud cover
   units: "%"
-  min: 0.0
-  max: 100.0
+  min: -0.000001
+  max: 100.000001
 
 3074:
+  check_enabled: True
   short_name: mcc
   long_name: Medium cloud cover
   units: "%"
-  min: 0.0
-  max: 100.0
+  min: -0.000001
+  max: 100.000001
 
 3075:
+  check_enabled: True
   short_name: hcc
   long_name: High cloud cover
   units: "%"
-  min: 0.0
-  max: 100.0
+  min: -0.000001
+  max: 100.000001
 
 
 # Not used
 140101:
+  check_enabled: True
   short_name: utaua
   long_name: U-component of atmospheric surface momentum flux
   units: "N m**-2"
@@ -296,67 +369,459 @@
 
 # Not used
 140102:
+  check_enabled: True
   short_name: vtaua
   long_name: V-component of atmospheric surface momentum flux
   units: "N m**-2"
   boundaries: null
 
+# Reduced output only
+172144:
+  check_enabled: True
+  short_name: mtsfr
+  long_name: Mean total snowfall rate
+  units: "m of water equivalent s**-1"
+  boundaries: null
+
+# Reduced output only
+172182:
+  check_enabled: True
+  short_name: erate
+  long_name: Evaporation
+  units: "m of water equivalent s**-1"
+  boundaries: null
+
+# Reduced output only
+172228:
+  check_enabled: True
+  short_name: tprate
+  long_name: Mean total precipitation rate
+  units: "m s**-1"
+  min: -0.000001
+
+228002:
+  check_enabled: True
+  short_name: orog
+  long_name: Orography
+  units: "m"
+  boundaries: null
+
+228004:
+  check_enabled: True
+  short_name: avg_2t
+  long_name: Time-mean 2 metre temperature
+  units: "K"
+  min: 0.0
+  max: 1000.0
+
+228005:
+  check_enabled: True
+  short_name: avg_10ws
+  long_name: Time-mean 10 metre wind speed
+  units: "m s**-1"
+  min: -0.000001
+  max: 1000.0
+
+# Reduced output only
+228006:
+  check_enabled: True
+  short_name: Mean total cloud cover
+  long_name: meantcc
+  units: "(0-1)"
+  min: -0.000001
+  max: 1.000001
+
 228141:
+  check_enabled: True
   short_name: sd
   long_name: Snow depth water equivalent
   units: "kg kg**-1"
   boundaries: null
 
 228144:
+  check_enabled: True
   short_name: sf
   long_name: Snowfall water equivalent
   units: "kg m**-2"
   boundaries: null
 
 228164:
+  check_enabled: True
   short_name: tcc
   long_name: Total cloud cover
   units: "%"
-  min: 0.0
-  max: 100.0
+  min: -0.000001
+  max: 100.000001
 
 228246:
+  check_enabled: True
   short_name: 100u
   long_name: 100 metre U wind component
   units: "m s**-1"
-  boundaries: null
+  min: -1000.0
+  max: 1000.0
 
 228247:
+  check_enabled: True
   short_name: 100v
   long_name: 100 metre V wind component
   units: "m s**-1"
-  boundaries: null
+  min: -1000.0
+  max: 1000.0
+
+228249:
+  check_enabled: True
+  short_name: 100si
+  long_name: 100 metre wind speed
+  units: "m s**-1"
+  min: -0.000001
+  max: 1000.0
 
 231010:
+  check_enabled: True
   short_name: surfro
   long_name: Surface runoff
   units: "kg m**-2"
   boundaries: null
 
 231012:
+  check_enabled: True
   short_name: ssurfro
   long_name: Sub-surface runoff
   units: "kg m**-2"
   boundaries: null
 
-260048:
-  short_name: tprate
-  long_name: Total precipitaion rate
+235020:
+  check_enabled: True
+  short_name: avg_surfror
+  long_name: Time-mean surface runoff rate
   units: "kg m**-2 s**-1"
   boundaries: null
 
+235021:
+  check_enabled: True
+  short_name: avg_ssurfror
+  long_name: Time-mean sub-surface runoff rate
+  units: "kg m**-2 s**-1"
+  boundaries: null
+
+235031:
+  check_enabled: True
+  short_name: avg_tsrwe
+  long_name: Time-mean total snowfall rate water equivalent
+  units: "kg m**-2 s**-1"
+  boundaries: null
+
+235033:
+  check_enabled: True
+  short_name: avg_ishf
+  long_name: Time-mean surface sensible heat flux
+  units: "W m**-2"
+  boundaries: null
+
+235034:
+  check_enabled: True
+  short_name: avg_slhtf
+  long_name: Time-mean surface latent heat flux
+  units: "W m**-2"
+  boundaries: null
+
+235035:
+  check_enabled: True
+  short_name: avg_sdswrf
+  long_name: Time-mean surface downward short-wave radiation flux
+  units: "W m**-2"
+  boundaries: null
+
+235036:
+  check_enabled: True
+  short_name: avg_sdlwrf
+  long_name: Time-mean surface downward long-wave radiation flux
+  units: "W m**-2"
+  boundaries: null
+
+235037:
+  check_enabled: True
+  short_name: avg_snswrf
+  long_name: Time-mean surface net short-wave radiation flux
+  units: "W m**-2"
+  boundaries: null
+
+235038:
+  check_enabled: True
+  short_name: avg_snlwrf
+  long_name: Time-mean surface net long-wave radiation flux
+  units: "W m**-2"
+  boundaries: null
+
+235039:
+  check_enabled: True
+  short_name: mtnswrf
+  long_name: Mean top net short-wave radiation flux
+  units: "W m**-2"
+  boundaries: null
+
+235040:
+  check_enabled: True
+  short_name: avg_tnlwrf
+  long_name: Time-mean top net long-wave radiation flux
+  units: "W m**-2"
+  boundaries: null
+
+235041:
+  check_enabled: True
+  short_name: avg_iews
+  long_name: Time-mean eastward turbulent surface stress
+  units: "N m**-2"
+  boundaries: null
+
+235042:
+  check_enabled: True
+  short_name: avg_inss
+  long_name: Time-mean northward turbulent surface stress
+  units: "N m**-2"
+  boundaries: null
+
+235043:
+  check_enabled: True
+  short_name: avg_ie
+  long_name: Time-mean moisture flux
+  units: "kg m**-2 s**-1"
+  boundaries: null
+
+235049:
+  check_enabled: True
+  short_name: avg_tnswrfcs
+  long_name: Time-mean top net short-wave radiation flux, clear sky
+  units: "W m**-2"
+  boundaries: null
+
+235050:
+  check_enabled: True
+  short_name: avg_tnlwrcs
+  long_name: Time-mean top net long-wave radiation flux, clear sky
+  units: "W m**-2"
+  boundaries: null
+
+235051:
+  check_enabled: True
+  short_name: avg_snswrfcs
+  long_name: Time-mean surface net short-wave radiation flux, clear sky
+  units: "W m**-2"
+  boundaries: null
+
+235052:
+  check_enabled: True
+  short_name: avg_snlwrcs
+  long_name: Time-mean surface net long-wave radiation flux, clear sky
+  units: "W m**-2"
+  boundaries: null
+
+235053:
+  check_enabled: True
+  short_name: avg_tdswrf
+  long_name: Time-mean top downward short-wave radiation flux
+  units: "W m**-2"
+  boundaries: null
+
+235055:
+  check_enabled: True
+  short_name: avg_tprate
+  long_name: Time-mean total precipitation rate
+  units: "kg m**-2 s**-1"
+  min: -0.000001
+
+235077:
+  check_enabled: True
+  short_name: avg_vsw
+  long_name: Time-mean volumetric soil moisture
+  units: "m**3 m**-3"
+  boundaries: null
+
+235078:
+  check_enabled: True
+  short_name: avg_sd
+  long_name: Time-mean snow depth water equivalent
+  units: "kg m**-2"
+  boundaries: null
+
+235079:
+  check_enabled: True
+  short_name: avg_skt
+  long_name: Time-mean skin temperature
+  units: "K"
+  min: 0.0
+  max: 1000.0
+
+235087:
+  check_enabled: True
+  short_name: avg_tclw
+  long_name: Time-mean total column cloud liquid water
+  units: "kg m**-2"
+  boundaries: null
+
+235088:
+  check_enabled: True
+  short_name: avg_tciw
+  long_name: Time-mean total column cloud ice water
+  units: "kg m**-2"
+  boundaries: null
+
+235100:
+  check_enabled: True
+  short_name: avg_pv
+  long_name: Time-mean potential vorticity
+  units: "K m**2 kg**-1 s**-1"
+  boundaries: null
+
+235129:
+  check_enabled: True
+  short_name: avg_z
+  long_name: Time-mean geopotential
+  units: "m**2 s**-2"
+  boundaries: null
+
+235130:
+  check_enabled: True
+  short_name: avg_t
+  long_name: Time-mean temperature
+  units: "K"
+  min: 0.0
+  max: 1000.0
+
+# Reduced output only
+235131:
+  check_enabled: True
+  short_name: avg_u
+  long_name: Time-mean U component of wind
+  units: "m s**-1"
+  min: -1000.0
+  max: 1000.0
+
+# Reduced output only
+235132:
+  check_enabled: True
+  short_name: avg_v
+  long_name: Time-mean V component of wind
+  units: "m s**-1"
+  min: -1000.0
+  max: 1000.0
+
+# Reduced output only
+235133:
+  check_enabled: True
+  short_name: avg_q
+  long_name: Time-mean specific humidity
+  units: "kg kg**-1"
+  min: -0.000001
+
+235134:
+  check_enabled: True
+  short_name: avg_sp
+  long_name: Time-mean surface pressure
+  units: "Pa"
+  boundaries: null
+
+235135:
+  check_enabled: True
+  short_name: avg_w
+  long_name: Time-mean vertical velocity
+  units: "Pa s**-1"
+  boundaries: null
+
+235136:
+  check_enabled: True
+  short_name: avg_tcw
+  long_name: Time-mean total column water
+  units: "kg m**-2"
+  boundaries: null
+
+235137:
+  check_enabled: True
+  short_name: avg_tcwv
+  long_name: Time-mean total column vertically-integrated water vapour
+  units: "kg m**-2"
+  boundaries: null
+
+# Reduced output only
+235151:
+  check_enabled: True
+  short_name: avg_msl
+  long_name: Time-mean mean sea level pressure
+  units: "Pa"
+  boundaries: null
+
+235157:
+  check_enabled: True
+  short_name: avg_r
+  long_name: Time-mean relative humidity
+  units: "%"
+  min: -0.000001
+
+# Reduced output only
+235165:
+  check_enabled: True
+  short_name: Time-mean 10 metre U wind component
+  long_name: avg_10u
+  units: "m s**-1"
+  min: -1000.0
+  max: 1000.0
+
+# Reduced output only
+235166:
+  check_enabled: True
+  short_name: Time-mean 10 metre V wind component
+  long_name: avg_10v
+  units: "m s**-1"
+  min: -1000.0
+  max: 1000.0
+
+235168:
+  check_enabled: True
+  short_name: avg_2d
+  long_name: Time-mean 2 metre dewpoint temperature
+  units: "K"
+  min: 0.0
+  max: 1000.0
+
+235288:
+  check_enabled: True
+  short_name: avg_tcc
+  long_name: Time-mean total cloud cover
+  units: "%"
+  min: -0.000001
+  max: 100.000001
+
+235246:
+  check_enabled: True
+  short_name: avg_clwc
+  long_name: Time-mean specific cloud liquid water content
+  units: "kg kg**-1"
+  boundaries: null
+
+260048:
+  check_enabled: True
+  short_name: tprate
+  long_name: Total precipitation rate
+  units: "kg m**-2 s**-1"
+  min: -0.000001
+
 260074:
+  check_enabled: True
   short_name: prmsl
   long_name: Pressure reduced to MSL
   units: Pa
   boundaries: null
 
+260199:
+  check_enabled: True
+  short_name: vsw
+  long_name: Volumetric soil moisture
+  units: "m**3 m**-3"
+  boundaries: null
+
 260259:
+  check_enabled: True
   short_name: eva
   long_name: Evaporation
   units: "kg m**-2"
@@ -364,6 +829,7 @@
 
 # ICON only
 260654:
+  check_enabled: True
   short_name: etsssr
   long_name: Time-integrated eastward turbulent surface stress due to surface roughness
   units: "N m**-2 s"
@@ -371,124 +837,164 @@
 
 # ICON only
 260655:
+  check_enabled: True
   short_name: ntsssr
   long_name: Time-integrated northward turbulent surface stress due to surface roughness
   units: "N m**-2 s"
   boundaries: null
 
 263000:
+  check_enabled: True
   short_name: avg_sithick
   long_name: Time-mean sea ice thickness
   units: "m"
   boundaries: null
 
 263001:
+  check_enabled: True
   short_name: avg_siconc
   long_name: Time-mean sea ice area fraction
   units: "Fraction"
   boundaries: null
 
 263003:
+  check_enabled: True
   short_name: avg_siue
   long_name: Time-mean eastward sea ice velocity
   units: "m s**-1"
   boundaries: null
 
 263004:
+  check_enabled: True
   short_name: avg_sivn
   long_name: Time-mean northward sea ice velocity
   units: "m s**-1"
   boundaries: null
 
 263008:
+  check_enabled: True
   short_name: avg_sivol
   long_name: Time-mean sea ice volume per unit area
   units: "m**3 m**-2"
   boundaries: null
 
 263009:
+  check_enabled: True
   short_name: avg_snvol
   long_name: Time-mean snow volume over sea ice per unit area
   units: "m**3 m**-2"
   boundaries: null
 
 263021:
+  check_enabled: True
   short_name: avg_six
   long_name: Time-mean X-component of sea ice velocity
   units: "m s**-1"
   boundaries: null
 
 263022:
+  check_enabled: True
   short_name: avg_siy
   long_name: Time-mean Y-component of sea ice velocity
   units: "m s**-1"
   boundaries: null
 
 263100:
+  check_enabled: True
   short_name: avg_sos
   long_name: Time-mean sea surface practical salinity
   units: "g kg**-1"
   boundaries: null
 
 263101:
+  check_enabled: True
   short_name: avg_tos
   long_name: Time-mean sea surface temperature
   units: "K"
-  min: 193.15
-  max: 353.15
+  min: 173.15
+  max: 1000.0
 
-# ICON only
 263114:
+  check_enabled: True
   short_name: avg_mlotst030
   long_name: Time-mean ocean mixed layer depth defined by sigma theta 0.03 kg m**-3
   units: "m"
   boundaries: null
 
 263121:
+  check_enabled: True
   short_name: avg_hc300m
   long_name: Time-mean vertically-integrated heat content in the upper 300 m
   units: "J m**-2"
   boundaries: null
 
 263122:
+  check_enabled: True
   short_name: avg_hc700m
   long_name: Time-mean vertically-integrated heat content in the upper 700 m
   units: "J m**-2"
   boundaries: null
 
+263123:
+  check_enabled: True
+  short_name: avg_hctbm
+  long_name: Time-mean total column heat content
+  units: "J m**-2"
+  boundaries: null
+
 263124:
+  check_enabled: True
   short_name: avg_zos
   long_name: Time-mean sea surface height
   units: "m"
   boundaries: null
 
 263500:
+  check_enabled: True
   short_name: avg_so
   long_name: Time-mean sea water practical salinity
   units: "g kg**-1"
   boundaries: null
 
 263501:
+  check_enabled: True
   short_name: avg_thetao
   long_name: Time-mean sea water potential temperature
   units: "K"
-  min: 0.0
+  min: 173.15
+  max: 1000.0
+
+263503:
+  check_enabled: True
+  short_name: avg_voy
+  long_name: Time-mean Y-component of sea water velocity
+  units: "m s**-1"
+  boundaries: null
+
+263504:
+  check_enabled: True
+  short_name: avg_uox
+  long_name: Time-mean X-component of sea water velocity
+  units: "m s**-1"
+  boundaries: null
 
 263505:
+  check_enabled: True
   short_name: avg_von
   long_name: Time-mean northward sea water velocity
   units: "m s**-1"
   boundaries: null
 
 263506:
+  check_enabled: True
   short_name: avg_uoe
   long_name: Time-mean eastward sea water velocity
   units: "m s**-1"
   boundaries: null
 
 263507:
+  check_enabled: True
   short_name: avg_wo
   long_name: Time-mean upward sea water velocity
   units: "m s**-1"
   boundaries: null
-

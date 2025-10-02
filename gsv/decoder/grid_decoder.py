@@ -33,7 +33,7 @@ def _read_healpix_grid(msgid: int) -> HealpixGrid:
     Read the grid information of a HEALPix grid.
 
     HEALPix grid is defined by the Nside parameter (number of pixels
-    in a side of one of the 12 primitive pixels), and ordering 
+    in a side of one of the 12 primitive pixels), and ordering
     (ordering scheme for the pixels).
 
     Arguments:
@@ -95,7 +95,7 @@ def _get_grid_reader(msgid: int) -> T.Callable:
         return _read_lonlat_grid
     elif grid_type == "healpix":
         return _read_healpix_grid
-    elif grid_type == "reduced_gg" or grid_type == "unstructured_grid":
+    elif grid_type in {"reduced_gg", "unstructured_grid"}:
         return _read_unstructured_grid
     else:
         raise InvalidSourceGridError(grid_type)

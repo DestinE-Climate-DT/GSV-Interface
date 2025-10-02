@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from gsv.levels import LevelReader
+from .level_reader import LevelReader
 
 
 @dataclass
@@ -24,7 +24,7 @@ class SurfaceLevelReader(LevelReader):
             Numerical value of the pressure level (in hPa)
         """
         return 0
-    
+
     @property
     def units(self):
         """

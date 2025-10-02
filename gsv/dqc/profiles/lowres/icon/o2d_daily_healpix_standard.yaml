@@ -1,26 +1,19 @@
-fdb5_config_file: /gpfs/scratch/dese28/dese28006/config_aina.yaml
+# Profile automatically generated with profile_generator.py based on Data Portfolio version v0.0.4
 date-format: date
 mars-keys:
-  class: d1
-  dataset: climate-dt
-  activity: CMIP6
-  experiment: hist
-  generation: 1
-  model: IFS-NEMO # To be overwritten by workflow
-  realization: 1
-  expver: a0fe  # To be overwritten by workflow
-  stream: clte
-  date: 19900101  # To be overwritten by workflow
-  resolution: standard
-  type: fc
-  levtype: o2d
-  time: "0000"
-  param:
-   - 263000  # avg_sithick
-   - 263001  # avg_siconc
-   - 263003  # avg_siue
-   - 263004  # avg_sivn
-   - 263009  # avg_snvol
-   - 263114  # ????
-   - 263124  # avg_zos
-grid: healpix-lowres
+    class: d1
+    dataset: climate-dt
+    experiment: hist  # To be overwritten by workflow
+    activity: cmip6  # To be overwritten by workflow
+    generation: 1  # To be overwritten by workflow
+    model: icon
+    realization: 1  # To be overwritten by workflow
+    expver: 0001  # To be overwritten by workflow
+    stream: clte
+    date: 19900101  # To be overwritten by workflow
+    resolution: standard
+    type: fc
+    levtype: o2d
+    time: "0000"
+    param: [263000, 263001, 263003, 263004, 263009, 263114, 263124]
+grid: H32

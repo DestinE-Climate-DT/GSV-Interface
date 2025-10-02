@@ -1,5 +1,7 @@
 from pathlib import Path
 import typing as T
+from typing import Union
+
 import yaml
 
 from gsv.exceptions import InvalidRequestError
@@ -7,7 +9,7 @@ from gsv.requests.checker import check_request
 from gsv.requests.processor import process_request
 
 
-def parse_request(request: str | T.Dict[str, T.Any],
+def parse_request(request: Union[str, T.Dict[str, T.Any]],
                   check_and_process: T.Optional[bool]=True,
                   definitions: T.Optional[str]=None
                   ) -> T.Dict[str, T.Any]:

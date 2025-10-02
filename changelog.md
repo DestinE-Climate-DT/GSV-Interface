@@ -1,14 +1,270 @@
 # Changelog
 
+## 2.9.7 (19-03-2023)
+
+### Bug fixes
+ - GSVRetriever `check_messages_in_fdb` can now handle `clte` messages where `fdb-list` reports `month` and `year` as MARS keys, in addition to the rest expected keys.
+
+
+## 2.9.6 (06-03-2023)
+
+### Bug fixes
+ - Add variable attributes and experiment related metadata to derived variables.
+
+
+## 2.9.5 (21-02-2025)
+
+### Metadata
+ - Add experiment related metadata to DataArrays: `class`, `dataset`, `experiment`, `activity`, `model`, `realization`, `generation`, `type`, `stream`, `resolution`, `expver`, `levtype`.
+
+
+## 2.9.4 (13-02-2025)
+
+### Bug fixes
+ - DQC: Update all the physical plausibility boundaries for temperature, cloud cover, humidity, wind, radiation and precipitation variables.
+
+## 2.9.3 (12-02-2025)
+
+### Bug fixes
+ - DQC: Fix destinE params crashing Standard Compliance (disable hard checks on GRIB paramId metadta).
+ - DQC: dqc-report shows a warning if DQC failed due to time limit.
+
+
+## 2.9.2 (30-01-2025)
+
+### Bug fixes
+ - DQC: Remove max boundary of 100.0 for monthly relative humidity (avg_r, 235157)
+ - Ensure all exceptions are initialized with the parent class `__init__`.
+
+## 2.9.1 (24-01-2025)
+
+### Environment
+ - Set `pyfdb` back to `0.0.3` to fix compatibility issues.
+
+### Distribution
+ - Version not available in PyPI, since `pyfdb/0.0.3` is not available.
+
+## 2.9.0 (17-01-2025)
+
+### New features
+ - Support Data Portfolio v1.2.0 with `omit-resolutions` syntax.
+ - Support reading derived variables based on varaibles on FDB.
+ - Include `100si` (228249) and `ws` (10) as derived variables.
+ - Support user defined definitions for derived variables.
+
+### Bug fixes
+ - Fix GSVInterpolator crashing when requesting conservative interpolation from HEALPix.
+ - Differentiate atmospheric and oceanic variables by checking absence of presence of mask for GSVInterpolator.
+
+### Testing
+ - Cover profile generation on unit tests.
+ - Cover derived varaibles on unit tests.
+ - Cover nearest negighbor and conservative interpolation in unit tests.
+
+### Environment
+ - Update `smmregrid` to version `0.1.0`
+ - Update `pyfdb` to version `0.1.1`
+
+### Distribution
+ - Release package on PyPI
+ - Add Apache 2.0 License
+
+## v2.8.4 (18-12-2024)
+
+### Bug fixes
+ - Fix typo in paramId for `avg_2d` from 236168 to 235168 in DQC database.
+
+## v2.8.3 (12-12-2024)
+
+### Bug fixes
+ - Fix typo in paramId for `avg_tcc` from 235228 to 235288.
+
+## v2.8.2 (28-11-2024)
+
+### Bug fixes
+ - MARS key `generation` can be updated at `DQCWrapper` initialization.
+ - Checking of GRIB key `tablesVersion` is disabled in Standard Compliance Checker
+ - All params from Destione Phase 2 portfolio are recognized by the DQC.
+ - Default shortname_to_paramid mapping updated with short names changes in ecCodes 2.39.0.
+
+## v2.8.1 (22-11-2024)
+
+### Bug fixes
+ - Remove repeated error messages in `dqc-report`.
+ - Fix regex capture of split key value pair in `dqc-report`.
+ - Group error messages by profiles in `dqc-report`.
+
+### Docs
+ - Document usage of `dqc-report` and add a bunch of examples.
+
+## v2.8.0 (21-11-2024)
+
+### New features
+ - DQC can be called with `date`/`time` on `month`/`year` profiles, and the DQC will handle the update and conversion of dates.
+ - Add requests util to convert `date`/`time` requests to `month`/`year` requests and viceversa.
+ - Profiles are generated with `date`/`time` or `month`/`year` based on the frequency of the profile, not on the type of portfolio (production/reduced).
+ - Create `dqc-report` tool to scan Autosubmit logs from the DQC for extracting useful information.
+
+### Bug fixes
+ - DQC profiles reflect the real grid in the `grid` key.
+
+### Docs
+ - Create new GGSV Interface docs based on Sphinx.
+
+
+## v2.7.2 (15-11-2024)
+
+### Bug fixes
+ - Fix bug for variables requested as integer paramID being filtering out in the resulting dataset.
+
+### Testing
+ - Reduce the amount of data needed to run the tests.
+
+
+## v2.7.1 (22-10-2024)
+
+### Changes
+ - Processed variables features is disabled by default to maintain backwards compatibility
+
+
+## v2.7.0 (18-10-2024)
+
+### New features
+ - Support reading derved variables
+
+### Bug fixes
+ - Fix bugs with exceptions not being called with the correct parameters.
+
+## v2.6.1 (07-10-2024)
+
+### Bug fixes
+ - Add all Phase2 variables to DQC database
+
+## v2.6.0 (06-09-2024)
+
+### Requirements
+ - Lower minimum Python version to 3.8
+
+## v2.5.1 (30-08-2024)
+
+### Bug fixes
+ - DQC: Remove false positive causing checks on empty data section (Physical Plausibility)
+
+## v2.5.0 (25-07-2024)
+
+### New features
+ - DQC: Add option to exclude specific profiles from `profile_path` with `exclude_profiles`.
+ - DQC fails by default if no profile is found in `profile_path`. This feature option can be disable by setting `missing_profiles_ok: True`.
+
+### Bug fixes
+ - `generate_profiles.py` validates the input for `profile_path` with several checks, to avoid deleting unwanted files.
+ - Coordinate `time` can also be taken as parallelization key for the DQC.
+
+## v2.4.0 (19-07-2024)
+
+### New features
+ - Allow `generate_profiles.py` to be called with a local Data-Portfolio repository.
+
+
+## v2.3.0 (17-07-2024)
+
+### New features
+ - Enable DQC to individually switch variables on and off for physical plausibility
+ - Add option for running `automate_profiles.py`
+
+### Miscellaneous
+ - Update DQC profiles to Data Portfolio v0.0.4
+
+## v2.2.0 (11-07-2024)
+
+### New features
+ - Enable DQC to run on `clmn` stream monthly means (with `year` and `month` keys instead of `date` and `time`)
+
+### Bug fixes
+ - Fix DQC constant field detector raising false positives.
+
+### Miscellaneous
+ - Update DQC profiles to Data Portfolio v0.0.3
+
+## v2.1.0 (09-07-2024)
+
+### New features
+ - Add automatically generated profiles based on Data Portfolio repository
+
+### Bug fixes
+ - Fix DQC false positive on empty data section
+
+
+## v2.0.5 (27-06-2024)
+
+### New features
+ - DQC detects empty data section and globally constant fields.
+ - Add DQC grid profiles for regular_ll 1 deg
+
+### Bug fixes
+ - Fix DQC additional keys feature not working
+
+### Styling
+ - Improve comments on DQC profiles
+
+
+## v2.0.4 (20-06-2024)
+
+### Tests
+ - Fix Lumi databridge paths to new /appl/ path
+
+## v2.0.3 (17-06-2024)
+
+### Miscelaneous
+ - Disable variable `2d` from DQC profiles for ICON
+
+
+## v2.0.2 (12-06-2024)
+
+### Miscelaneous
+ - All enabled DQC checks raise errors and make the job fail.
+
+## v2.0.1 (12-06-2024)
+
+### Bug fixes
+ - Change grid of lowres o3d profile from healpix-standard to healpix-lowres
+
+## v2.0.0 (12-06-2024)
+
+### New features
+ - Support swithing between FDB retrieval or Polytope retrieval via the `engine` key.
+ - Support writting directly in GRIB files via the `output_type` key.
+ - Allow `DQC` to run in parallel with multiprocessing.
+
+### Software design
+ - Factor out the `engine` module for retrieving GRIB message from different sources.
+ - Factor out the `GSVDecoder` module for converting GRIB messages into `xarray` objets.
+ - Factor out the `GSVInterpoaltor` module for interpolation features.
+ - Factor out the `logger` module to handle the log messages.:q
+
+## v1.5.2 (27-05-2024)
+
+### Bug fixes
+ - Fix error when decoding of step "0s"
+ - Fix AttributeError in FDBException, when DQC does not find any GRIB message
+
+### Testing
+ - Tests related to databridge retrieval are skipped in machines other than Lumi.
+
+## v1.5.1 (10-05-2024)
+
+### Bug fixes
+ - DQC remove lowres profiles for ifs-nemo sfc daily to avoid testing suite failing.
+
 ## v1.5.0 (10-05-2024)
 
-## New features
+### New features
  - DQC Standard Compliance checks all the GRIB codes that define given paramId.
 
-## Bug fixes
+### Bug fixes
  - DQC fix Spatial Consistency Checker crashing
 
-## Testing
+### Testing
  - Add unit tests for DQC runs.
 
 ## v1.4.0 (26-04-2024)

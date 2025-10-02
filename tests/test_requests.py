@@ -1,12 +1,14 @@
 import re
 
+from pathlib import Path
 import pytest
 
 from gsv.retriever import GSVRetriever
 from gsv.requests import checker, parser, processor
 from gsv.requests.utils import (
     split_request, filter_request, count_combinations, load_yaml,
-    convert_to_step_format, convert_to_datetime_format
+    convert_to_step_format, convert_to_datetime_format,
+    convert_date_to_monthly, convert_monthly_to_date
 )
 from gsv.exceptions import (
     InvalidRequestError, InvalidTargetGridError,
@@ -14,7 +16,7 @@ from gsv.exceptions import (
     UnexpectedKeyError, InvalidTimeError, InvalidDateError,
     UnknownVariableError, InvalidLevelError, InvalidStepError,
     InvalidAreaError, InvalidMonthError, InvalidYearError,
-    InvalidShortNameDefinitionPath
+    InvalidShortNameDefinitionPath, DateNotConvertableToMonthlyError
 )
 
 def test_split_request(basic_request):
@@ -321,6 +323,11 @@ def test_render_param():
     # Check one element creates list
     assert processor._render_params('2d') == ["168"]
 
+def test_render_param_as_grib():
+    "Check params passed as GRIB codes with either integer or string "
+    "data types are always parsed as strings."
+    params = ["165", 166, "167"]
+    assert processor._render_params(params) == ["165", "166", "167"]
 
 def test_render_param_cusom_def(user_definitions):
     short_names = ["2t", "dummy"]
@@ -471,7 +478,7 @@ def test_render_area_tuple():
 
 
 def test_load_yaml(basic_request):
-    yaml_path = "tests/request_testing.yaml"
+    yaml_path = Path(__file__).parent / "request_testing.yaml"
     loaded_request = load_yaml(yaml_path)
     assert loaded_request == basic_request
 
@@ -498,7 +505,7 @@ def test_parse_request_dict(basic_request):
 
 
 def test_parse_request_yaml(basic_request):
-    yaml_path = "tests/request_testing.yaml"
+    yaml_path = Path(__file__).parent / "request_testing.yaml"
     assert parser.parse_request(yaml_path, check_and_process=False) == basic_request
 
 
@@ -574,9 +581,110 @@ def test_default_shortnames_no_duplicates(default_shortname_filepath):
     paramids = []
 
     for line in lines:
+
+        if line.startswith("#"):
+            continue
+
         search = re.search(SHORT_NAME_PATTERN, line)
         short_names.append(search.group(1))
         paramids.append(search.group(2))
 
     assert len(short_names) == len(set(short_names))
     assert len(paramids) == len(set(paramids))
+
+def test_convert_month_to_date(fdb_new_monthly_request):
+    request = parser.parse_request(fdb_new_monthly_request)
+    reference_dates = processor._render_dates("20200201/to/20200229")
+    date_request = convert_monthly_to_date(request)
+    assert set(date_request["date"]) == set(reference_dates)
+    assert "month" not in date_request
+    assert "year" not in date_request
+
+def test_convert_month_to_date_multiple_months(fdb_new_monthly_request):
+    fdb_new_monthly_request["month"] = ["1", "02", 3, 4]
+    request = parser.parse_request(fdb_new_monthly_request)
+    reference_dates = processor._render_dates("20200101/to/20200430")
+    date_request = convert_monthly_to_date(request)
+    assert set(date_request["date"]) == set(reference_dates)
+    assert "month" not in date_request
+    assert "year" not in date_request
+
+def test_convert_month_to_date_multiple_years(fdb_new_monthly_request):
+    fdb_new_monthly_request["month"] = ["1", "02", 3, 4]
+    fdb_new_monthly_request["year"] = [2020, 2022, 2025]
+    request = parser.parse_request(fdb_new_monthly_request)
+    reference_dates = processor._render_dates("20200101/to/20200430")
+    reference_dates.extend(processor._render_dates("20220101/to/20220430"))
+    reference_dates.extend(processor._render_dates("20250101/to/20250430"))
+    date_request = convert_monthly_to_date(request)
+    assert set(date_request["date"]) == set(reference_dates)
+    assert "month" not in date_request
+    assert "year" not in date_request
+
+def test_convert_date_to_month(fdb_new_hourly_request):
+    request = parser.parse_request(fdb_new_hourly_request)
+    monthly_request = convert_date_to_monthly(request)
+    assert set(monthly_request["month"]) == {"2"}
+    assert set(monthly_request["year"]) == {"2020"}
+    assert "date" not in monthly_request
+    assert "time" not in monthly_request
+
+def test_convert_date_to_month_multiple_dates(fdb_new_hourly_request):
+    """
+    Test heteregoneous dates with partial months and mixed months in
+    different years. This should work as convert_date_to_monthly will
+    be called with strict=False by default.
+    """
+    fdb_new_hourly_request["date"] = ["20200101", 20200102, "20200201", "20200401", "20210301"]
+    request = parser.parse_request(fdb_new_hourly_request)
+    monthly_request = convert_date_to_monthly(request)
+    assert set(monthly_request["month"]) == {"1", "2", "3", "4"}
+    assert set(monthly_request["year"]) == {"2020", "2021"}
+    assert "date" not in monthly_request
+    assert "time" not in monthly_request
+
+def test_convert_date_to_month_multiple_dates_strict_false(fdb_new_hourly_request):
+    """
+    Test heteregoneous dates with partial months and mixed months in
+    different years. This should work as convert_date_to_monthly is being
+    called with strict=False explictly.
+    """
+    fdb_new_hourly_request["date"] = ["20200101", 20200102, "20200201", "20200401", "20210301"]
+    request = parser.parse_request(fdb_new_hourly_request)
+    monthly_request = convert_date_to_monthly(request, strict=False)
+    assert set(monthly_request["month"]) == {"1", "2", "3", "4"}
+    assert set(monthly_request["year"]) == {"2020", "2021"}
+    assert "date" not in monthly_request
+    assert "time" not in monthly_request
+
+def test_convert_date_to_monthly_strcit_true_fails(fdb_new_hourly_request):
+    """
+    Test heteregoneous dates with partial months and mixed months in
+    different years. This should fail as convert_date_to_monthly is being
+    called with strict=True explictly.
+    """
+    fdb_new_hourly_request["date"] = ["20200101", 20200102, "20200201", "20200401", "20210301"]
+    request = parser.parse_request(fdb_new_hourly_request)
+    with pytest.raises(DateNotConvertableToMonthlyError):
+        convert_date_to_monthly(request, strict=True)
+
+def test_convert_date_to_monthly_strict_true(fdb_new_hourly_request):
+    """
+    """
+    fdb_new_hourly_request["date"] = "20200101/to/20200430"
+    request = parser.parse_request(fdb_new_hourly_request)
+    monthly_request = convert_date_to_monthly(request, strict=True)
+    assert set(monthly_request["month"]) == {"1", "2", "3", "4"}
+    assert set(monthly_request["year"]) == {"2020"}
+    assert "date" not in monthly_request
+    assert "time" not in monthly_request
+
+def test_convert_date_to_monthly_multiple_years_strict_true(fdb_new_hourly_request):
+    fdb_new_hourly_request["date"] = "20200101/to/20200430"
+    request = parser.parse_request(fdb_new_hourly_request)
+    request["date"].extend(processor._render_dates("20210101/to/20210430"))
+    monthly_request = convert_date_to_monthly(request, strict=True)
+    assert set(monthly_request["month"]) == {"1", "2", "3", "4"}
+    assert set(monthly_request["year"]) == {"2020", "2021"}
+    assert "date" not in monthly_request
+    assert "time" not in monthly_request

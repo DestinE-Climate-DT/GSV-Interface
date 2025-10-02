@@ -55,7 +55,7 @@ def main():
     # Use production HPC FDB
     if "FDB5_CONFIG_FILE" in os.environ:
         del(os.environ["FDB5_CONFIG_FILE"])
-    os.environ["FDB_HOME"]="/users/lrb_465000454_fdb"
+    os.environ["FDB_HOME"]="/appl/local/climatedt"
 
     # Run settings
     logging_level="DEBUG"

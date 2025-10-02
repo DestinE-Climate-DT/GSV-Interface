@@ -33,12 +33,12 @@ class StreamMessageIterator():
 
     def __iter__(self):
         return self
-    
+
     def __next__(self):
         self._check_message_available()
         message = self._read_message_after_grib_header()
         return message
-    
+
     def _check_message_available(self):
         """
         Docstrings
@@ -54,7 +54,7 @@ class StreamMessageIterator():
             elif grib_header != b'GRIB':  # Skip trailing bytes after final '7777'
                 grib_header = grib_header[1:] + self.datareader.read(1)
                 n_trials +=1
-            
+
                 # Abort if too many trials
                 if n_trials > self.max_trailing_bytes:
                     raise Exception(

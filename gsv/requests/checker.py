@@ -1,4 +1,4 @@
-from typing import List, Dict
+from typing import List, Dict, Union
 from datetime import datetime
 import re
 
@@ -138,7 +138,7 @@ def check_level_valid(level: str):
             )
 
 
-def check_params(params: List[str | int],
+def check_params(params: List[Union[str, int]],
                  definitions=None
                  ):
     """
@@ -190,7 +190,7 @@ def check_params(params: List[str | int],
             )
 
 
-def check_dates(dates: List | str | int):
+def check_dates(dates: Union[List, str, int]):
     """
     Check `date` key of request.
 
@@ -277,7 +277,7 @@ def check_dates(dates: List | str | int):
         )
 
 
-def check_times(times: List | str | int):
+def check_times(times: Union[List, str, int]):
     """
     Check `time` key of request.
 
@@ -371,7 +371,7 @@ def check_times(times: List | str | int):
             )
 
 
-def check_months(months: List | str | int):
+def check_months(months: Union[List, str, int]):
     """
     Improve docstrings
     """
@@ -423,7 +423,7 @@ def check_months(months: List | str | int):
     else:
         raise InvalidMonthError(months)
 
-def check_years(years: List | str | int):
+def check_years(years: Union[List, str, int]):
     """
     Improve docstrings
     """
@@ -478,7 +478,7 @@ def check_years(years: List | str | int):
 
 # Note: this logic is basically the same as check_levelist.
 # Some refactoring needed here.
-def check_steps(steps: List | str | int):
+def check_steps(steps: Union[List, str, int]):
     """
     UPDATE DOCSTRINGS
     Check `time` key of request.
@@ -571,7 +571,7 @@ def check_levtype(levtype: str):
     if isinstance(levtype, list):
         if len(levtype) > 1:
             raise NotImplementedError(
-                f"Requesting more than one 'levtype' is not supported. " \
+                "Requesting more than one 'levtype' is not supported. " \
                 "Please, specify a unique 'levtype': 'sfc' or'pl'."
             )
         else:
@@ -587,7 +587,7 @@ def check_levtype(levtype: str):
     #     )
 
 
-def check_levelist(levelist: list | str | int):
+def check_levelist(levelist: Union[list, str, int]):
     """
     Check validity of the 'levleist' key.
 
@@ -620,7 +620,7 @@ def check_levelist(levelist: list | str | int):
         )
 
 
-def check_output_grid(grid: str | List):
+def check_output_grid(grid: Union[str, List]):
     """
     Check validity of key 'grid'
 
@@ -688,7 +688,7 @@ def check_method(method: str):
         raise InvalidInterpolationMethodError(method)
 
 
-def check_area(area: str | List):
+def check_area(area: Union[str, List]):
     """
     Check validity of key 'area'.
 
@@ -755,6 +755,7 @@ def check_area(area: str | List):
         )
     if not south >= -90.0:  # A5
         raise InvalidAreaError(
+            area,
             f"Invalid area {area}. South coordinate cannot be less than "
             f"-90.0."
         )
@@ -763,7 +764,7 @@ def check_area(area: str | List):
             area,
             f"Invalid area {area}. West coordinate cannot be less than "
             "-180.0."
-        )    
+        )
     if not east >= -180.0 or not east <= 360.0:  # A7
         raise InvalidAreaError(
             area,
@@ -871,8 +872,8 @@ def check_requested_interpolation(request):
 
     elif "method" in request:
         raise UnexpectedKeyError(
-            "method",
-            f"Interpolation method {request['method']} was requested "
+            key="method",
+            message=f"Interpolation method {request['method']} was requested "
             "without requested any target grid. Please specify 'grid' "
             "key in request for interpolation."
         )
@@ -882,7 +883,8 @@ def check_requested_area(request):
 
         if "grid" not in request:
             raise UnexpectedKeyError(
-                "Area selection is only supported for "
+                key="area",
+                message="Area selection is only supported for "
                 "LonLat interpolated requests ."
                 "Specify target output with the keyword 'grid'."
             )

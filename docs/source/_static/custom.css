@@ -1,0 +1,15 @@
+.scrollable-code {
+    max-height: 300px !important; /* Adjust this to your desired height */
+    overflow-y: auto !important;
+}
+
+.red-bold {
+    color:red;
+    font-weight: bold
+}
+
+.green-bold {
+    color:lightgreen;
+    font-weight: bold
+}
+

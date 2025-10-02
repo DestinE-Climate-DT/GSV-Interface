@@ -70,14 +70,17 @@ class RectangularAreaSelector(AreaSelector):
             west, east = 0.0, 360.0
 
         # Avoid big areas (pass to checker)
-        if all([
+        if all(
+            [
                 (east - west) % 360.0 > 180.0,
-                lon_hemisphere(west) == lon_hemisphere(east)
-            ]):
-                raise InvalidAreaError(
-                    "Areas crossing both the 0 and 180 longitude points "
-                    "cannot be selected with `gsv`. Try asking global area."
-                )
+                lon_hemisphere(west) == lon_hemisphere(east),
+            ]
+        ):
+            raise InvalidAreaError(
+                area=[north, west, south, east],
+                message="Areas crossing both the 0 and 180 longitude points "
+                "cannot be selected with `gsv`. Try asking global area."
+            )
 
         # Ensure wrapping areas follow west < east
         if west > east:
@@ -90,22 +93,22 @@ class RectangularAreaSelector(AreaSelector):
 
         self.area = north, west, south, east
 
-    def select_area(self, da: xr.DataArray):
+    def select_area(self, ds: xr.Dataset):
         north, west, south, east = self.north, self.west, self.south, self.east
 
         # Crop latitudes
-        da = da.sel(lat=(da.lat <= north) & (da.lat >= south))
+        ds = ds.sel(lat=(ds.lat <= north) & (ds.lat >= south))
 
         # Crop longitudes
         if west >= 0.0:
-            da = da.sel(lon=(da.lon >= west) & (da.lon <= east))
+            ds = ds.sel(lon=(ds.lon >= west) & (ds.lon <= east))
 
         else:
             # Roll dataset to [-180, 180) format
-            da.coords['lon'] = (da.coords['lon'] + 180.0) % 360 - 180.0
-            da = da.sortby(da.lon)
+            ds.coords["lon"] = (ds.coords["lon"] + 180.0) % 360 - 180.0
+            ds = ds.sortby(ds.lon)
 
             # Crop area
-            da = da.sel(lon=(da.lon >= west) & (da.lon <= east))
+            ds = ds.sel(lon=(ds.lon >= west) & (ds.lon <= east))
 
-        return da
+        return ds

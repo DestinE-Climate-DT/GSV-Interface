@@ -128,9 +128,6 @@ def test_select_area_east_to_west_wrap(ds_r180x91):
     assert ds.coords["lat"].values[0] == 90.0
     assert ds.coords["lat"].values[-1] == -90.0
 
-def test_select_area_east_to_west(ds_r180x91):
-    pass 
-
 def test_select_area_invalid_south_larger_than_north(ds_r180x91):  #A1
     area = [60, 0.0, 80.0, 360.0]
     with pytest.raises(InvalidAreaError):

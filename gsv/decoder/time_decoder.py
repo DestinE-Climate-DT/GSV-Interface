@@ -59,7 +59,7 @@ def read_valid_time(msgid: int) -> datetime:
         Datetime object representing the valid time.
     """
     reference_time = read_reference_time(msgid)
-    step = int(ecc.codes_get(msgid, 'step'))
+    step = ecc.codes_get(msgid, 'step', ktype=int)
     return reference_time + timedelta(hours=step)
 
 

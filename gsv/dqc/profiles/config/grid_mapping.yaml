@@ -1,6 +1,7 @@
-healpix-lowres: healpix_32_nest
-healpix-standard: healpix_128_nest
-healpix-develop: healpix_512_nest
-healpix-high: healpix_1024_nest
+H32: healpix_32_nest
+H128: healpix_128_nest
+H512: healpix_512_nest
+H1024: healpix_1024_nest
 
-regular-standard: r1440x721
+r1440x721: r1440x721
+r360x181: r360x181

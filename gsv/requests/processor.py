@@ -1,4 +1,4 @@
-from typing import List, Dict
+from typing import List, Dict, Union
 import typing as T
 from datetime import datetime, timedelta
 import re
@@ -10,7 +10,7 @@ from gsv.requests.utils import (
 
 
 def _render_params(
-        params: List[str | int] | str,
+        params: Union[List[Union[str, int]], str],
         definitions=None
         ) -> List[str]:
     """
@@ -47,12 +47,12 @@ def _render_params(
     return list(map(
         lambda param: shortname2grib[param] \
             if re.search('[a-zA-Z]', str(param)) \
-            else param,
+            else str(param),
             params
         ))
 
 
-def _render_dates(dates: List | str | int) -> List[str]:
+def _render_dates(dates: Union[List, str, int]) -> List[str]:
     """
     Convert dates into list of explicit dates if needed.
 
@@ -102,7 +102,7 @@ def _render_dates(dates: List | str | int) -> List[str]:
         return date_list
 
 
-def _render_times(times: List | str | int) -> List[str]:
+def _render_times(times: Union[List, str, int]) -> List[str]:
     """
     Convert time into list of explicit times if needed.
 
@@ -154,7 +154,7 @@ def _render_times(times: List | str | int) -> List[str]:
 
         return time_list
 
-def _render_steps(steps: List | str | int) -> List[str]:
+def _render_steps(steps: Union[List, str, int]) -> List[str]:
     """
     Convert time into list of explicit times if needed.
 
@@ -173,11 +173,11 @@ def _render_steps(steps: List | str | int) -> List[str]:
     """
     # Explicit step as int
     if isinstance(steps, int):
-        return [str(steps)]
+        return [str(int(steps))]
 
     # Explicit dates as list or tuple
     if isinstance(steps, list) or isinstance(steps, tuple):
-        return [str(step) for step in steps]
+        return [str(int(step)) for step in steps]
 
     # Implicit dates as MARS-like string
     if isinstance(steps, str):
@@ -190,7 +190,7 @@ def _render_steps(steps: List | str | int) -> List[str]:
         return [str(step) for step in range(start_step, end_step+1, step_step)]
 
 
-def _render_grid(grid: str | List):
+def _render_grid(grid: Union[str, List]):
     """
     Convert grid specification to list of floats, if needed.
 

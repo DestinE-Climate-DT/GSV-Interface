@@ -6,7 +6,7 @@ from pathlib import Path
 import eccodes as ecc
 import xarray as xr
 
-from gsv.levels import LevelReader
+from .level_reader import LevelReader
 
 
 @dataclass
@@ -27,9 +27,8 @@ class OceanLevelReader(LevelReader):
         try:
             ds = xr.open_dataset(level_file)
             list_of_levels = ds["nav_lev"].values
-            self.level_meters = {
-                index: value for index, value in enumerate(list_of_levels, 1)
-                }
+            self.level_meters = dict(enumerate(list_of_levels, 1))
+
 
         except FileNotFoundError:
             self.level_meters = None

@@ -1,13 +1,16 @@
-from typing import Dict, List
-import yaml
 from copy import deepcopy
-from datetime import datetime, timedelta
-import random
+from datetime import datetime, timedelta, date as ddate
 from pathlib import Path
+import random
+from typing import Dict, List
 
 import numpy as np
+import yaml
 
-from gsv.exceptions import InvalidShortNameDefinitionPath
+from gsv.exceptions import (
+    InvalidShortNameDefinitionPath,
+    DateNotConvertableToMonthlyError
+)
 
 
 IMPLICIT_DATE_PATTERN = r'^(\d{8})(/to/(\d{8})|/to/(\d{8})/by/(\d+))?$'
@@ -32,7 +35,7 @@ def _get_shortname_dict(definitions=None):
 
         else:
             # Add new params and overwrite existing ones
-            short_names = short_names | new_short_names
+            short_names.update(new_short_names)
 
     return short_names
 
@@ -313,6 +316,77 @@ def convert_to_datetime_format(request):
     return request
 
 
+def convert_date_to_monthly(request, strict=False):
+    """
+    Convert request format from date/time to month/year.
+
+    If multiple dates are provided, the month/year pair will be computed
+    for every element in date and repeated elements will be removed.
+
+    If strict flag is set to True, only request with full months
+    (containing all the dates for any appearing month)and with no allowed.
+    different months for different years will be allowed. This is done
+    to ensure consistency between the request and for being able to
+    recover the dates later on.
+
+    TODO: arg explanation
+    """
+    request = deepcopy(request)
+    date = deepcopy(request["date"])
+
+    if not isinstance(date, list) and not isinstance(date, tuple):
+        date = [date]
+
+    month = list(set(map(lambda x: datetime.strptime(str(x), "%Y%m%d").month, date)))
+    year = list(set(set(map(lambda x: datetime.strptime(str(x), "%Y%m%d").year, date))))
+    request["month"] = [str(m) for m in month]
+    request["year"] = [str(y) for y in year]
+
+    del(request["date"])
+    if "time" in request:
+        del(request["time"])
+
+
+    if strict:
+        full_dates = convert_monthly_to_date(request)["date"]
+        if set(date) != set(full_dates):
+            raise DateNotConvertableToMonthlyError(date)
+
+    return request
+
+def convert_monthly_to_date(request):
+    """
+    Convert request format from date/time to month/year.
+
+    Args...
+    """
+    request = deepcopy(request)
+    month, year = request["month"], request["year"]
+
+    if not isinstance(month, list) and not isinstance(month, tuple):
+        month = [month]
+
+    if not isinstance(year, list) and not isinstance(year, tuple):
+        year = [year]
+
+    dates = []
+    for y in year:
+        for m in month:
+            first_date = ddate(year=int(y), month=int(m), day=1)
+            current_date = first_date
+            for _ in range(32):  # All loops should end in at most 31 steps.
+                if current_date.month == int(m):
+                    dates.append(datetime.strftime(current_date, "%Y%m%d"))
+                    current_date = current_date + timedelta(days=1)
+                else:
+                    break
+
+    request["date"] = dates
+    del(request["month"])
+    del(request["year"])
+    return request
+
+
 def pick_random_request(request):
     """Improve function"""
     new_request = {}
@@ -338,3 +412,10 @@ def pick_random_requests(request, n_requests):
         request_list.append(pick_random_request(request))
 
     return request_list
+
+def subsample_request(request, key, n_splits, split_id):
+    new_request = deepcopy(request)
+    original_value = new_request[key]
+    new_value = original_value[split_id::n_splits]
+    new_request[key] = new_value
+    return new_request

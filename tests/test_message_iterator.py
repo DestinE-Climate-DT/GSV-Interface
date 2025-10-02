@@ -113,7 +113,7 @@ def test_skip_trailling_stream(grib_file_trailling):
     offset = iterator.datareader.tell()
     iterator._check_message_available()
     assert iterator.datareader.tell() == offset + 8
-    message = iterator._read_message_after_grib_header()
+    iterator._read_message_after_grib_header()
 
     # Test gaps bigger than 100 raise an exception
     # Test iteration ends after last message

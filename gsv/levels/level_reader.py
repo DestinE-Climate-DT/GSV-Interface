@@ -2,7 +2,6 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 import typing as T
 
-import numpy as np
 import xarray as xr
 
 
@@ -24,7 +23,7 @@ class LevelReader(ABC):
         Any
             Numerical value of the vertical level of GRIB message.
         """
-    
+
     @property
     @abstractmethod
     def units(self) -> str:
@@ -61,4 +60,3 @@ class LevelReader(ABC):
         },
         name="level"
     )
-

@@ -52,5 +52,5 @@ def lon_hemisphere(lon):
 
     if abs(lon - 360.0) < 1e-5:
         return False
-    
+
     return longitude_to_180(lon) >= 0.0

@@ -6,7 +6,6 @@ import eccodes as ecc
 import healpy as hp
 import xarray as xr
 
-from gsv.exceptions import InvalidShapeError
 from gsv.grids.grid import Grid, requires_coordinates
 
 
@@ -100,7 +99,7 @@ class HealpixGrid(Grid):
         Dictionary mapping cell coordinate and cell corner coordinate
         names to their corresponding DataArrays.
         """
-        return self.coords | self.coord_bounds
+        return dict(self.coords, **self.coord_bounds)
 
 
     def compute_coordinates(self) -> None:
@@ -121,7 +120,7 @@ class HealpixGrid(Grid):
 
         # Flatten cell number and cell corner dims. Shape(npix*4, 3)
         bounds_2d = bounds_vec.transpose(0, 2, 1).reshape(self.npix * 4, 3)
-        
+
         # Convert position vectors into lon/lat angles in degrees
         lon_flat, lat_flat = hp.vec2ang(bounds_2d, lonlat=True)
 

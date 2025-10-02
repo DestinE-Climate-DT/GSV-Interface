@@ -1,5 +1,3 @@
-import typing as T
-
 import eccodes as ecc
 
 from gsv.levels import (

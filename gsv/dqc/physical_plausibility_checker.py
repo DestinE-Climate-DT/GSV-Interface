@@ -17,6 +17,18 @@ class PhysicalPlausibilityChecker:
         param_id = ecc.codes_get(self.msgid, 'paramId')
         short_name = ecc.codes_get(self.msgid, 'shortName')
 
+        # Read values
+        values = ecc.codes_get_array(self.msgid, 'values')
+        bitmap_indicator = ecc.codes_get(self.msgid, 'bitMapIndicator')
+
+        if bitmap_indicator == 0:
+            missing_value = ecc.codes_get(self.msgid, 'missingValue')
+            values = np.ma.masked_equal(values, missing_value)
+
+
+        max_value = np.nanmax(values)
+        min_value = np.nanmin(values)
+
         try:
             variable = self.variable_db[param_id]
         except KeyError:
@@ -28,19 +40,17 @@ class PhysicalPlausibilityChecker:
             )
             return None
 
-        # If boundaries present read and process array once
-        if 'max' in variable or 'min' in variable:
-            values = ecc.codes_get_array(self.msgid, 'values')
-            bitmap_indicator = ecc.codes_get(self.msgid, 'bitMapIndicator')
+        check_enabled = variable.get("check_enabled", True)
+        if not check_enabled:
+            self.logger.debug(
+                f"Skipping physical plausability check on variable "
+                f"{param_id} [{short_name}] (check_enabled: False)"
+            )
+            return None
 
-            if bitmap_indicator == 0:
-                missing_value = ecc.codes_get(self.msgid, 'missingValue')
-                values = np.ma.masked_equal(values, missing_value)
-
-        # Check maximum value if needed             
+        # Check maximum value if needed
         if 'max' in variable:
             max_ref = variable["max"]
-            max_value = np.nanmax(values)
 
             if max_value > max_ref:
                 self.status = 1
@@ -49,10 +59,9 @@ class PhysicalPlausibilityChecker:
                     f"greater than theoretical max {max_ref}. "
                 )
 
-        # Check minimum if needed      
+        # Check minimum if needed
         if 'min' in variable:
             min_ref = variable["min"]
-            min_value = np.nanmin(values)
 
             if min_value < min_ref:
                 self.status = 1
@@ -60,4 +69,3 @@ class PhysicalPlausibilityChecker:
                     f"Unprobable value for variable {short_name}: {min_value} "
                     f"less than theoretical min {min_ref}."
                 )
-

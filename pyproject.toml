@@ -6,15 +6,16 @@ requires = [
 build-backend = "hatchling.build"
 
 [project]
-requires-python = ">=3.11"
-name = "gsv"
-description = "GSV python Interface."
-authors = [{name = "Iker Gonzalez", email = "iker.gonzalez@bsc.es"}]
+requires-python = ">=3.8"
+name = "gsv-interface"
+description = "Generic State Vector Interface for Destination Earth data."
+authors = [{name = "Iker Gonzalez-Yeregi", email = "iker.gonzalez@bsc.es"}]
 readme = "README.md"
-license = {text = "Private"}
+license = "Apache-2.0"
+keywords = ["GSV", "Generic State Vector", "Destination Earth", "Climate", "Data", "ClimateDT"]
 dynamic = ["version"]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
   "Intended Audience :: End Users/Desktop",
   "Intended Audience :: Science/Research",
@@ -25,23 +26,30 @@ classifiers = [
   "Programming Language :: Python",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.8",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Topic :: Scientific/Engineering",
   "Topic :: Software Development",
   "Topic :: Utilities",
 ]
 dependencies = [
-  "pyfdb",
+  "pyfdb@git+https://github.com/ecmwf/pyfdb.git@0.0.3", # this version is not compatible with installing from PyPI
+  # "pyfdb==0.1.1",  # Currently issues are found with this pyfdb version.
   "numpy",
   "xarray",
   "eccodes",
   "healpy",
   "dask",
   "netcdf4",
-  "cfgrib", # is this needed?
+  "cfgrib",
   "sparse",
   "cdo",
-  "smmregrid",
+  "smmregrid==0.1.0",
+  "polytope-client",
+  "pyyaml",
+  "jinja2",
 ]
 
 [project.optional-dependencies]
@@ -59,6 +67,10 @@ check = [
   "isort[colors]<6",
   # "ruff==0.0.239",
 ]
+all = ['gsv[doc,test,check]']
+
+[project.scripts]
+dqc-report = "gsv.dqc.report.dqc_report:main"
 
 [tool.hatch.version]
 source = "vcs"
@@ -80,6 +92,9 @@ include = [
 [tool.hatch.build.targets.wheel]
 packages = ["gsv"]
 
+[tool.hatch.metadata]
+allow-direct-references = true
+
 [tool.black]
 exclude = "_version.py"
 target-version = ["py38"]
@@ -87,3 +102,6 @@ target-version = ["py38"]
 [tool.isort]
 profile = "black"
 multi_line_output = 3
+
+[tool.ruff]
+line-length = 79

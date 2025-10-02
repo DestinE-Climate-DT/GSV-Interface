@@ -146,24 +146,24 @@ class InvalidInterpolationMethodError(Exception):
         super().__init__(self.message)
 
 
-class MissingDatareaderError(Exception):
+class MissingDatareaderError(Exception):  # Not called
 
     def __init__(self, gsv, message=None):
         self.gsv = gsv
         self.message = message if message else (
-            f"No data has been requested to FDB. "
-            f"Cannot get source grid."
+            "No data has been requested to FDB. "
+            "Cannot get source grid."
         )
         super().__init__(self.message)
 
 
 class MissingDatasetError(Exception):
 
-    def __init__(self, gsv, message=None):
-        self.gsv = gsv
+    def __init__(self, datareader, message=None):
+        self.datareader = datareader
         self.message = message if message else (
-            f"There is no dataset stored in object: {gsv}. "
-            f"Try to .request_data() first."
+            "None object was passed to GSVDecoder. "
+            "A valid datareader needs to be passed."
         )
         super().__init__(self.message)
 
@@ -181,15 +181,23 @@ class InvalidRequestError(Exception):
 
 class InvalidSourceGridError(Exception):
 
-    def __init__(self, grid, message=None):
-        self.grid = grid
+    def __init__(self, grid_type, message=None):
+        self.grid_type = grid_type
         self.message = message if message else (
-            f"Cannot decode message with gridType {grid}."
+            f"Cannot decode message with gridType {grid_type}."
             f"Suported grid types are r'regular_ll', 'healpix', "
             "'reduced_gg' and 'unstructured_grid'."
         )
         super().__init__(self.message)
 
+class MissingSourceGridError(Exception):
+
+    def __init__(self, message=None):
+        self.message = message if message else (
+            "Input grid is not set. Call 'set_input_grid' before "
+            "interpolating."
+        )
+        super().__init__(self.message)
 
 class UnsupportedUnstructuredGridError(Exception):
 
@@ -228,15 +236,15 @@ class MissingGridDefinitionPathError(Exception):
 
     def __init__(self, message=None):
         self.message = message if message else (
-            f"Environment variable `GRID_DEFINITION_PATH` is not "
-            f"set. This variable must point to the location of "
-            f"grid-defining netCDF files. Without this path "
-            f"Unstructured Grids cannot be decoded."
+            "Environment variable `GRID_DEFINITION_PATH` is not "
+            "set. This variable must point to the location of "
+            "grid-defining netCDF files. Without this path "
+            "Unstructured Grids cannot be decoded."
         )
         super().__init__(self.message)
 
 
-class UnsupportedTypeOfLevelError(Exception):
+class UnsupportedTypeOfLevelError(Exception):  # Not used at all
 
     def __init__(self, type_of_level, message=None):
         self.message = message if message else (
@@ -268,15 +276,16 @@ class DQCFailedError(Exception):
 
     def __init__(self, message=None):
         self.message = message if message else(
-            f"Checker stopped after checking all GRIB messages. "
-            f"Check ERROR messages in logs for more detailed info."
+            "Checker stopped after checking all GRIB messages. "
+            "Check ERROR messages in logs for more detailed info."
         )
+        super().__init__(self.message)
 
 class DQCDataAvailableError(Exception):
 
     def __init__(self, message=None):
         self.message = message if message else(
-            f"DQC: DataAvailableChecker FAILED."
+            "DQC: DataAvailableChecker FAILED."
         )
         super().__init__(self.message)
 
@@ -284,7 +293,7 @@ class DQCStandardComplianceError(Exception):
 
     def __init__(self, message=None):
         self.message = message if message else(
-            f"DQC: StandardComplianceChecker FAILED"
+            "DQC: StandardComplianceChecker FAILED"
         )
         super().__init__(self.message)
 
@@ -292,7 +301,7 @@ class DQCSpatialConsistencyError(Exception):
 
     def __init__(self, message=None):
         self.message = message if message else(
-            f"DQC: SpatialConsistencyChecker FAILED"
+            "DQC: SpatialConsistencyChecker FAILED"
         )
         super().__init__(self.message)
 
@@ -300,15 +309,17 @@ class DQCSpatialCompletenessError(Exception):
 
     def __init__(self, message=None):
         self.message = message if message else(
-            f"DQC: SpatialCompletenessChecker FAILED"
+            "DQC: SpatialCompletenessChecker FAILED"
         )
+        super().__init__(self.message)
 
 class DQCPhysicalPlausibilityError(Exception):
 
     def __init__(self, message=None):
         self.message = message if message else(
-            f"DQC: PhysicalPlausibility FAILED"
+            "DQC: PhysicalPlausibility FAILED"
         )
+        super().__init__(self.message)
 
 class InvalidShortNameDefinitionPath(Exception):
 
@@ -319,12 +330,115 @@ class InvalidShortNameDefinitionPath(Exception):
             f"valid definitions file or use the default short name "
             f"table, by not specifying any definitions."
         )
+        super().__init__(self.message)
 
 class DQCInvalidHaltModeError(Exception):
 
     def __init__(self, halt_mode, message=None):
         self.halt_mode = halt_mode
-        self.message = message if message else(
+        self.message = message if message else (
             f"Invalid value for 'halt_mode': {halt_mode}. "
             f"Valid options are: 'always, 'end' and 'off'."
         )
+        super().__init__(self.message)
+
+class NoMessageDecodedError(Exception):
+
+    def __init__(self, message=None):
+        self.message = message if message else (
+            "No message was found in datareader."
+        )
+        super().__init__(self.message)
+
+class InvalidEngineError(Exception):
+
+    def __init__(self, engine, message=None):
+        self.engine = engine
+        self.message = message if message else (
+            f"Invalid option for engine: {engine}"
+            f"Valid options are: 'fdb' and 'polytope'."
+
+        )
+        super().__init__(self.message)
+
+class InvalidOutputTypeError(Exception):
+
+    def __init__(self, output_type, message=None):
+        self.engine = output_type
+        self.message = message if message else (
+            f"Invalid option for output_type: {output_type}"
+            f"Valid options are: 'xarray' and 'grib'"
+        )
+        super().__init__(self.message)
+
+class UnknownLevtypeError(Exception):
+
+    def __init__(self, levtype, message=None):
+        self.levtype = levtype
+        self.message = message if message else (
+            f"Unknown levtype: {levtype}. "
+            f"Valid options are: 'sfc', 'pl', 'o2d', 'o3d', 'hl', and 'sol'."
+        )
+        super().__init__(self.message)
+
+class DQCMissingProfilesError(Exception):
+
+    def __init__(self, profile_path, profiles, exclude_profiles, message=None):
+        self.profile_path = profile_path
+        self.profiles = profiles
+        self.exclude_profiles = exclude_profiles
+        self.message = message if message else (
+            f"Could not find any profile YAML file in profile_path: "
+            f"{profile_path}."
+            f"(profiles: {profiles})"
+            f"(exlice_profiles: {exclude_profiles})"
+        )
+        super().__init__(self.message)
+
+class DQCInvalidProfilesSpecificationError(Exception):
+
+    def __init__(self, profile_path, profiles, exclude_profiles, message=None):
+        self.profile_path = profile_path
+        self.profiles = profiles
+        self.exclude_profiles = exclude_profiles
+        self.message = message if message else (
+            f"Arguments 'profiles' and 'exclude_profiles' cannot be "
+            f"simultaneously speficied. At least one of then must be "
+            f"None:\n"
+            f"profile_path: {profile_path}\n"
+            f"profiles: {profiles}\n"
+            f"exclude_profiles: {exclude_profiles}\n"
+        )
+        super().__init__(self.message)
+
+class DQCMissingStartDateError(Exception):
+
+    def __init__(self, message=None):
+        self.message = message if message else (
+            "Start date is missing."
+        )
+        super().__init__(self.message)
+
+class DateNotConvertableToMonthlyError(Exception):
+
+    def __init__(self, date, message=None):
+        self.date = date
+        self.message = message if message else (
+            f"Date list: {date} cannot be converted to monthly format."
+            f"Check that the following conditions are met:\n"
+            f"  1. No dates missing for any present month.\n"
+            f"  2. All years have the same set of months.\n"
+        )
+        super().__init__(self.message)
+
+class DQCInconsistentDateUpdateRequestedError(Exception):
+
+    def __init__(self, keys_to_update, message=None):
+        self.keys_to_update = keys_to_update
+        self.message = message if message else (
+            f"Inconsistent date keys requested: {keys_to_update} "
+            f"for updating DQC profile time coordinates. "
+            f"Keys 'date' and 'time' cannot be mixed with "
+            f"keys 'year', and 'month'. Please use only one set of keys."
+        )
+        super().__init__(self.message)

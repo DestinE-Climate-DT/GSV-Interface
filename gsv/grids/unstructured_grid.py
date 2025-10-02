@@ -82,7 +82,7 @@ class UnstructuredGrid(Grid):
         CDO grid identifier.
         """
         return self.grid_name
-    
+
     @property
     @requires_coordinates
     def npix(self) -> int:
@@ -121,7 +121,7 @@ class UnstructuredGrid(Grid):
         return {
             "lon": lon,
             "lat": lat
-        }        
+        }
 
 
     @property
@@ -155,7 +155,7 @@ class UnstructuredGrid(Grid):
         Dictionary mapping cell coordinate and cell corner coordinate
         names to their corresponding DataArrays.
         """
-        return self.coords | self.coord_bounds
+        return dict(self.coords, **self.coord_bounds)
     
     def compute_coordinates(self) -> None:
         """
@@ -168,7 +168,7 @@ class UnstructuredGrid(Grid):
             raise UnsupportedUnstructuredGridError(
                 self.grid_id, self.GRID_DEFINITIONS.keys
             )
-        
+
         grid_filename = self.GRID_DEFINITIONS[self.grid_name]
 
         # Include exception for file not found
@@ -216,7 +216,7 @@ class UnstructuredGrid(Grid):
             raise InvalidShapeError(self.grid_id, self.npix, len(values))
 
         return values
-    
+
     def reshape_for_xarray(self, values: np.ndarray) -> np.ndarray:
         """
         Reshape the default values matrix to fit into the

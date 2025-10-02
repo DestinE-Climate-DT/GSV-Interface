@@ -4,9 +4,11 @@ import numpy as np
 import xarray as xr
 import eccodes as ecc
 
-from gsv.decoder import (
-    read_grid, get_level_reader, read_time_coords, read_attributes
-)
+from gsv.decoder.grid_decoder import read_grid
+from gsv.decoder.level_decoder import get_level_reader
+from gsv.decoder.time_decoder import read_time_coords
+from gsv.decoder.attribute_decoder import read_attributes
+
 from gsv.grids import Grid
 from gsv.levels import LevelReader, SurfaceLevelReader
 
@@ -74,17 +76,17 @@ def decode_message(
     attrs = read_attributes(msgid, grid)
 
     # Create Xarray Metadata
-    coords = time_coords | {
+    coords = dict(time_coords, **{
         "level": level,
         **spatial_coords
-    }
+    })
     dims = grid.dims
 
     # Reshape values for xarray
     values = grid.reshape_for_xarray(values)
     da = xr.DataArray(
         data=values, dims=dims, coords=coords, name=short_name ,attrs=attrs
-        )    
+        )
 
     # Flatten if variable is 2D
     if isinstance(level_reader, SurfaceLevelReader):

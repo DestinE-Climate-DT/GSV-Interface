@@ -14,7 +14,7 @@ class SpatialConsistencyChecker:
     
     def run(self):
         for key, ref_value in self.keys.items():
-            grib_value = ecc.codes_get(self.msgid, key)
+            grib_value = ecc.codes_get(self.msgid, key)  # TODO: factor out this line to better test gridName
 
             # Workaround to remove _T/W/V/F suffix in eORCA grids
             if key == "gridName" and "eORCA" in grib_value:

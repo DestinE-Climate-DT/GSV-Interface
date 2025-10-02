@@ -1,20 +1,24 @@
-import os
-import inspect
 from copy import deepcopy
+import collections.abc
+import inspect
+import os
+from pathlib import Path
 import typing as T
 
-import yaml
 import eccodes as ecc
-from pathlib import Path
+import yaml
 
 from gsv import GSVRetriever
 from gsv import __version__ as gsv_version
 from gsv.iterator import MessageIterator, StreamMessageIterator
+from gsv.requests.checker import check_requested_dates
 from gsv.requests.parser import parse_request
 from gsv.requests.utils import (
     convert_to_step_format,
+    convert_date_to_monthly,
     count_combinations,
-    pick_random_requests
+    pick_random_requests,
+    subsample_request
 )
 from gsv.exceptions import (
     DQCDataAvailableError,
@@ -23,8 +27,14 @@ from gsv.exceptions import (
     DQCSpatialCompletenessError,
     DQCPhysicalPlausibilityError,
     DQCInvalidHaltModeError,
-    DQCFailedError
+    DQCFailedError,
+    DQCMissingProfilesError,
+    DQCInvalidProfilesSpecificationError,
+    DQCMissingStartDateError,
+    DQCInconsistentDateUpdateRequestedError
 )
+from gsv.logger import get_logger
+
 from .data_available_checker import DataAvailableChecker
 from .standard_compliance_checker import StandardComplianceChecker
 from .spatial_consistency_checker import SpatialConsistencyChecker
@@ -71,15 +81,19 @@ class DQCWrapper:
             self,
             profile_path: str,
             profiles: T.Optional[T.List[str]]=None,
+            exclude_profiles: T.Optional[T.List[str]]=None,
             expver: T.Optional[str]=None,
             date: T.Optional[str]=None,
             time: T.Optional[str]=None,
+            year: T.Optional[str]=None,
+            month: T.Optional[str]=None,
             start_date: T.Optional[str]=None,
-            start_time: str="0000",
+            start_time: str="0000", # This should be reseted to None
             model: str="IFS-NEMO",
             experiment: str='hist',
             activity: str='CMIP6',
             realization: int=1,
+            generation: T.Optional[int]=None,
             additional_keys:  T.Optional[T.Dict[str, T.Any]]=None,
             logging_level: str="DEBUG",
             fdb5_config_file: T.Optional[str]=None,
@@ -90,6 +104,9 @@ class DQCWrapper:
             check_spatial_completeness: bool=True,
             check_physical_plausibility: bool=True,
             use_stream_iterator: bool=False,
+            variables_config=None,
+            n_proc=1,
+            proc_id=0
         ):
         """
         Constructor for DQCWrapper class.
@@ -119,6 +136,8 @@ class DQCWrapper:
             Implicit times for the period of data being checked. This
             overwrites the `time` key defined in the profile. If not
             provided the `time` key defined in the profile is used.
+
+        TODO update docstrigns
 
         start_date: str (optional)
             Start date of the experiment for the data being checked.
@@ -151,6 +170,13 @@ class DQCWrapper:
             Number of the ensemble member to be checked. This
             overwrittes the `realization` key defined in the profiles.
             If not provided 1 is asumed.
+
+        generation: int (optional)
+            Number of the destine generation of the data being checked.
+            All ClimateDT Phase 1 data is generation 1. Current Phase 2
+            data is generation 2. This overwrites the `generation` key
+            in the profiles. If not provided, the `generation` key in
+            the profile is used.
 
         additional_keys: dict (optional)
             Additional MARS keys to overwrites the ones defined in
@@ -204,18 +230,21 @@ class DQCWrapper:
             If False, normal MessageIterator will be used.
          """
         self.logging_level = logging_level
-        self.logger = GSVRetriever(logging_level=self.logging_level).logger
+        self.logger = get_logger(logger_name=f"DQC-{proc_id+1}/{n_proc}", logging_level=self.logging_level)
         self.profile_path = profile_path
-        self.profiles = self.get_data_profiles(profile_path, profiles)
+        self.profiles = self.get_data_profiles(profile_path, profiles, exclude_profiles)
         self.expver = expver
         self.date = date
         self.time = time
+        self.year = year
+        self.month = month
         self.start_date = start_date
         self.start_time = start_time
         self.model = model
         self.experiment = experiment
         self.activity = activity
         self.realization = realization
+        self.generation = generation
         self.additional_keys  = additional_keys
         self.fdb5_config_file = fdb5_config_file
         self.sample_length = sample_length
@@ -226,9 +255,13 @@ class DQCWrapper:
         self._check_physical_plausibility = check_physical_plausibility
         self.use_stream_iterator = use_stream_iterator
         self.any_failed = False
+        self.variables_config=variables_config
+        self.n_proc=n_proc
+        self.proc_id=proc_id
 
         self.validate_halt_mode()
         self.param_definitions = None
+        self.variable_db = self.read_variable_database(user_db_path=self.variables_config)
 
         if self._check_standard_compliance:
             self.param_definitions = StandardComplianceChecker.get_grib_param_definitions()
@@ -240,7 +273,10 @@ class DQCWrapper:
             )
 
     def get_data_profiles(
-            self, profile_path: str, profiles: T.Optional[T.List[str]]
+            self,
+            profile_path: str,
+            profiles: T.Optional[T.List[str]],
+            exclude_profiles: T.Optional[T.List[str]],
             ) -> T.List[T.Dict]:
         """
         Get a list of data profiles in dictionary form.
@@ -265,13 +301,30 @@ class DQCWrapper:
         List[Dict]
             List of loaded profile paths in Dictionary form.
         """
+        # Complain if both profiles and exclude_profiles are defined
+        if profiles is not None and exclude_profiles is not None:
+            raise DQCInvalidProfilesSpecificationError(profile_path, profiles, exclude_profiles)  # TOFIX: Exception not checked
+
         if profiles is None:
             profile_files = list(Path(profile_path).glob('*.yaml'))
         else:
             profile_files = [
                 Path(profile_path) / profile for profile in profiles
                 ]
-        
+
+        # Filter out profiles in exclude profiles
+        # TODO: some logs to tell which profiles have been removed
+        if exclude_profiles:
+            filtered_profiles = []
+            for p in profile_files:
+                if p.name in exclude_profiles:
+                    self.logger.warning(
+                        f"Excluding profile {p}"
+                    )
+                else:
+                    filtered_profiles.append(p)
+            profile_files = filtered_profiles
+
         # Open and read files
         profiles = []
         for profile in profile_files:
@@ -284,10 +337,13 @@ class DQCWrapper:
                 self.logger.warning(
                     f"Could not find file {profile}. File will be skipped."
                 )
-            
-            # Add exception for wrong formatted YAML
-        
-        return profiles        
+
+            # TODO: Add exception for wrong formatted YAML
+
+        if not profiles:
+            raise DQCMissingProfilesError(profile_path, profiles, exclude_profiles=None)
+
+        return profiles
 
     @staticmethod
     def load_yaml_file(yaml_file: str) -> T.List[T.Dict[str, T.Any]]:
@@ -306,7 +362,17 @@ class DQCWrapper:
         with open(yaml_file, 'r') as f:
             db = yaml.safe_load(f)
         return db
-    
+
+    @classmethod
+    def update_variables_database(cls, default_db, user_db):
+        default_db = deepcopy(default_db)
+        for key, value in user_db.items():
+            if isinstance(value, collections.abc.Mapping):
+                default_db[key] = cls.update_variables_database(default_db.get(key, {}), value)
+            else:
+                default_db[key] = value
+        return default_db
+
     def update_expver(self, request: T.Dict[str, T.Any]) -> T.Dict[str, T.Any]:
         """
         Update the `expver` key of the request.
@@ -339,28 +405,51 @@ class DQCWrapper:
         Dict
             Request with the updated key.
         """
-        if self.date is not None:
-            request["date"] = self.date
+        valid_keys = {"date", "time", "year", "month"}
+        new_date_request = {key: getattr(self, key) for key in valid_keys if getattr(self, key) is not None}
 
-        # For monthly means this needs to be redesigned
-        return request
+        if "date" in new_date_request or "time" in new_date_request:
+            if "month" in new_date_request or "year" in new_date_request:
+                raise DQCInconsistentDateUpdateRequestedError(new_date_request)
 
-    def update_time(self, request: T.Dict[str, T.Any]) -> T.Dict[str, T.Any]:
-        """
-        Update the `time` key of the request.
+            if "date" in new_date_request:
+                request["date"] = new_date_request["date"]
 
-        Arguments
-        ---------
-        request: Dict
-            Request to be updated.
+            if "time" in new_date_request:
+                request["time"] = new_date_request["time"]
+            else:
+                if "time" not in request:  # Add default time for clmn profiles updated with date and time
+                    request["time"] = "0000"
 
-        Returns
-        -------
-        Dict
-            Request with the updated key.
-        """
-        if self.time is not None:
-            request["time"] = self.time
+            if "month" in request:
+                del request["month"]
+
+            if "year" in request:
+                del request["year"]
+
+        # Rethink if this is a good approach
+        if "month" in new_date_request or "year" in new_date_request:
+
+            if "date" in request or "time" in request:
+                raise DQCInconsistentDateUpdateRequestedError(
+                    new_date_request,
+                    f"Cannot overwrite keys {new_date_request} for a "
+                    f"request that contains 'date' and 'time' keys. "
+                    f"Original request: {request}."
+                )
+
+            if "month" in new_date_request:
+                request["month"] = new_date_request["month"]
+
+            if "year" in new_date_request:
+                request["year"] = new_date_request["year"]
+
+            if "date" in request:
+                del request["date"]
+
+            if "time" in request:
+                del request["time"]
+
         return request
 
     def convert_to_steps(
@@ -382,7 +471,10 @@ class DQCWrapper:
             Request converted to step format.
         """
         if self.start_date is None:
-            raise Exception("Missing start date cannot compute steps")
+            raise DQCMissingStartDateError(
+                "Missing start date. Request cannot be converted to "
+                "step format."
+                )
         request = convert_to_step_format(
             request, start_date=self.start_date, start_time=self.start_time
             )
@@ -450,7 +542,7 @@ class DQCWrapper:
             elif levtype in {"o2d", "o3d"}:
                 native_grid = f"{model.lower()}-ocean"
             else:
-                raise Exception(f"Levtype {levtype} not recognized")
+                raise Exception(f"Levtype {levtype} not recognized")  # TOFIX: Exception not checked
 
             grid_profile = (
                 grid_root_path / grid_mapping[grid][native_grid]
@@ -467,7 +559,7 @@ class DQCWrapper:
         return spatial_consistency_keys
 
     @classmethod
-    def read_variable_database(cls) -> T.Dict[str, T.Any]:
+    def read_variable_database(cls, user_db_path=None) -> T.Dict[str, T.Any]:
         """
         Read variable database with physical plausibility data.
 
@@ -479,8 +571,43 @@ class DQCWrapper:
         Dict
             Variable database loaded into a dictionary.
         """
-        variable_database_path = Path(__file__).parent / "profiles/config/variables.yaml"
-        return cls.load_yaml_file(variable_database_path)
+        default_variable_database_path = Path(__file__).parent / "profiles/config/variables.yaml"
+        default_db = cls.load_yaml_file(default_variable_database_path)
+
+        if user_db_path is not None:
+            user_db = cls.load_yaml_file(user_db_path)
+        else:
+            user_db = {}
+
+        return cls.update_variables_database(default_db, user_db)
+
+    def get_updated_request(self, profile):
+        """
+        Docstrings
+        """
+        # Get and update Request
+        request = deepcopy(profile["mars-keys"])
+        request = self.update_expver(request)
+        request = self.update_date(request)  # Updates date, time, month and year
+        request["model"] = self.model
+        request["experiment"] = self.experiment
+        request["activity"] = self.activity
+        request["realization"] = self.realization
+
+        if self.generation is not None:  # Only update generation if requested.
+            request["generation"] = self.generation
+
+        # Process request
+        request = parse_request(request)
+
+        # Transform request if needed
+        if profile["date-format"] == "step":
+            request = self.convert_to_steps(request)
+
+        if profile["date-format"] == "month" and "date" in request:
+            request = convert_date_to_monthly(request, strict=True)
+
+        return request
 
     def run_message_checker(
             self,
@@ -516,15 +643,15 @@ class DQCWrapper:
                 if checker.status == 0:
                     self.logger.debug(
                         f"Message {i}/{total_messages}: "
-                        "Standard Compliance checker passed"
+                        "Standard Compliance Checker passed"
                     )
 
                 else:
                     self.profile_status += checker.status * checker.CHECKER_CODE
                     self.any_failed = True
                     self.logger.error(
-                        f"FAILED Standard compliance checker "
-                        f"with request {msg_str}. {checker.err_msg}"
+                        f"FAILED Standard Compliance checker "
+                        f"for profile {self.profile_name}. {checker.err_msg}"
                     )
 
                     if self.halt_mode == "always":
@@ -532,7 +659,7 @@ class DQCWrapper:
 
             # Run Spatial Consistency Checker
             if self._check_spatial_consistency:
-                spatial_consistency_keys = self.get_spatial_consistency_keys(self.profile) ## TODO: exception for grid missing in profile
+                spatial_consistency_keys = self.get_spatial_consistency_keys(self.profile)  # TODO: exception for grid missing in profile
                 checker = SpatialConsistencyChecker(
                     msgid, spatial_consistency_keys, self.logger
                 )
@@ -541,14 +668,14 @@ class DQCWrapper:
                 if checker.status == 0:
                     self.logger.debug(
                         f"Message {i}/{total_messages}: "
-                        "Spatial Consistency checker passed")
+                        "Spatial Consistency Checker passed")
 
                 else:
                     self.profile_status += checker.status * checker.CHECKER_CODE
                     self.any_failed = True
                     self.logger.error(
-                        f"FAILED Spatial Consistency checker "
-                        f"with request {msg_str}. {checker.err_msg}"
+                        f"FAILED Spatial Consistency Checker "
+                        f"for profile {self.profile_name}. {checker.err_msg}"
                     )
 
                     if self.halt_mode == "always":
@@ -562,15 +689,15 @@ class DQCWrapper:
                 if checker.status == 0:
                     self.logger.debug(
                         f"Message {i}/{total_messages}: "
-                        "Spatial Completeness checker passed"
+                        "Spatial Completeness Checker passed"
                     )
 
                 else:
                     self.profile_status += checker.status * checker.CHECKER_CODE
                     self.any_failed = True
                     self.logger.error(
-                        f"FAILED Spatial Completeness checker "
-                        f"with request {msg_str}. {checker.err_msg}"
+                        f"FAILED Spatial Completeness Checker "
+                        f"for profile {self.profile_name}. {checker.err_msg}"
                     )
 
                     if self.halt_mode == "always":
@@ -586,15 +713,15 @@ class DQCWrapper:
                 if checker.status == 0:
                     self.logger.debug(
                         f"Message {i}/{total_messages}: "
-                        "Physical Plausibility checker passed"
+                        "Physical Plausibility Checker passed"
                     )
 
                 else:
                     self.profile_status += checker.status * checker.CHECKER_CODE
                     self.any_failed = True
-                    self.logger.warning(
-                        f"FAILED Physical Plausibility checker "
-                        f"with request {msg_str}. {checker.err_msg}"
+                    self.logger.error(
+                        f"FAILED Physical Plausibility Checker "
+                        f"for profile {self.profile_name}. {checker.err_msg}"
                     )
 
                     if self.halt_mode == "always":
@@ -648,6 +775,7 @@ class DQCWrapper:
         for profile in self.profiles:
             # Set profile status to zero (no errors)
             self.profile = profile
+            self.profile_name = profile['file'].name
             self.profile_status = 0
 
             # Log start of checking
@@ -656,29 +784,20 @@ class DQCWrapper:
             # Parse FDB5_CONFIG_FILE from model
             if self.fdb5_config_file is not None:
                 os.environ["FDB5_CONFIG_FILE"] = self.fdb5_config_file
-        
-            # Get and update Request
-            request = deepcopy(profile["mars-keys"])
-            request = self.update_expver(request)
-            request = self.update_date(request)
-            request = self.update_time(request)
-            request["model"] = self.model
-            request["experiment"] = self.experiment
-            request["activity"] = self.activity
-            request["realization"] = self.realization
 
-            # Read variables database
-            self.variable_db = self.read_variable_database()
+            # # Get and update Request
+            request = self.get_updated_request(profile)
 
-            # Process request
-            request = parse_request(request)
+            # Split request for processor
+            key_length = {k: count_combinations(request, [k]) for k in request}
+            parallel_key = max(key_length, key=key_length.get)
+            request = subsample_request(request, parallel_key, self.n_proc, self.proc_id)
+            if not request[parallel_key]:  # Check if this is even possible
+                continue
 
-            if profile["date-format"] == "step":
-                request = self.convert_to_steps(request)
-
-            # Update other extra keys
+            # Update other extra keys  # TODO: remove this and force updating through API
             if self.additional_keys  is not None:
-                request = request.update(self.additional_keys)
+                request.update(self.additional_keys)
 
             # Get expected number of messages
             self.n_messages = count_combinations(request, GSVRetriever.MARS_KEYS)
@@ -703,10 +822,13 @@ class DQCWrapper:
             if data_available_checker.status != 0:
                 self.profile_status = 1
                 self.any_failed = True
-                self.logger.error(data_available_checker.err_msg)
+                self.logger.error(
+                    f"FAILED Data Availability Checker "
+                    f"for profile {self.profile_name}. {data_available_checker.err_msg}"
+                )
 
                 if self.halt_mode == "always":
-                    raise DQCDataAvailableError(data_available_checker.err_msg)
+                    raise DQCDataAvailableError(data_available_checker.err_msg)  # TOFIX: Exception not checked
 
             else:  # Report data available checker passed
                 self.logger.info(
@@ -743,14 +865,14 @@ class DQCWrapper:
                     if self.n_checked_messages != self.expected_n_checked_messages:
                         if self.current_sample_length is None:
                             err_msg = (
-                                f"DataAvailableChecker: {self.n_messages} "
+                                f"{self.n_messages} "
                                 f"were detected by fdb-list but only "
                                 f"{self.n_checked_messages} were retrieved "
                                 f"by fdb-read."
                             )
                         else:
                             err_msg = (
-                                f"DataAvailableChecker: A sample length of "
+                                f"A sample length of "
                                 f"{self.current_sample_length} messages was "
                                 f"requested for checking but only "
                                 f"{self.n_checked_messages} were read with "
@@ -758,28 +880,36 @@ class DQCWrapper:
                                 f"fdb-list could not be retrieved by fdb-read."
                             )
 
-                        self.logger.error(err_msg)
+                        self.logger.error(
+                            f"FAILED Data Availability Checker "
+                            f"for profile {self.profile_name}. {data_available_checker.err_msg}"
+                        )
                         self.profile_status = 1
                         self.any_failed = True
 
                         if self.halt_mode == "always":
-                            raise DQCDataAvailableError(err_msg)
+                            raise DQCDataAvailableError(err_msg)  # TOFIX: Exception not checked
 
             if self.profile_status == 0:
                 self.logger.info(
-                    f"Checker passed with profile: {profile['file']}"
+                    f"Checker passed with profile: {profile['file']} (split key: {parallel_key}). Request: {request}"
                 )
             else:
                 self.logger.error(
-                    f"Checker failed with profile: {profile['file']}"
+                    f"Checker failed with profile: {profile['file']} (split key: {parallel_key}). Request: {request}"
                 )
 
-        # Report general result
+        self.report_general_result()
+
+    def report_general_result(self):
+        """
+        Report general result of the DQC run.
+        """
         if self.any_failed:
             if self.halt_mode == "end":
                 err_msg = (
-                    f"Checker stopped after checking all GRIB messages. "
-                    f"Check ERROR messages in logs for more detailed info."
+                    "Checker stopped after checking all GRIB messages. "
+                    "Check ERROR messages in logs for more detailed info."
                 )
                 self.logger.error(err_msg)
                 raise DQCFailedError(err_msg)

@@ -7,7 +7,7 @@ class AreaSelector(ABC):
     def select_area(self, ds):
         """
         Select a given area from the global dataset.
-        
+
         The specific implementaiton of the method depends on the
         type of the area selector.
 

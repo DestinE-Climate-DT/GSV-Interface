@@ -1,23 +1,20 @@
-fdb5_config_file: /gpfs/scratch/dese28/dese28006/config_aina.yaml
+# Profile automatically generated with profile_generator.py based on Data Portfolio version v0.0.4
 date-format: date
 mars-keys:
-  class: d1
-  dataset: climate-dt
-  activity: CMIP6
-  experiment: hist
-  generation: 1
-  model: IFS-FESOM # To be overwritten by workflow
-  realization: 1
-  expver: a0fe  # To be overwritten by workflow
-  stream: clte
-  date: 19900101  # To be overwritten by workflow
-  resolution: standard
-  type: fc
-  levtype: hl
-  time: 0000/to/2300/by/0100
-  levelist:
-   - 100
-  param:
-   - 228246  # 100u
-   - 228247  # 100v
-grid: healpix-standard
+    class: d1
+    dataset: climate-dt
+    experiment: hist  # To be overwritten by workflow
+    activity: cmip6  # To be overwritten by workflow
+    generation: 1  # To be overwritten by workflow
+    model: ifs-fesom
+    realization: 1  # To be overwritten by workflow
+    expver: 0001  # To be overwritten by workflow
+    stream: clte
+    date: 19900101  # To be overwritten by workflow
+    resolution: standard
+    type: fc
+    levtype: hl
+    time: "0000/to/2300/by/0100"
+    param: [228246, 228247]
+    levelist: [100]
+grid: H128

@@ -1,52 +1,19 @@
+# Profile automatically generated with profile_generator.py based on Data Portfolio version v0.0.4
 date-format: date
 mars-keys:
-  class: d1
-  dataset: climate-dt
-  activity: CMIP6
-  experiment: hist
-  generation: 1
-  model: IFS-NEMO # To be overwritten by workflow
-  realization: 1
-  expver: a0fe  # To be overwritten by workflow
-  stream: clte
-  date: 19900101  # To be overwritten by workflow
-  resolution: high
-  type: fc
-  levtype: sfc
-  time: 0000/to/2300/by/0100
-  param:
-    - 8  # sro
-    - 9  # ssro
-    - 78  # tclw
-    - 79  # tciw
-    - 134  # sp
-    - 137  # tcwv
-    - 141  # sd
-    - 144  # sf
-    - 146  # sshf
-    - 147  # slhf
-    - 148  # chnk
-    - 151  # msl
-    - 159  # blh
-    - 164  # tcc
-    - 165  # 10u
-    - 166  # 10v
-    - 167  # 2t
-    - 168  # 2d
-    - 169  # ssrd
-    - 175  # strd
-    - 176  # ssr
-    - 177  # str
-    - 178  # tsr
-    - 179  # ttr
-    - 180  # ewss
-    - 181  # nsss
-    - 182  # e
-    - 186  # lcc
-    - 187  # mcc
-    - 188  # hcc
-    - 212  # tisr
-    - 228  # tp
-    - 235  # skt
-    - 260048  # tprate
-grid: healpix-high
+    class: d1
+    dataset: climate-dt
+    experiment: hist  # To be overwritten by workflow
+    activity: cmip6  # To be overwritten by workflow
+    generation: 1  # To be overwritten by workflow
+    model: ifs-nemo
+    realization: 1  # To be overwritten by workflow
+    expver: 0001  # To be overwritten by workflow
+    stream: clte
+    date: 19900101  # To be overwritten by workflow
+    resolution: high
+    type: fc
+    levtype: sfc
+    time: "0000/to/2300/by/0100"
+    param: [8, 9, 78, 79, 134, 137, 141, 144, 146, 147, 148, 151, 159, 164, 165, 166, 167, 168, 169, 175, 176, 177, 178, 179, 180, 181, 182, 186, 187, 188, 212, 228, 235, 260048]
+grid: H512

@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 import eccodes as ecc
 
-from gsv.levels import LevelReader
+from .level_reader import LevelReader
 
 
 @dataclass
@@ -26,7 +26,7 @@ class PressureLevelReader(LevelReader):
             Numerical value of the pressure level (in hPa)
         """
         return ecc.codes_get(msgid, "level")
-    
+
     @property
     def units(self):
         """

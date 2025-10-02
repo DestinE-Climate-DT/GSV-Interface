@@ -137,7 +137,7 @@ class MessageIterator():
         # Ensure offset is on 5th byte of message
         self.datareader.seek(self.next_message_offset + 4)
 
-        # Read total length (assuming GRIB1) and edition number 
+        # Read total length (assuming GRIB1) and edition number
         total_length = int.from_bytes(
             self.datareader.read(3), byteorder='big', signed=False
             )

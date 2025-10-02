@@ -1,5 +1,7 @@
 import eccodes as ecc
 
+from gsv.exceptions import UnknownLevtypeError
+
 
 class SpatialCompletenessChecker:
 
@@ -10,7 +12,7 @@ class SpatialCompletenessChecker:
         self.msgid = msgid
         self.logger = logger
         self.err_msg = None
-    
+
     def check_atmos_variable(self):
         """Docstrings"""
         bit_map_indicator = ecc.codes_get(self.msgid, 'bitMapIndicator')
@@ -37,16 +39,18 @@ class SpatialCompletenessChecker:
                 f"and specified in Section 6."
             )
 
-    def get_checking_fn(self):
+    def get_checking_fn(self, levtype):
         """Docstrings"""
-        levtype = ecc.codes_get(self.msgid, 'levtype')
-
         if levtype in {"sfc", "pl", "hl", "sol"}:
             return self.check_atmos_variable
 
         elif levtype in {"o2d", "o3d"}:
             return self.check_ocean_variable
 
+        else:
+            raise UnknownLevtypeError(levtype)
+
     def run(self):
-        check = self.get_checking_fn()
+        levtype = ecc.codes_get(self.msgid, 'levtype')
+        check = self.get_checking_fn(levtype)
         check()
