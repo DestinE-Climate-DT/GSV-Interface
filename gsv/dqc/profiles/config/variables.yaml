@@ -452,6 +452,7 @@
   units: "%"
   min: -0.000001
   max: 100.000001
+  lower_treshold: 1.0
 
 228246:
   check_enabled: True
@@ -667,6 +668,13 @@
   units: "kg m**-2"
   boundaries: null
 
+235094:
+  check_enabled: True
+  short_name: avg_sot
+  long_name: Time-mean soil temperature
+  units: "K"
+  min: 0.0
+
 235100:
   check_enabled: True
   short_name: avg_pv
@@ -791,6 +799,7 @@
   units: "%"
   min: -0.000001
   max: 100.000001
+  lower_treshold: 1.0
 
 235246:
   check_enabled: True
@@ -826,6 +835,13 @@
   long_name: Evaporation
   units: "kg m**-2"
   boundaries: null
+
+260360:
+  check_enabled: True
+  short_name: sot
+  long_name: Soil temperature
+  units: "K"
+  min: 0.0
 
 # ICON only
 260654:

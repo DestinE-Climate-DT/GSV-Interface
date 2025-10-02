@@ -49,7 +49,13 @@ In Lumi:
 
 .. code-block:: bash
 
-    Not available in maintenance
+    singularity exec \
+        --bind /project/project_465000454 \
+        --bind /scratch/project_465000454 \
+        --env FDB_HOME=/project/465000454/dte/fdb \
+        -c \
+        /gpfs/projects/ehpc01/containers/gsv/gsv_2.9.6.sif \
+        bash
 
 In Marenostrum5:
 
@@ -61,7 +67,7 @@ In Marenostrum5:
         --bind /gpfs/scratch/ehpc01 \
         --env FDB_HOME=/gpfs/projects/ehpc01/dte/fdb \
         -c \
-        /gpfs/projects/ehpc01/containers/gsv/gsv_2.6.0.sif \
+        /gpfs/projects/ehpc01/containers/gsv/gsv_2.9.6.sif \
         bash
 
 With this command, the container will be launched interactively and the user will still have access to the needed files in the HPC.
@@ -145,30 +151,3 @@ It is also possible to pass directy the content of the request to the ``GSVRetri
     gsv.request_data(request)
 
 For more information on the request syntax, see :ref:`gsv_request_syntax_file`.
-
-Requesting interpolation
-_________________________
-
-Appart from the MARS keys needed to access the data, the ``request.yaml`` file can also contain the information needed to interpolate the data. This is done by adding the ``grid`` and ``method`` keys.
-
-An example of this would be:
-
-.. code-block:: yaml
-
-    class: d1
-    dataset: climate-dt
-    experiment: ssp3-7.0
-    activity: scenariomip
-    model: ifs-fesom
-    generation: 1
-    realization: 1
-    stream: clte
-    type: fc
-    resolution: high
-    expver: "0001"
-    levtype: sfc
-    param: [10u, 10v, 2t]
-    date: 20200101/to/20200105
-    time: 0000/to/2300/by/0600
-    grid: 0.1/0.1
-    method: nn

@@ -36,7 +36,7 @@ The followin non-Python libraries are required:
 
  This tool depends on the following Python modules, which are automatically installed though `pip`.
 
-  - "pyfdb==0.1.1",
+  - "pyfdb==0.1.2",
   - "numpy",
   - "xarray",
   - "eccodes",
@@ -46,7 +46,30 @@ The followin non-Python libraries are required:
   - "cfgrib",
   - "sparse",
   - "cdo",
-  - "smmregrid==0.1.0",
+  - "smmregrid==0.1.1",
   - "polytope-client",
   - "pyyaml",
   - "jinja2",
+  - "packaging"
+
+## Documentation
+
+Docs based on sphinx can be found in the `docs/` directory of the repository.
+
+Build dependencies for the docs can be installed with the following command (it's recommended to run it in a clean environment):
+
+```
+pip install -r requirements.txt
+```
+
+Then the docs can be built with:
+
+```
+make html
+```
+
+The resulting html docs can be then found in:
+
+```
+docs/build/html/index.html
+```

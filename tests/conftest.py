@@ -510,6 +510,24 @@ def eccodes_msgid_grib1(grib_file_grib1):
     ecc.codes_release(msgid)
 
 @pytest.fixture
+def eccodes_msgid_tcc(eccodes_msgid_h128_nest):
+    msgid = eccodes_msgid_h128_nest
+
+    # Set parameter to tcc (288164)
+    ecc.codes_set(msgid, "parameterCategory", 6)
+    ecc.codes_set(msgid, "parameterNumber", 1)
+    ecc.codes_set(msgid, "typeOfFirstFixedSurface", 1)
+    ecc.codes_set(msgid, "typeOfSecondFixedSurface", 8)
+
+    # Set random values between 0-100 to match boundaries
+    values = ecc.codes_get_array(msgid, "values")
+    tcc_values = 100*np.random.rand(len(values))
+    ecc.codes_set_array(msgid, "values", tcc_values)
+
+    yield msgid
+    # No release since original msgid is released after yield
+
+@pytest.fixture
 def grib_message(eccodes_msgid):
         return ecc.codes_get_message(eccodes_msgid)
 
@@ -906,6 +924,12 @@ def reference_values_avg_sithick_r360x180_nn():
 @pytest.fixture
 def reference_values_avg_sithick_r360x180_con():
     file = TEST_FILES / "avg_sithick_r360x180_con.nc"
+    ds = xr.open_dataset(file)
+    return ds["avg_sithick"].isel(time=0).values
+
+@pytest.fixture
+def reference_values_avg_sithick_r360x180_con_remap_area_05():
+    file = TEST_FILES / "avg_sithick_r360x180_con_remap_area_05.nc"
     ds = xr.open_dataset(file)
     return ds["avg_sithick"].isel(time=0).values
 

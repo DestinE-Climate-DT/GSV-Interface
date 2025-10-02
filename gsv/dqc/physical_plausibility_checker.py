@@ -69,3 +69,15 @@ class PhysicalPlausibilityChecker:
                     f"Unprobable value for variable {short_name}: {min_value} "
                     f"less than theoretical min {min_ref}."
                 )
+
+        # Check at least one value passes the lower treshold if needed
+        if 'lower_treshold' in variable:
+            lower_treshold = variable["lower_treshold"]
+
+            if max_value < lower_treshold:
+                self.status = 1
+                self.err_msg += (
+                    f"Unprobable maximum value for variable {short_name}: "
+                    f"{min_value} less than lower treshold: {lower_treshold}. "
+                    f"Data units may be incorrect."
+                )

@@ -232,15 +232,42 @@ Additionally, the user can also update the the ``month`` and ``year`` by specify
 
 This will compute the new ``month`` and ``year`` keys from the provided ``date`` key. In this example, the keys would be ``month: 01`` and ``year: 1991``. The ``time`` can also be requested but it will just be ignored, since the time granularity does not play any role calculating months and years.
 
-However, there are some constraints on the requested dates, to ensure that the list of dates can be correctly converted into a list of months and years.
-
- - No month can be incomplete. This means that the chunk to check must be a multiple of a month, and that it must always start at the first day of month.
- - All requested years must contain the same set of months. It is not possible to specify different months for different years. In a practical scenario, this forbids to for example requesting dates like ``19911201/to/19920131``, since there is no way of representing those days with a pair of ``month`` and ``year`` lists.
-
-If the requested dates do not comply with these constraints, a ``DateNotConvertableToMonthlyError`` will be raised.
+This is useful when the user wants to check a mixture of ``hourly/daily`` profiles and ``monthly`` profiels (as it usually happens in the CLiamteDT workflow), as it allows the user to specify a single key list for all the profiles, and the DQC then converts the time-related MARS keys as needed.
 
 In any of the cases, requesting any mixture between ``date`` or ``time`` and ``year`` or ``month`` is not allowed, and will raise a ``DQCInconsistentDateUpdateRequestedError``.  
 
+Limitations of the mixed profiles (submonthly chunks)
+"""""""""""""""""""""""""""""""""""""""""""""""""""""
+
+When using the ``date`` key to update the time-related MARS keys, the DQC will identify if each profiles is meant to be ``hourly/daily`` or ``monthly`` and will convert the requested dates into a list of months and years in the later case.
+
+This has some limitations, as not every list of days can be converted in to a pair of month and lists. There are some constraints on the requested dates, to ensure that the list of dates can be correctly converted into a list of months and years:
+
+ - No ``month`` can be incomplete. This means that the chunk to check must be a multiple of a month, and that it must always start at the first day of month.
+ - All requested ``years`` must contain the same set of ``months``. It is not possible to specify different months for different years. In a practical scenario, this forbids to for example requesting dates like ``19911201/to/19920131``, since there is no way of representing those days with a pair of ``month`` and ``year`` lists.
+
+The most common scenario in which this may happend, is when the DQC is run over a submonthly chunk, such as ``19910101/to/1991005``.
+
+Allow submonthly chunks
+"""""""""""""""""""""""
+
+As the submonthly chunks do not fullfill the constraints above, the DQC cannot check data with mixed profiles in a submonthly chunk.
+
+By default, the DQC will raise a ``DateNotConvertableToMonthlyError`` in these cases, making the DQC fail.
+
+However, from version `2.9.9` on, it is possible to allow the DQC to check submonthly chunks with mixed profiles, by setting the ``allow_submonthly_chunks`` argument to ``True``:
+
+.. code-block:: python
+
+    dqc = DQCWrapper(
+        profile_path="path/to/profiles",  # Path with mixed profiles
+        date="19910101/to/19910105",
+        allow_submonthly_chunks=True
+    )
+
+This will detect that the requested dates are not covertable to months and years and therefore skip the ``monthly`` profiles, but will keep checking the ``hourly/daily`` profiles.
+
+The resultm of the profile will be reported as ``SKIPPED`` and no error will be raised. This allows the DQC to keep running even if some profiles cannot be checked due to the submonthly chunk issue.
 
 Automatic generation of profiles
 ________________________________
@@ -394,112 +421,13 @@ This will tell the DQC to change the default boundaries of the 165 parameter to 
 
 This will tell the DQC to also check the 170 parameter with the specified boundaries, in addition to the rest of variables that are already in the original ``variables.yaml``.
 
-Integration of the DQC in the ClimateDT workflow
--------------------------------------------------------------
-
-Automatic generation of profiles
-________________________________
-
-When running the DQC within the workflow, the profiles are automatically generated at the ``REMOTE_SETUP`` job. This is done using the information defined in the `Data Portfolio repository <https://earth.bsc.es/gitlab/digital-twins/de_340-2/data-portfolio>`_. This ensure that the profiles are always up-to-date with the most recent Data Portfolio.
-
-The profiles are generated with the `generate_profiles.py <https://earth.bsc.es/gitlab/digital-twins/de_340-2/gsv_interface/-/blob/main/gsv/dqc/profiles/scripts/generate_profiles.py>`_ script. The script generates profiles in the experiment directory in: ``%HPCROOTDIR%/profiles/%MODEL.NAME%``, which then is read by the DQC jobs.
-
-DQC jobs: DQC_BASIC and DQC_FULL
-________________________________
-
-The DQC is integrated as a job into the CliamteDT workflow and activated by default. The job runs on chunks, just after the SIM job, so the full chunk is checked just after it is generated and before it is read by the rest of the jobs downstream (``OPA``, ``APPS``, etc.).
-
-The DQC is split in two different jobs:
-
-- **DQC_BASIC**: this job runs the checks that are needed for the workflow to keep running. A failure in this job will prevent the ``OPA`` and applications from reading the data.
-- **DQC_FULL**: this job runs the full set of checks. A **failure in this job will not stop the worklow**, as no other job depend on it. It is used for the operators to track non-critical erros with the data.
-
-
-Parallelization of the DQC
-__________________________
-
-n_proc and proc_id arguments
-""""""""""""""""""""""""""""
-
-
-The ``DQCWrapper`` allows the user to check only a part of the request on the profile. This feature can be exploited to call different instances of the DQC in parallel, each one with a different part of the original reuqest.
-
-This is achieved with the ``n_proc`` and ``proc_id`` arguments. The `n_proc` argument tells the ``DQCWrapper`` how many times should it split the request from the profile. The ``proc_id`` arguments tells the DQCWrapper which of the ``n_proc`` parts it should check (it must range from 0 to ``n_proc``-1).
-
-For example:
-
-.. code-block:: python
-
-    dqc = DQCWrapper(
-        profile_path="path/to/profiles",
-        n_proc=4,
-        proc_id=0
-    )
-
-This will tell the DQCWrapper to divide the request in the profile in 4 parts and to only run the DQC for the first of the parts.
-
-Running DQC in parallel
-"""""""""""""""""""""""
-
-The parallelization of the DQC is configured in the workflow runscript for the DQC jobs. It uses Python's ``concurrent.futures`` module to run various DQC processes in parallel. By default it is configured to run in one node, using all the processors in exclusive mode.
-
-Each of the processes initializes the ``DQCWrapper`` object with two additional arguments: ``n_proc`` and ``proc_id``. These arguments are used to split the requests in the DQC profiles.
-
-A simplified example of how this is run in the workflow is:
-
-.. code-block:: python
-
-    with concurrent.futures.ProcessPoolExecutor() as executor:
-      futures = executor.map(run_dqc, range(n_proc))
-    print(list(futures))
-
-
-Where ``run_dqc`` is an interface that creates ``DQCWrapper`` object, passes its argument to ``proc_id`` and runs the ``DQCWrapper``.
-
-With this approach, ``n_proc`` instances of the ``DQCWrapper`` are executed simultaneously in different process and each one checks only a part of the request.
-
-
-Parellel key
-""""""""""""
-
-The split of the request is done automatically, taking the MARS key with the higger number of values. This is tyipcally ``param``, ``levelist``, ``time`` or ``date``.
-
-As an example, given request:
-
-.. code-block:: yaml
-
-   class: d1
-   dataset: climate-dt
-   experiment: ssp3-7.0
-   activity: scenariomip
-   model: ifs-nemo
-   realization: 1
-   generation: 1
-   stream: clte
-   type: fc
-   expver: "0001"
-   resolution: high
-   levtype: sfc
-   param: [165, 166, 167, 168]
-   date: 20210101/to/20210102
-   time: "0000/to/2300/by/0100"
-
-We can check that we have:
-
- - 4 values for the ``param`` key
- - 2 values for the ``date`` key
- - 24 values for the ``time`` key
- - 1 value for the rest.
-
-In this case, the ``time`` key will be taken as parallelization key.
-
 DQC Output: log files
 ---------------------
 
 Structure of the log files
 __________________________
 
-The output of the DQC consists in a set of logs that are outputted to the ``stderr``. This logs contain all the information about the status of each one of the messages for each of the different checkers. When running in the workflow, these messages will always be redirected to the `.err` files.
+The output of the DQC consists in a set of logs that are outputted to the ``stderr``. This logs contain all the information about the status of each one of the messages for each of the different checkers.
 
 All the log messages will start with the following header:
 
@@ -614,4 +542,113 @@ This will result in a report similar to this:
        <iframe src="_static/dqc_report_ae.html" style="width: 100%; height: 100%; border: none;"></iframe>
    </div>
 
+
+Integration of the DQC in the ClimateDT workflow
+-------------------------------------------------------------
+
+Automatic generation of profiles
+________________________________
+
+When running the DQC within the workflow, the profiles are automatically generated at the ``REMOTE_SETUP`` job. This is done using the information defined in the `Data Portfolio repository <https://earth.bsc.es/gitlab/digital-twins/de_340-2/data-portfolio>`_. This ensure that the profiles are always up-to-date with the most recent Data Portfolio.
+
+The profiles are generated with the `generate_profiles.py <https://earth.bsc.es/gitlab/digital-twins/de_340-2/gsv_interface/-/blob/main/gsv/dqc/profiles/scripts/generate_profiles.py>`_ script. The script generates profiles in the experiment directory in: ``%HPCROOTDIR%/profiles/%MODEL.NAME%``, which then is read by the DQC jobs.
+
+DQC jobs: DQC_BASIC and DQC_FULL
+________________________________
+
+The DQC is integrated as a job into the CliamteDT workflow and activated by default. The job runs on chunks, just after the SIM job, so the full chunk is checked just after it is generated and before it is read by the rest of the jobs downstream (``OPA``, ``APPS``, etc.).
+
+The DQC is split in two different jobs:
+
+- **DQC_BASIC**: this job runs the checks that are needed for the workflow to keep running. A failure in this job will prevent the ``OPA`` and applications from reading the data.
+- **DQC_FULL**: this job runs the full set of checks. A **failure in this job will not stop the worklow**, as no other job depend on it. It is used for the operators to track non-critical erros with the data.
+
+
+Parallelization of the DQC
+__________________________
+
+n_proc and proc_id arguments
+""""""""""""""""""""""""""""
+
+
+The ``DQCWrapper`` allows the user to check only a part of the request on the profile. This feature can be exploited to call different instances of the DQC in parallel, each one with a different part of the original reuqest.
+
+This is achieved with the ``n_proc`` and ``proc_id`` arguments. The `n_proc` argument tells the ``DQCWrapper`` how many times should it split the request from the profile. The ``proc_id`` arguments tells the DQCWrapper which of the ``n_proc`` parts it should check (it must range from 0 to ``n_proc``-1).
+
+For example:
+
+.. code-block:: python
+
+    dqc = DQCWrapper(
+        profile_path="path/to/profiles",
+        n_proc=4,
+        proc_id=0
+    )
+
+This will tell the DQCWrapper to divide the request in the profile in 4 parts and to only run the DQC for the first of the parts.
+
+Running DQC in parallel
+"""""""""""""""""""""""
+
+The parallelization of the DQC is configured in the workflow runscript for the DQC jobs. It uses Python's ``concurrent.futures`` module to run various DQC processes in parallel. By default it is configured to run in one node, using all the processors in exclusive mode.
+
+Each of the processes initializes the ``DQCWrapper`` object with two additional arguments: ``n_proc`` and ``proc_id``. These arguments are used to split the requests in the DQC profiles.
+
+A simplified example of how this is run in the workflow is:
+
+.. code-block:: python
+
+    with concurrent.futures.ProcessPoolExecutor() as executor:
+      futures = executor.map(run_dqc, range(n_proc))
+    print(list(futures))
+
+
+Where ``run_dqc`` is an interface that creates ``DQCWrapper`` object, passes its argument to ``proc_id`` and runs the ``DQCWrapper``.
+
+With this approach, ``n_proc`` instances of the ``DQCWrapper`` are executed simultaneously in different process and each one checks only a part of the request.
+
+
+Parellel key
+""""""""""""
+
+The split of the request is done automatically, taking the MARS key with the higger number of values. This is tyipcally ``param``, ``levelist``, ``time`` or ``date``.
+
+As an example, given request:
+
+.. code-block:: yaml
+
+   class: d1
+   dataset: climate-dt
+   experiment: ssp3-7.0
+   activity: scenariomip
+   model: ifs-nemo
+   realization: 1
+   generation: 1
+   stream: clte
+   type: fc
+   expver: "0001"
+   resolution: high
+   levtype: sfc
+   param: [165, 166, 167, 168]
+   date: 20210101/to/20210102
+   time: "0000/to/2300/by/0100"
+
+We can check that we have:
+
+ - 4 values for the ``param`` key
+ - 2 values for the ``date`` key
+ - 24 values for the ``time`` key
+ - 1 value for the rest.
+
+In this case, the ``time`` key will be taken as parallelization key.
+
+
+Automatic dqc-report generation
+________________________________
+
+Since workflow version ``5.0.3`` (released on 07-04-2025), the dqc-report is automatically generated at the end of the DQC jobs and printed in the ``.out`` output of the job.
+
+This allows user to quickly check the status of the DQC without needing to run the ``dqc-report`` command manually. The ``dqc-report`` is run with the ``-a`` option.
+
+The full DQC logs can still be found in a different directory called ``dqc_output`` which is created in the experiment directory.
 

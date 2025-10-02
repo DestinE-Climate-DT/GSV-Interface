@@ -442,3 +442,13 @@ class DQCInconsistentDateUpdateRequestedError(Exception):
             f"keys 'year', and 'month'. Please use only one set of keys."
         )
         super().__init__(self.message)
+
+class UnknownDatabridgeError(Exception):
+
+    def __init__(self, databridge, message=None):
+        self.databridge = databridge
+        self.message = message if message else (
+            f"Unknown databridge: {databridge}. "
+            f"Valid options are: 'lumi' and 'mn5'."
+        )
+        super().__init__(self.message)

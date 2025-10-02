@@ -3,6 +3,7 @@ from pathlib import Path
 from unittest import mock
 
 import eccodes as ecc
+import numpy as np
 import pytest
 import yaml
 
@@ -796,3 +797,70 @@ def test_dqc_generation_not_updated():
         )
     request = dqc.get_updated_request(dqc.profiles[0])
     assert request["generation"] == 1
+
+def test_dqc_monthly_submonthly_allowed():
+    """
+    Check the feature that skips monthly profiles when date is updated
+    with the `date` key and a submonthly chunk.
+
+    The example only uses a monthly profile, so the dqc.run() should
+    just skip that profile and rin successfully (even in an
+    environment with no data).
+    """
+    dqc = dqc_wrapper.DQCWrapper(
+        profile_path=Path(__file__).parent / "testing_profiles",
+        profiles=["sfc_monthly_healpix_high.yaml"],
+        date="20200101",
+        allow_submonthly_chunks=True,
+        )
+    dqc.run_dqc()
+
+def test_dqc_monthly_submonthly_not_allowed():
+    """
+    Check that default option still prevents submonthly dates
+    to be used to update monthly profiles.
+
+    The example only uses a monthly profile, so the dqc.run() should
+    raise an error before trying to read any data.
+    """
+    dqc = dqc_wrapper.DQCWrapper(
+        profile_path=Path(__file__).parent / "testing_profiles",
+        profiles=["sfc_monthly_healpix_high.yaml"],
+        date="20200101",
+        )
+    with pytest.raises(DateNotConvertableToMonthlyError):
+        dqc.run_dqc()
+
+def test_dqc_pp_tcc_passes(eccodes_msgid_tcc, debug_logger):
+    """
+    Docstrings
+    """
+    msgid = eccodes_msgid_tcc
+    variable_db = dqc_wrapper.DQCWrapper.read_variable_database()
+    #values = ecc.codes_get_array(msgid, 'values')
+    #values[10] = 1001.0
+    #ecc.codes_set_array(msgid, 'values', values)
+    checker = PhysicalPlausibilityChecker(msgid, logger=debug_logger, variable_db=variable_db)
+    checker.run()
+
+    assert checker.status == 0
+
+def test_dqc_pp_tcc_lower_treshold_error(eccodes_msgid_tcc, debug_logger):
+    """
+    Docstrings
+    """
+    # Get tcc msgid with random values from 0-100
+    msgid = eccodes_msgid_tcc
+    variable_db = dqc_wrapper.DQCWrapper.read_variable_database()
+
+    # Set random values from 0-1 to mock tcc writing in 0-1 units.
+    values = ecc.codes_get_array(msgid, 'values')
+    n_values = len(values)
+    values = np.random.rand(n_values)
+    ecc.codes_set_array(msgid, 'values', values)
+
+    # Run checker
+    checker = PhysicalPlausibilityChecker(msgid, logger=debug_logger, variable_db=variable_db)
+    checker.run()
+
+    assert checker.status == 1

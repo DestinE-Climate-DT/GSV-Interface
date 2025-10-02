@@ -7,7 +7,7 @@ from .summary_line import SummaryLine
 from .text_output import TextOutput
 
 
-def parse_args():
+def parse_args(args=None):
     """Parse args from command line"""
     parser = argparse.ArgumentParser()
     parser.add_argument('log')
@@ -15,7 +15,7 @@ def parse_args():
     parser.add_argument('-e', '--errors', action="store_true", help="report error messages.")
     parser.add_argument('-s', '--summary', action="store_true", help="report only the summary.")
     parser.add_argument('-f', '--force', action="store_true", help="force to output report even if the DQC failed due to time limit.")
-    return parser.parse_args()
+    return parser.parse_args(args)
 
 
 class DQCReport:
@@ -72,8 +72,8 @@ class DQCReport:
         output.show()
 
 
-def main():
-    args = parse_args()
+def main(args=None):
+    args = parse_args(args)
     dqc_report = DQCReport(args.log)
     dqc_report.show(
         all=args.all,

@@ -31,7 +31,8 @@ from gsv.exceptions import (
     DQCMissingProfilesError,
     DQCInvalidProfilesSpecificationError,
     DQCMissingStartDateError,
-    DQCInconsistentDateUpdateRequestedError
+    DQCInconsistentDateUpdateRequestedError,
+    DateNotConvertableToMonthlyError,
 )
 from gsv.logger import get_logger
 
@@ -82,6 +83,7 @@ class DQCWrapper:
             profile_path: str,
             profiles: T.Optional[T.List[str]]=None,
             exclude_profiles: T.Optional[T.List[str]]=None,
+            allow_submonthly_chunks: bool=False,
             expver: T.Optional[str]=None,
             date: T.Optional[str]=None,
             time: T.Optional[str]=None,
@@ -109,7 +111,7 @@ class DQCWrapper:
             proc_id=0
         ):
         """
-        Constructor for DQCWrapper class.
+        Constructor for DQCWrapper class. (TODO: update docstrings)
 
         Arguments
         ---------
@@ -233,6 +235,7 @@ class DQCWrapper:
         self.logger = get_logger(logger_name=f"DQC-{proc_id+1}/{n_proc}", logging_level=self.logging_level)
         self.profile_path = profile_path
         self.profiles = self.get_data_profiles(profile_path, profiles, exclude_profiles)
+        self.allow_submonthly_chunks = allow_submonthly_chunks
         self.expver = expver
         self.date = date
         self.time = time
@@ -263,8 +266,6 @@ class DQCWrapper:
         self.param_definitions = None
         self.variable_db = self.read_variable_database(user_db_path=self.variables_config)
 
-        if self._check_standard_compliance:
-            self.param_definitions = StandardComplianceChecker.get_grib_param_definitions()
 
     def validate_halt_mode(self):
         if self.halt_mode not in {"always", "end", "off"}:
@@ -637,7 +638,7 @@ class DQCWrapper:
             # Run Standard Compliance Checker
             if self._check_standard_compliance:
                 checker = StandardComplianceChecker(
-                    msgid, self.logger, self.param_definitions)
+                    msgid, self.logger)
                 checker.run()
 
                 if checker.status == 0:
@@ -785,8 +786,22 @@ class DQCWrapper:
             if self.fdb5_config_file is not None:
                 os.environ["FDB5_CONFIG_FILE"] = self.fdb5_config_file
 
-            # # Get and update Request
-            request = self.get_updated_request(profile)
+            # Get and update Request
+            try:
+                request = self.get_updated_request(profile)
+            except DateNotConvertableToMonthlyError as e:
+                if not self.allow_submonthly_chunks:  # If submonthly chunks not allowed, raise error
+                    raise(e)
+
+                # If submonthly chunks allowed, skip this profile
+                self.profile_status = -1
+                self.logger.warning(
+                    f"WARNING: {e}."
+                )
+                self.logger.warning(
+                    f"Checker skipped with profile: {profile['file']}. Cannot check monthly profiles with submonthly chunks."
+                )
+                continue
 
             # Split request for processor
             key_length = {k: count_combinations(request, [k]) for k in request}
@@ -882,7 +897,7 @@ class DQCWrapper:
 
                         self.logger.error(
                             f"FAILED Data Availability Checker "
-                            f"for profile {self.profile_name}. {data_available_checker.err_msg}"
+                            f"for profile {self.profile_name}. {err_msg}"
                         )
                         self.profile_status = 1
                         self.any_failed = True

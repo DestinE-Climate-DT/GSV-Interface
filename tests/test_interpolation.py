@@ -1,5 +1,6 @@
 import numpy as np
 import xarray as xr
+import packaging
 import pytest
 import smmregrid
 
@@ -195,9 +196,20 @@ def test_decoder_healpix_ocean_native_interpolation_nn(grib_file_avg_1d, referen
     assert np.any(np.isnan(ds["avg_sithick"].values))
     assert np.all(np.isclose(ds["avg_sithick"].isel(time=0).values, reference_values_avg_sithick_r360x180_nn, rtol=1.0e-3, equal_nan=True))
 
-def test_decoder_healpix_ocean_native_interpolation_con(grib_file_avg_1d, reference_values_avg_sithick_r360x180_con):
+@pytest.mark.skipif(packaging.version.parse(smmregrid.__version__) >= packaging.version.parse("0.1.1"),
+                    reason="Test only intended for smmregrid < 0.1.1. Remap area 0.0 is only used in smmregrid < 0.1.1")
+def test_decoder_healpix_ocean_native_interpolation_con_remap_area_0(grib_file_avg_1d, reference_values_avg_sithick_r360x180_con):
     decoder = GSVDecoder(grid=[1.0, 1.0], method="con")
     ds = decoder.decode_messages(grib_file_avg_1d)
     assert ds.dims == {"time": 1, "lat": 180, "lon": 360}
     assert np.any(np.isnan(ds["avg_sithick"].values))
     assert np.all(np.isclose(ds["avg_sithick"].isel(time=0).values, reference_values_avg_sithick_r360x180_con, rtol=1.0e-3, equal_nan=True))
+
+@pytest.mark.skipif(packaging.version.parse(smmregrid.__version__) < packaging.version.parse("0.1.1"),
+                    reason="Test only intended for smmregrid version >= 0.1.1, remap area 0.5 is not available in earlier versions")
+def test_decoder_healpix_ocean_native_interpolation_con_remap_area_05(grib_file_avg_1d, reference_values_avg_sithick_r360x180_con_remap_area_05):
+    decoder = GSVDecoder(grid=[1.0, 1.0], method="con")
+    ds = decoder.decode_messages(grib_file_avg_1d)
+    assert ds.dims == {"time": 1, "lat": 180, "lon": 360}
+    assert np.any(np.isnan(ds["avg_sithick"].values))
+    assert np.all(np.isclose(ds["avg_sithick"].isel(time=0).values, reference_values_avg_sithick_r360x180_con_remap_area_05, rtol=1.0e-3, equal_nan=True))

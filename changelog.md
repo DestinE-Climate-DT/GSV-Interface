@@ -1,12 +1,75 @@
 # Changelog
 
-## 2.9.7 (19-03-2023)
+## 2.13.1 (28-08-2025)
+
+### Bug fixes
+ - Add sot (260360) and avg_sot (235094) to shortname_to_paramid database and DQC database.
+
+## 2.13.0 (04-08-2025)
+
+### New features
+ - Support reading from the Marenostrum5 databridge by setting engine="polytope" and source="mn5".
+
+### Testing
+ - Cover polytope testing in both bridge (only tested from local environment)
+
+## 2.12.0 (16-07-2025)
+
+### New features
+ - Support automatic profile generation from Data Portfolio 2.0.0 and newer
+ - Maintain backwards compatibility with Data Portfolio 1.x and 0.x versions.
+
+## 2.11.0 (04-07-2025)
+
+### Environment
+ - Upgrade dependency `pyfdb` to `==0.1.2`
+ - Upgrade dependency `smmregrid` to `>=0.1.1`.
+ - Add dependency of `packaging` (used for testing).
+
+### Testing
+ - Remove legacy ecCodes definitions reading in DQC tests.
+ - Add test for conservative interpoaltion in ocean with `REMAP_AREA_MIN=0.5`.
+ - Add logic to test interpolation with `REMAP_AREA_MIN=0.5` or `REMAP_AREA_MIN=0.0` depending on the `smmregrid` version.
+
+### Miscelaneous
+ - Add new external testing file `avg_sithick_r360x180_con_remap_area_05.nc`
+ - Test it locally with libraries from MARS version `7.0.2.8`
+
+
+## 2.10.0 (11-05-2025)
+
+### New features
+ - DQC allows the workflow to run in submonthly chunk with the `allow_submonthly_chunks`. Monthly profiles are set to status is `SKIPPED`.
+ - DQC report can correctly recognise `6-hourly` profiles.
+ - DQC report can correctly recognise `SKIPPED` profiels.
+ - Added `portfolio` and `configuration` infomration in the header of automatically generated profiles.
+ - DQC Physical plausibility can now check lower_treshold (require at least one value above lower_treshold) in addition to max and min boundaries.
+ - DQC Physical Plausibility: Apply lower treshold of 1.0 to total cloud cover variables, to ensure they are not outputed in 0-1 units (expected 0-100).
+
+### Bug fixes
+ - Fix DQC report missreporting split values when they contain more than one element.
+
+### Tests
+ - Improve testing for automatic profile generation.
+ - Cover full and reduced portfolios in the tests.
+ - Cover lower_treshoild feature in tests.
+
+
+## 2.9.8 (30-04-2025)
+
+### Bug fixes
+ - Fix profile generator failing with 6-hourly profiles.
+ - DQC report can receive arguments from API in addition to command-line.
+ - Minor improvmenets in DQC log.
+
+
+## 2.9.7 (19-03-2025)
 
 ### Bug fixes
  - GSVRetriever `check_messages_in_fdb` can now handle `clte` messages where `fdb-list` reports `month` and `year` as MARS keys, in addition to the rest expected keys.
 
 
-## 2.9.6 (06-03-2023)
+## 2.9.6 (06-03-2025)
 
 ### Bug fixes
  - Add variable attributes and experiment related metadata to derived variables.

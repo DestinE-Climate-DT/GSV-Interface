@@ -19,13 +19,15 @@ class TextOutput:
     def format_string(msg, status):
         prepend = {
             "INFO": '\x1b[01;32m\x1b[K',
-            "ERROR": '\x1b[01;31m\x1b[K'
+            "ERROR": '\x1b[01;31m\x1b[K',
+            "WARNING": '\x1b[01;33m\x1b[K',
         }
         append = {
             "INFO": '\x1b[m\x1b[K',
-            "ERROR": '\x1b[m\x1b[K'
+            "ERROR": '\x1b[m\x1b[K',
+            "WARNING": '\x1b[m\x1b[K',
         }
-        translated_msg = msg.replace("INFO", "PASSED").replace("ERROR", "FAILED")
+        translated_msg = msg.replace("INFO", "PASSED").replace("ERROR", "FAILED").replace("WARNING", "SKIPPED")
         return f"{prepend.get(status, '')}{translated_msg}{append.get(status, '')}"
 
     def print_summary(self, profiles):
@@ -37,12 +39,18 @@ class TextOutput:
     def print_profile_status(self, profiles):
         print("Individual status for each process:")
         for profile in profiles.values():
-            print(f"Profile: {profile.name}. Status: {self.format_string(profile.status, profile.status)} (split key: {profile.split_key})")
+            if profile.status == "WARNING":
+                print(f"Profile: {profile.name}. Status: {self.format_string(profile.status, profile.status)}")
+            else:
+                print(f"Profile: {profile.name}. Status: {self.format_string(profile.status, profile.status)} (split key: {profile.split_key})")
             lines = profile.summary_lines if self.report_passing_profiles else profile.failed_lines
             for line in lines:
                 id_tag = f"{line.process_id}/{profile.used_cores}"
                 failed_checkers = f"Failed: {line.failed_checker}" if line.failed_checker else ''
-                print(f"{id_tag:>7} {self.format_string(line.status, line.status):<24}{line.split_key} {line.main_key_values} {failed_checkers}")  # fstatus format takes into account ANSI escape sequences
+                if profile.status == "WARNING":
+                    print(f"{id_tag:>7} {self.format_string(line.status, line.status):<24}")
+                else:  # fstatus format takes into account ANSI escape sequences
+                    print(f"{id_tag:>7} {self.format_string(line.status, line.status):<24}{line.split_key} {line.main_key_values} {failed_checkers}")  # fstatus format takes into account ANSI escape sequences
             if lines:
                 print()
         print()

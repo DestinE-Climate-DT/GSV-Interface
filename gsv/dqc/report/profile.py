@@ -28,8 +28,12 @@ class Profile:
 
     @property
     def status(self):
-        profile_status = "ERROR" if any([line.status == "ERROR" for line in self.summary_lines]) else "INFO"
-        return profile_status
+        if any([line.status == "ERROR" for line in self.summary_lines]):
+            return "ERROR"
+        elif any([line.status == "WARNING" for line in self.summary_lines]):
+            return "WARNING"
+        else:
+            return "INFO"
     
     @property
     def used_cores(self):

@@ -14,7 +14,8 @@ from gsv.area import RectangularAreaSelector
 from gsv.engines import FDBEngine, PolytopeEngine
 from gsv.exceptions import (
     MissingGSVMessageError, MissingDatasetError, MissingKeyError,
-    InvalidLoggingLevelError, InvalidEngineError, InvalidOutputTypeError
+    InvalidLoggingLevelError, InvalidEngineError, InvalidOutputTypeError,
+    UnknownDatabridgeError
 )
 
 
@@ -356,6 +357,26 @@ def test_messages_fdb_polytope(basic_request):
     gsv = GSVRetriever(engine="polytope")
     with pytest.raises(NotImplementedError):
         gsv.check_messages_in_fdb(basic_request)
+
+def test_engine_fdb_with_databridge():
+    with pytest.raises(InvalidEngineError):
+        gsv = GSVRetriever(engine="fdb", source="lumi")
+
+def test_engine_polytope_default_databridge():
+    gsv = GSVRetriever(engine="polytope")
+    assert gsv.engine.databridge == "lumi"
+
+def test_engine_polytope_databridge_lumi():
+    gsv = GSVRetriever(engine="polytope", source="lumi")
+    assert gsv.engine.databridge == "lumi"
+
+def test_engine_polytope_databridge_mn5():
+    gsv = GSVRetriever(engine="polytope", source="mn5")
+    assert gsv.engine.databridge == "mn5"
+
+def test_engine_polytope_invalid_databridge():
+    with pytest.raises(UnknownDatabridgeError):
+        GSVRetriever(engine="polytope", source="dummy")
 
 def test_invalid_output_type(basic_request):
     gsv = GSVRetriever()

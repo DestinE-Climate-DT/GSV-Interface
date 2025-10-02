@@ -12,7 +12,7 @@ def get_args(argv=None):
     parser.add_argument("-p", "--portfolio", help="Type of Data Portofio utilized (production/reduced)")
     parser.add_argument("-c", "--configuration", help="Experiment configuration (production/develop/lowres)")
     parser.add_argument("-t", "--tag", help="Tag of Data Portfolio repository")
-    parser.add_argument("-o", "--output-dir", help="Output directory on profiles will be generated", required=False, default=None)
+    parser.add_argument("-o", "--output-dir", help="Output directory on profiles will be generated. Also named profile_path throughout the code.", required=False, default=None)
     return parser.parse_args(argv)
 
 def validate_profile_path(profile_path):
@@ -37,6 +37,7 @@ def load_template(frequency):
     frequency_to_template = {
         "hourly": "date_time",
         "daily": "date_time",
+        "6-hourly": "date_time",
         "monthly": "month_year"
     }
     templates_path = Path(__file__).parents[1] / "templates"
@@ -48,6 +49,7 @@ def get_time(frequency):
     freq2time = {
         "hourly": '"0000/to/2300/by/0100"',
         "daily": '"0000"',
+        "6-hourly": '"0000/to/1800/by/0600"',
         "monthly": None
     }
     return freq2time[frequency]
@@ -59,7 +61,7 @@ def get_levelist(profile, local_grids, levels):
     
     return levels[local_grids[f"vertical-{vertical}"]]["levelist"]
 
-def get_profile_content(template, profile, resolution, model, dp_version, local_grids, levels):
+def get_profile_content(template, profile, resolution, model, dp_version, local_grids, levels, portfolio, run_resolution):
     grid = local_grids[f"horizontal-{model.upper()}-{resolution}"]
     levelist = get_levelist(profile, local_grids, levels)
     kwargs = {
@@ -70,7 +72,9 @@ def get_profile_content(template, profile, resolution, model, dp_version, local_
         "levelist": levelist,
         "param": profile["variables"],
         "time": get_time(profile["frequency"]),
-        "grid": grid
+        "grid": grid,
+        "portfolio": portfolio,
+        "run_resolution": run_resolution,
     }
     return template.render(kwargs)
 
@@ -136,6 +140,56 @@ def check_and_delete_path(root_path):
     for profile in profiles:
         profile.unlink()
 
+def get_data_portfolio_file(repo_path: Path, portfolio: str) -> Path:
+    """
+    Return the path for the Data Portfolio file.
+
+    If a `portfolios` directory exists in the root of the repository,
+    a 2.0.0 or later version of the Data Portfolio is assumed,
+    and the path is constructed accordingly.
+
+    Otherwise, it assumes an older version and returns the path accordingly.
+
+    Args:
+        repo_path (Path): Path to the Data Portfolio repository.
+        portfolio (str): The type of Data Portfolio (e.g., 'production',
+        'reduced' or 'minimal').
+    
+    Returns:
+        Path: Path to the Data Portfolio file.
+    """
+    if repo_path / "portfolios" in repo_path.iterdir():
+        # Assuming Data Portfolio version 2.0.0 or later
+        return repo_path / f"portfolios/{portfolio}/portfolio.yaml"
+    else:
+        # Assuming older version of Data Portfolio
+        return repo_path / f"{portfolio}/portfolio.yaml"
+
+def get_grids_file(repo_path: Path, portfolio: str) -> Path:
+    """
+    Return the path for the grids file.
+
+    If a `portfolios` directory exists in the root of the repository,
+    a 2.0.0 or later version of the Data Portfolio is assumed,
+    and the path is constructed accordingly.
+
+    Otherwise, it assumes an older version and returns the path accordingly.
+
+    Args:
+        repo_path (Path): Path to the Data Portfolio repository.
+        portfolio (str): The type of Data Portfolio (e.g., 'production',
+        'reduced' or 'minimal').
+    
+    Returns:
+        Path: Path to the grids file.
+    """
+    if repo_path / "portfolios" in repo_path.iterdir():
+        # Assuming Data Portfolio version 2.0.0 or later
+        return repo_path / f"portfolios/{portfolio}/grids.yaml"
+    else:
+        # Assuming older version of Data Portfolio
+        return repo_path / f"{portfolio}/grids.yaml"
+
 def generate_profiles(
         dp_repo_path,
         dp_version,
@@ -150,11 +204,11 @@ def generate_profiles(
     if profile_path is None:
         profile_path = get_default_profile_path(run_resolution)
 
-    dpfile = LOCAL_REPO_PATH / f"{portfolio}/portfolio.yaml"
+    dpfile = get_data_portfolio_file(LOCAL_REPO_PATH, portfolio)
     with open(dpfile, 'r') as f:
         dp = yaml.safe_load(f)
 
-    gridfile = LOCAL_REPO_PATH / f"{portfolio}/grids.yaml"
+    gridfile = get_grids_file(LOCAL_REPO_PATH, portfolio)
     with open(gridfile, 'r') as f:
         grids = yaml.safe_load(f)
         local_grids = get_local_grids(run_resolution, grids)
@@ -188,7 +242,7 @@ def generate_profiles(
 
                 content = get_profile_content(
                     template, profile, resolution, model.lower(), dp_version,
-                    local_grids, levels
+                    local_grids, levels, portfolio, run_resolution
                 )
 
                 grid_type = get_profile_grid_type(content)
@@ -205,7 +259,7 @@ def main(argv=None):
     dp_version = args.tag
     portfolio = args.portfolio
     run_resolution = args.configuration
-    profile_path = args.output_dir
+    profile_path = args.output_dir  # Output-dir is renamed profile_path in the code
     generate_profiles(
            dp_repo_path=dp_repo_path,
            dp_version=dp_version,

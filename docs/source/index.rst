@@ -13,6 +13,7 @@ Official documentation of the GSV Interface.
    :caption: Contents:
 
    introduction
+   gsv_retriever_options
    gsv_request_syntax
    reading_from_different_fdbs
    data_access_for_external_users

@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import json
 import re
 
 
@@ -12,7 +13,7 @@ class SummaryLine:
 
     @property
     def profile(self):
-        search = re.search(r'\/(\w+.yaml)', self.msg)
+        search = re.search(r'\/([\w-]+.yaml)', self.msg)
         return search.group(1) if search else None
 
     @property
@@ -27,6 +28,11 @@ class SummaryLine:
 
     @property
     def main_key_values(self):
+        if self.request is None:
+            return None
+        json_str = self.request.replace("'", '"')
+        request = json.loads(json_str)
+        return str(request[self.split_key])
         search = re.search(rf"'{self.split_key}':\s(.+)[,\}}]", self.request)
         return search.group(1).split(',')[0] if search else None
 

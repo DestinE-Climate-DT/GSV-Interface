@@ -99,7 +99,7 @@ class GSVRetriever:
         "month",
     ]
 
-    def __init__(self, logging_level="INFO", engine="fdb"):
+    def __init__(self, logging_level="INFO", engine="fdb", source=None):
         """
         Constructor for GSVRetriever class.
 
@@ -115,7 +115,7 @@ class GSVRetriever:
         self.logger = get_logger(
             logger_name=__name__, logging_level=logging_level
         )
-        self.engine = self.get_engine(engine)
+        self.engine = self.get_engine(engine, source)
         self.request = None
         self.decoder = None
         self.datareader = None
@@ -144,7 +144,7 @@ class GSVRetriever:
             self.logger.debug(f"Output data will be cropped to {self.area}")
 
     @staticmethod
-    def get_engine(engine_name: str) -> Engine:
+    def get_engine(engine_name: str, source: Optional[str]=None) -> Engine:
         """
         WARNING: should this method be moved to engine?
         Get engine object from user specification.
@@ -154,6 +154,12 @@ class GSVRetriever:
         engine_name : str
             User specification of selected retrieval engine.
             Valid options are 'fdb' and 'polytope'.
+        source : Optional[str]
+            Optional. Only for the Polytope engine.
+            Sets wether the data must be retrieved from the
+            Lumi databridge or from the MN5 databridge.
+            If None, the default source (Lumi) is used.
+            If provided with fdb engine, it will raise an error.
 
         Returns
         -------
@@ -170,10 +176,16 @@ class GSVRetriever:
             raise InvalidEngineError(engine_name)
 
         if engine_name.lower() == "fdb":
+            if source is not None:
+                raise InvalidEngineError(
+                    "FDB engine does not support source argument. "
+                    "Please use Polytope engine instead."
+                )
             return FDBEngine()
 
         if engine_name.lower() == "polytope":
-            return PolytopeEngine()
+            machine = source or "lumi"
+            return PolytopeEngine(machine.lower())
 
     def _list(self, request: Dict[str, Any]):
         """
@@ -389,8 +401,6 @@ class GSVRetriever:
         apply_fixer=False,
     ) -> Optional[xr.Dataset]:
         """
-        TODO: Update docstrings.
-
         Request GSV data.
 
         Data is retrieved using the selected gsv Engine at
@@ -406,7 +416,7 @@ class GSVRetriever:
         Arguments
         ---------
         request : dict or str
-            Request with data to retrieve.
+            Request for data to retrieve.
             Request can be passed in two ways: as a Python dict
             or as a path to a YAML file.
             If request is a str, a path to a YAML file is interpreted
@@ -414,13 +424,14 @@ class GSVRetriever:
         check_messages_in_fdb : bool
             If True, messages are checked in FDB before trying
             data retrieval. Default is False.
+            This can only be used with FDB engine.
         definitions : Optional[str]
             Optional. Path to YAML file with defintions of extra
             short names and its GRIB paramIds. Short names not in
             default list will be appended. Short names that are already
             in the default list will be overwritten by the user defined
             ones (be careful with this). If None, only short names on
-            default list can be used.
+            default list can be used. Only recommended for developres.
         use_stream_iterator : bool
             If True, gsv.iterator.StreamMessageIterator object is used
             to read the GRIB messages. If False,

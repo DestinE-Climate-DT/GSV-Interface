@@ -22,15 +22,17 @@ class StandardComplianceChecker:
         "destineLocalVersion": 1
     }
 
-    def __init__(self, msgid, logger, param_definitions=None):
+    def __init__(self, msgid, logger):
         self.status = 0
         self.msgid = msgid
         self.logger = logger
-        self.param_definitions = param_definitions
         self.err_msg = ""
 
     @staticmethod
     def read_definition_file(filename):
+        """
+        Not used anymore, but kept for reference
+        """
         PARAM_PATTERN = "'(\d+)'"
         DEF_PATTERN = "([a-zA-Z]+)\s\=\s(-?\d+)\s\;"
 
@@ -58,21 +60,6 @@ class StandardComplianceChecker:
 
         return params
 
-    @classmethod
-    def get_grib_param_definitions(cls, load_destine_local_definitions=False):
-        DEF_PATH = Path(ecc.codes_definition_path().split(":")[0])
-        DEF_WMO = DEF_PATH / "grib2/paramId.def"
-        DEF_ECMWF = DEF_PATH / "grib2/localConcepts/ecmf/paramId.def"
-
-        params = cls.read_definition_file(DEF_WMO)
-        params.update(cls.read_definition_file(DEF_ECMWF))
-
-        if load_destine_local_definitions:
-            DEF_DESTINE = DEF_PATH / "grib2/localConcepts/destine/paramId.def"
-            params.update(cls.read_definition_file(DEF_DESTINE))
-
-        return params
-
     def run(self):
 
         # Check standard common keys
@@ -87,21 +74,4 @@ class StandardComplianceChecker:
                 )
                 self.status = 1
 
-        # Check param defining GRIB codes from definitions
-        # Disabled for the moment
-        # if self.param_definitions is None:
-        #     load_destine_local_definitions = is_data_local_destine(self.msgid)
-        #     self.param_definitions = self.get_grib_param_definitions(load_destine_local_definitions)
-        # param_id = ecc.codes_get(self.msgid, "paramId")
-
-        # for key, ref_value in self.param_definitions[str(param_id)].items():
-        #     grib_value = ecc.codes_get(self.msgid, key, ktype=int)
-
-        #     if grib_value != int(ref_value):
-        #         self.err_msg += (
-        #             f"Standard Compliance: Missmatch between obtained "
-        #             f"and expected {key} value: {grib_value} was obtanied, "
-        #             f"but {ref_value} was expected."
-        #         )
-        #         self.status = 1
 
