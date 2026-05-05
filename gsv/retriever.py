@@ -3,11 +3,11 @@ from typing import Dict, Any, Optional, Union, BinaryIO
 import xarray as xr
 
 from gsv.logger import get_logger
-from gsv.engines import FDBEngine, PolytopeEngine, Engine
+from gsv.engines import FDBEngine, PolytopeEngine, MaestroEngine, Engine
 from gsv.grids import Grid
 from gsv.derived.derived import get_derived_variables_components, compute_derived_variables
 from gsv.requests.parser import parse_request
-from gsv.requests.utils import filter_request, count_combinations
+from gsv.requests.utils import filter_request, count_combinations, mars_to_maestro_predicate
 from gsv.decoder import GSVDecoder
 
 from gsv.area import RectangularAreaSelector
@@ -18,6 +18,8 @@ from gsv.exceptions import (
     NoMessageDecodedError,
     InvalidEngineError,
     InvalidOutputTypeError,
+    MaestroImportFailure,
+    MaestroNoCDOsGiven,
 )
 
 
@@ -35,7 +37,7 @@ class GSVRetriever:
         Logger object to manage messages.
     engine : gsv.engines.Engine
         Engine object with the specific methods
-        for retrieving data with different backends (FDB, Polytope).
+        for retrieving data with different backends (FDB, Polytope, Maestro).
     request : dict[str, Any]
         Dictionary with all the keys for requesting data.
     decoder : gsv.decoder.GSVDecoder
@@ -49,6 +51,11 @@ class GSVRetriever:
         format: [N, W, S, E]
     ds : xr.Dataset
         Resulting dataset returned by the decoder.
+    datareader : BinaryIO
+        Generic stream data type compatible with FDB datareader and Maestro data object, that can access
+        all the messages matching the request parsed to pyfdb.
+    cdos : list
+        List of CDOs to retrieve, using maestro engine
 
     Legacy:
     input_grid : gsv.grids.Grid
@@ -110,7 +117,7 @@ class GSVRetriever:
             WARNING, ERROR and CRITICAL. Default is INFO.
         engine: str
             Set engine for data retrieval. Supported options are
-            'fdb' and 'polytope'. Default is 'fdb'.
+            'fdb', 'polytope' and 'maestro'. Default is 'fdb'.
         """
         self.logger = get_logger(
             logger_name=__name__, logging_level=logging_level
@@ -119,6 +126,7 @@ class GSVRetriever:
         self.request = None
         self.decoder = None
         self.datareader = None
+        self.cdos = None
         self.area = None
         self.ds = None
 
@@ -153,7 +161,8 @@ class GSVRetriever:
         ---------
         engine_name : str
             User specification of selected retrieval engine.
-            Valid options are 'fdb' and 'polytope'.
+            Valid options are 'fdb', 'polytope' and 'maestro'.
+
         source : Optional[str]
             Optional. Only for the Polytope engine.
             Sets wether the data must be retrieved from the
@@ -165,14 +174,14 @@ class GSVRetriever:
         -------
         gsv.engines.Engine
             Engine object with the specific methods
-            or retrieving data with different backends (FDB, Polytope).
+            or retrieving data with different backends (FDB, Polytope, Maestro).
 
         Raises
         ------
         InvalidEngineError
-            If engine_name is neither 'fdb' nor 'polytope'.
+            If engine_name is neither 'fdb' nor 'polytope' nor 'maestro'.
         """
-        if engine_name.lower() not in {"fdb", "polytope"}:
+        if engine_name.lower() not in {"fdb", "polytope", "maestro"}:
             raise InvalidEngineError(engine_name)
 
         if engine_name.lower() == "fdb":
@@ -186,6 +195,9 @@ class GSVRetriever:
         if engine_name.lower() == "polytope":
             machine = source or "lumi"
             return PolytopeEngine(machine.lower())
+
+        if engine_name.lower() == "maestro":
+            return MaestroEngine()
 
     def _list(self, request: Dict[str, Any]):
         """
@@ -227,11 +239,23 @@ class GSVRetriever:
         mars_request = filter_request(request, self.MARS_KEYS)
         return self.engine.retrieve(mars_request)
 
+    def _retrieve_maestro(self, cdos):
+        """
+        Retrieve the requested data with the maestro engine.
+
+        Arguments
+        ---------
+        cdos : 
+            Collection of string CDO names or CDO handles
+        """
+        self.engine.retrieve(cdos)
+
     def _decode_messages(
         self,
         grid: Optional[Grid] = None,
         method: Optional[str] = None,
         use_stream_iterator=False,
+        use_maestro=False,
     ) -> xr.Dataset:
         """
         Decode the retrieved GRIB messages into a xarray Dataset.
@@ -263,12 +287,17 @@ class GSVRetriever:
         """
         self.decoder = GSVDecoder(
             use_stream_iterator=use_stream_iterator,
+            use_maestro=use_maestro,
             logging_level=self.logger.level,
             grid=grid,
             method=method,
         )
         try:
-            return self.decoder.decode_messages(self.datareader)
+            if use_maestro:
+                ds = self.decoder.decode_messages(datareader=None, cdos=self.cdos)
+            else:
+                ds = self.decoder.decode_messages(self.datareader)
+            return ds
         except NoMessageDecodedError:
             raise MissingGSVMessageError(self.request)
         finally:
@@ -387,9 +416,98 @@ class GSVRetriever:
             f"in FDB."
         )
 
+    def wait_messages_in_maestro(
+            self,
+            request,
+            process_request=True,
+            ):
+        """
+        Wait until all requested data is available in the Maestro Pool.
+
+        Mimic of `check_messages_in_fdb` semantics in Maestro-land, this
+        function allows for minimal change to the operational workflow to integrate
+        with Maestro.
+
+        Assumes the presence of a keep-alive Proxy in the workflow, that is
+        another entity listening as well, making sure wanted messages do not
+        get withdrawn before being transferred.
+
+        FIXME At the time, it is not clear how much code should be reused between
+        this function and `check_messages_in_fdb`.
+
+        Arguments
+        ---------
+        request : dict
+            Request to check
+
+        Raises
+        ------
+        NotImplementedError
+            When this method is called with a selected engine other
+            thatn FDB.
+        """
+        # GSV_Interface shouldn't depend on Maestro, so we import it a bit wildly when we need it for now
+        try:
+            import maestro_core as M
+        except:
+            raise MaestroImportFailure()
+
+        # Block engines other than MaestroEngine
+        if not isinstance(self.engine, MaestroEngine):
+            raise NotImplementedError(
+                f"Cannot check messages in Maestro with engine: {self.engine}. "
+                f"Checking of messages is only supported with engine: 'maestro'."
+            )
+
+        # Debugging string
+        prefix = "[GSV Maestro] "
+        print(prefix + " waiting for messages...", flush=True)
+
+        request = parse_request(request, process_request)
+        request = filter_request(request, self.MARS_KEYS)
+        # Add hoc splitting of param to ease making the Maestro predicate
+        request["param"] = request["param"][0].split("/")
+
+        print(prefix + "request: ")
+        print(request)
+
+        cdo_predicate = mars_to_maestro_predicate(request)
+        print(prefix + "predicate: " + cdo_predicate, flush=True)
+
+        # Subscribe
+        cdo_sel = M.mstro_cdo_selector_create(None, None, cdo_predicate)
+        print(prefix + "selector created", flush=True)
+        cdo_sub = M.mstro_subscribe(
+            cdo_sel,
+            M.MSTRO_POOL_EVENT_OFFER,
+            M.MSTRO_SUBSCRIPTION_OPTS_NO_LOCAL_EVENTS,
+        )
+
+        print(prefix + "subscription done", flush=True)
+        # Poll and exit loop when upper bound (count_combinations) is reached
+        matching_messages = 0
+        cdo_name_table = []
+        n_expected_messages = count_combinations(request, self.MARS_KEYS)
+        while matching_messages < n_expected_messages:
+            e = M.mstro_subscription_poll(cdo_sub)
+            if e:
+                for sub_e in e:
+                    event_name = M.mstro_pool_event_description(sub_e.kind)
+                    if sub_e.kind == M.MSTRO_POOL_EVENT_OFFER:
+                        cdo_name = sub_e.payload.offer.cdo_name
+                        print(prefix + "CDO event for: `" + cdo_name + "`")
+                        # check if we have already seen the cdo
+                        if cdo_name not in cdo_name_table:
+                            cdo_name_table.append(cdo_name)
+                            matching_messages = matching_messages + 1
+
+        M.mstro_subscription_dispose(cdo_sub)
+
+    
     def request_data(
         self,
         request: Union[Dict, str],
+        cdos=None,
         check_messages_in_fdb=False,
         definitions=None,
         use_stream_iterator=False,
@@ -421,6 +539,9 @@ class GSVRetriever:
             or as a path to a YAML file.
             If request is a str, a path to a YAML file is interpreted
             and the file will be read as a dict.
+        cdos:
+            Collection of CDOs packing GRIB messages for the maestro 
+            engine
         check_messages_in_fdb : bool
             If True, messages are checked in FDB before trying
             data retrieval. Default is False.
@@ -490,6 +611,15 @@ class GSVRetriever:
         if output_type.lower() not in {"xarray", "grib"}:
             raise InvalidOutputTypeError(output_type)
 
+        # Assign Maestro CDOs if needed
+        if isinstance(self.engine, MaestroEngine):
+            if not cdos:
+                raise MaestroNoCDOsGiven()
+            self.cdos = cdos
+            use_maestro = True
+        else:
+            use_maestro = False
+
         # Clean previous requests
         if self.ds is not None:
             self.clear_data()
@@ -527,7 +657,8 @@ class GSVRetriever:
             self.request, logger=self.logger, derived_variables_definitions=derived_variables_definitions
         ) if process_derived_variables else self.request
 
-        self.datareader = self._retrieve(request)
+        if not use_maestro:
+            self.datareader = self._retrieve(request)
 
         if output_type.lower() == "grib":
             self.engine.grib_dump(output_filename)
@@ -541,6 +672,7 @@ class GSVRetriever:
             grid=self.request.get("grid"),
             method=self.request.get("method"),
             use_stream_iterator=use_stream_iterator,
+            use_maestro=use_maestro,
         )
 
         # Compute variables if needed

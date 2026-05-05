@@ -307,7 +307,7 @@
 
 212:
   check_enabled: True
-  short:name: tisr
+  short_name: tisr
   long_name: TOA incident short-wave (solar) radiation
   units: "J m**-2"
   boundaries: null
@@ -798,7 +798,7 @@
   long_name: Time-mean total cloud cover
   units: "%"
   min: -0.000001
-  max: 100.000001
+  max: 100.001  # Changed in 2.13.2 from 1e-6 to 1e-3 for rounding issues in ICON
   lower_treshold: 1.0
 
 235246:

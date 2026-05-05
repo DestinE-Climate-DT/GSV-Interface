@@ -9,7 +9,7 @@ from gsv.decoder.message_decoder import decode_message
 from gsv.exceptions import MissingDatasetError, NoMessageDecodedError
 from gsv.grids import Grid, LonLatGrid
 from gsv.interpolate.gsv_interpolator import GSVInterpolator
-from gsv.iterator import MessageIterator, StreamMessageIterator
+from gsv.iterator import MessageIterator, StreamMessageIterator, MaestroIterator
 from gsv.logger import get_logger
 from gsv.requests.checker import check_requested_interpolation
 from gsv.requests.processor import _render_grid
@@ -55,6 +55,7 @@ class GSVDecoder:
         self,
         logging_level="INFO",
         use_stream_iterator=False,
+        use_maestro=False,
         grid: Optional[Union[str, List[float]]]=None,
         method: Optional[str]=None
     ):
@@ -87,7 +88,7 @@ class GSVDecoder:
         self.logger = get_logger(
             logger_name=__name__, logging_level=logging_level
         )
-        self.iterator_class = self.get_iterator_class(use_stream_iterator)
+        self.iterator_class = self.get_iterator_class(use_stream_iterator, use_maestro)
         self.input_grid = None
         self.level_reader = None
         self.data_variables = {}
@@ -97,7 +98,7 @@ class GSVDecoder:
         self.set_interpolator(grid, method)
 
     @staticmethod
-    def get_iterator_class(use_stream_iterator: bool):
+    def get_iterator_class(use_stream_iterator: bool, use_maestro: bool):
         """
         WARNING: Missing ABC GSV Iterator for type hints
 
@@ -124,6 +125,8 @@ class GSVDecoder:
         """
         if use_stream_iterator:
             return StreamMessageIterator
+        if use_maestro:
+            return MaestroIterator
         else:
             return MessageIterator
 
@@ -353,7 +356,7 @@ class GSVDecoder:
 
         return ds
 
-    def decode_messages(self, datareader: BinaryIO) -> xr.Dataset:
+    def decode_messages(self, datareader: BinaryIO, cdos : dict = None) -> xr.Dataset:
         """
         Decode file with GRIB message into a xarray Dataset.
 
@@ -383,11 +386,15 @@ class GSVDecoder:
             is not updated and therefore keeps its initial None
             value.
         """
-        if datareader is None:
+        if datareader is None and cdos is None:
             raise MissingDatasetError(datareader)
 
         # Add exception if datareader is not readable
-        iterator = self.iterator_class(datareader)
+        if datareader:
+            iterator = self.iterator_class(datareader)
+        else:
+            self.datareader = None
+            iterator = self.iterator_class(cdos)
         self.logger.debug(f"Reading GRIB data with {self.iterator_class}")
 
         for message in iterator:

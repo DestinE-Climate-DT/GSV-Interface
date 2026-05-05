@@ -222,7 +222,7 @@ def check_dates(dates: Union[List, str, int]):
     # Explicit dates as list or tuple
     if isinstance(dates, list) or isinstance(dates, tuple):
         for date in dates:
-            if len(str(date)) !=8 or not re.search('\d{8}', str(date)):
+            if len(str(date)) !=8 or not re.search('\\d{8}', str(date)):
                 raise InvalidDateError(
                     date,
                     f"Cannot interpret date string {date}. Date must be "
@@ -314,7 +314,7 @@ def check_times(times: Union[List, str, int]):
     # Explicit times as list or tuple
     if isinstance(times, list) or isinstance(times, tuple):
         for time in times:
-            if len(str(time)) !=4 or not re.search('\d{4}', str(time)):
+            if len(str(time)) !=4 or not re.search('\\d{4}', str(time)):
                 raise InvalidTimeError(
                     time,
                     f"Cannot interpret time string {time}. Time must be " \

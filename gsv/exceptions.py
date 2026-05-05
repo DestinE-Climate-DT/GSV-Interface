@@ -452,3 +452,17 @@ class UnknownDatabridgeError(Exception):
             f"Valid options are: 'lumi' and 'mn5'."
         )
         super().__init__(self.message)
+
+class MaestroImportFailure(Exception):
+
+    def __init__(self, message=None):
+        self.message = message if message else (
+            "Could not import maestro package. Please double check $PYTHONPATH."
+        )
+
+class MaestroNoCDOsGiven(Exception):
+
+    def __init__(self, message=None):
+        self.message = message if message else (
+            "cdos argument cannot be empty with maestro engine"
+        )

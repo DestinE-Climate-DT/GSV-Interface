@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.15.0 (05-05-2026)
+
+### Licensing
+ - Switch License from Apache 2.0 to GPLv2
+
+## 2.14.0 (17-12-2025)
+
+### New features
+ - Add support for Maestro engine
+
+## 2.13.2 (03-12-2025)
+
+### Bug fixes
+ - DQC: Change boundary for avg_tcc (`235288`) from `1e-6` ti `1e-3`.
+
 ## 2.13.1 (28-08-2025)
 
 ### Bug fixes

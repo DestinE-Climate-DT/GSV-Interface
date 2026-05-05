@@ -419,3 +419,35 @@ def subsample_request(request, key, n_splits, split_id):
     new_value = original_value[split_id::n_splits]
     new_request[key] = new_value
     return new_request
+
+def mars_to_maestro_predicate(request: Dict, filter: list=[]) -> str:
+    int_vars = ["step", "anoffset", "levelist", "param", "generation", "realization"] # ad hoc list of types to make the code more concise
+    schema = ".maestro.gsv."
+    cdo_predicate = ""
+    for k,v in request.items():
+        if k in filter:
+            continue
+        quotes = True
+        if k in int_vars:
+            quotes = False
+        v_predicate = ""
+        if type(v) == list:
+            for el in v:
+                if quotes:
+                    el_predicate = "(" + schema + k + " = \"" + str(el) + "\")"
+                else:
+                    el_predicate = "(" + schema + k + " = " + str(el) + ")"
+                if v_predicate: 
+                    v_predicate = "(or " + el_predicate + v_predicate + ")"
+                else:
+                    v_predicate = el_predicate
+        else: 
+            if quotes:
+                v_predicate = "(" + schema + k + " = \"" + str(v) + "\")"
+            else:
+                v_predicate = "(" + schema + k + " = " + str(v) + ")"
+        if cdo_predicate:
+            cdo_predicate = "(and " + v_predicate + cdo_predicate + ")"
+        else:
+            cdo_predicate = v_predicate
+    return cdo_predicate
