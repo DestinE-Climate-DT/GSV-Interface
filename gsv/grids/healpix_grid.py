@@ -3,9 +3,9 @@ import typing as T
 
 import numpy as np
 import eccodes as ecc
-import healpy as hp
 import xarray as xr
 
+from astropy_healpix import healpy as hp
 from gsv.grids.grid import Grid, requires_coordinates
 
 
@@ -109,7 +109,7 @@ class HealpixGrid(Grid):
         For healpix: lon, lat, lon_bounds, lat_bounds
         """
         # Cell centers
-        self.longitudes, self.latitudes = hp.pixelfunc.pix2ang(
+        self.longitudes, self.latitudes = hp.pix2ang(
             self.nside, np.arange(self.npix), self.nest, lonlat=True
         )
 

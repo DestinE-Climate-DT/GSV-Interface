@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.17.0 (05-08-2026)
+
+### New variables
+
+Add support for all potential variables included in Phase 3.
+
+## 2.16.0 (18-06-2026)
+
+### Environmenty
+ - Change healpy dependency for astropy-healpix
+
+### License
+ - Change License from GPLv2 to Apache 2.0
+
+
 ## 2.15.0 (05-05-2026)
 
 ### Licensing

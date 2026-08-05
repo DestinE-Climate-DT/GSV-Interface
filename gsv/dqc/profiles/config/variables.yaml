@@ -334,6 +334,13 @@
   units: "kg kg**-1"
   boundaries: null
 
+247:
+  check_enabled: True
+  short_name: ciwc
+  long_name: Specific cloud ice water content
+  units: "kg kg**-1"
+  boundaries: null
+
 3073:
   check_enabled: True
   short_name:  lcc
@@ -430,6 +437,13 @@
   units: "(0-1)"
   min: -0.000001
   max: 1.000001
+
+228029:
+  check_enabled: True
+  short_name: i10fg
+  long_name: Instantaneous 10 metre wind gust
+  units: "m s**-1"
+  boundaries: null
 
 228141:
   check_enabled: True
@@ -632,6 +646,20 @@
   units: "kg m**-2 s**-1"
   min: -0.000001
 
+235058:
+  check_enabled: True
+  short_name: avg_sdirswrf
+  long_name: Time-mean surface direct short-wave radiation flux
+  units: "W m**-2"
+  boundaries: null
+
+235060:
+  check_enabled: True
+  short_name: msdfswrf
+  long_name: Mean surface diffuse short-wave radiation flux
+  units: "W m**-2"
+  boundaries: null
+
 235077:
   check_enabled: True
   short_name: avg_vsw
@@ -674,6 +702,13 @@
   long_name: Time-mean soil temperature
   units: "K"
   min: 0.0
+
+235097:
+  check_enabled: True
+  short_name: avg_ws
+  long_name: Time-mean wind speed
+  units: "m s**-1"
+  boundaries: null
 
 235100:
   check_enabled: True
@@ -806,6 +841,27 @@
   short_name: avg_clwc
   long_name: Time-mean specific cloud liquid water content
   units: "kg kg**-1"
+  boundaries: null
+
+235247:
+  check_enabled: True
+  short_name: avg_ciwc
+  long_name: Time-mean specific cloud ice water content
+  units: "kg kg**-1"
+  boundaries: null
+
+235318:
+  check_enabled: True
+  short_name: avg_i10fg
+  long_name: Time-mean 10 metre wind gust
+  units: "m s**-1"
+  boundaries: null
+
+235339:
+  check_enabled: True
+  short_name: avg_sdirnswrf
+  long_name: Time-mean surface direct normal short-wave radiation flux
+  units: "W m**-2"
   boundaries: null
 
 260048:
@@ -963,6 +1019,13 @@
   short_name: avg_zos
   long_name: Time-mean sea surface height
   units: "m"
+  boundaries: null
+
+263128:
+  check_enabled: True
+  short_name: avg_thcline
+  long_name: Time-mean thermocline depth
+  units: m
   boundaries: null
 
 263500:

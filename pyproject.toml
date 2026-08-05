@@ -40,7 +40,7 @@ dependencies = [
   "numpy",
   "xarray",
   "eccodes",
-  "healpy",
+  "astropy-healpix",
   "dask",
   "netcdf4",
   "cfgrib",

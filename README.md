@@ -40,7 +40,7 @@ The followin non-Python libraries are required:
   - "numpy",
   - "xarray",
   - "eccodes",
-  - "healpy",
+  - "astropy-healpix",
   - "dask",
   - "netcdf4",
   - "cfgrib",
