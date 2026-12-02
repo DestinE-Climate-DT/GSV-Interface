@@ -864,6 +864,13 @@
   units: "W m**-2"
   boundaries: null
 
+237318:
+  check_enabled: True
+  short_name: max_i10fg
+  long_name: Time-maximum 10 metre wind gust
+  units: "m s**-1"
+  boundaries: null
+
 260048:
   check_enabled: True
   short_name: tprate

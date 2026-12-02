@@ -1,0 +1,5 @@
+gridType: "healpix"
+gridName: H2
+Nside: 2
+ordering: 1
+numberOfDataPoints: 48

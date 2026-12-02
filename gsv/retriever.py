@@ -3,7 +3,7 @@ from typing import Dict, Any, Optional, Union, BinaryIO
 import xarray as xr
 
 from gsv.logger import get_logger
-from gsv.engines import FDBEngine, PolytopeEngine, MaestroEngine, Engine
+from gsv.engines import FDBEngine, PolytopeEngine, MaestroEngine, EarthkitFDBEngine, EarthkitPolytopeEngine, Engine
 from gsv.grids import Grid
 from gsv.derived.derived import get_derived_variables_components, compute_derived_variables
 from gsv.requests.parser import parse_request
@@ -181,7 +181,7 @@ class GSVRetriever:
         InvalidEngineError
             If engine_name is neither 'fdb' nor 'polytope' nor 'maestro'.
         """
-        if engine_name.lower() not in {"fdb", "polytope", "maestro"}:
+        if engine_name.lower() not in {"fdb", "polytope", "maestro", "earthkit-fdb", "earthkit-polytope"}:
             raise InvalidEngineError(engine_name)
 
         if engine_name.lower() == "fdb":
@@ -198,6 +198,13 @@ class GSVRetriever:
 
         if engine_name.lower() == "maestro":
             return MaestroEngine()
+        
+        if engine_name.lower() == "earthkit-fdb":
+            return EarthkitFDBEngine()
+        
+        if engine_name.lower() == "earthkit-polytope":
+            machine = source or "lumi"
+            return EarthkitPolytopeEngine(machine.lower())
 
     def _list(self, request: Dict[str, Any]):
         """
@@ -295,6 +302,8 @@ class GSVRetriever:
         try:
             if use_maestro:
                 ds = self.decoder.decode_messages(datareader=None, cdos=self.cdos)
+            elif self.engine.NAME == "earthkit-fdb" or self.engine.NAME == "earthkit-polytope":
+                ds = self.datareader.to_xarray()
             else:
                 ds = self.decoder.decode_messages(self.datareader)
             return ds

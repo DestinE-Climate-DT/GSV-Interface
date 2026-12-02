@@ -449,7 +449,7 @@ class UnknownDatabridgeError(Exception):
         self.databridge = databridge
         self.message = message if message else (
             f"Unknown databridge: {databridge}. "
-            f"Valid options are: 'lumi' and 'mn5'."
+            f"Valid options are: 'lumi', 'mn5' and 'leonardo'."
         )
         super().__init__(self.message)
 

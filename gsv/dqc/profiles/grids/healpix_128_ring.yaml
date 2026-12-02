@@ -1,5 +1,5 @@
 gridType: "healpix"
 gridName: H128
 Nside: 128
-ordering: 1
+ordering: 0
 numberOfDataPoints: 196608

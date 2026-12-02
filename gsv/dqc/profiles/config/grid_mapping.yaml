@@ -1,5 +1,12 @@
+H1: healpix_1_nest
+H2: healpix_2_nest
+H4: healpix_4_nest
+H8: healpix_8_nest
+H16: healpix_16_nest
 H32: healpix_32_nest
+H64: healpix_64_nest
 H128: healpix_128_nest
+H256: healpix_256_nest
 H512: healpix_512_nest
 H1024: healpix_1024_nest
 

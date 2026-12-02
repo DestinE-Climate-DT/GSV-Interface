@@ -1,10 +1,21 @@
 # Changelog
 
+## 2.19.0 (02-12-2026)
+
+### New features
+ - Add earthkit-fdb and earthkit-polytope engines.
+ - Add varaibles from portfolio v2.2.2` to GSV and DQC databases.
+ - Add DQC support for al zoom levels from 0 to 10.
+
+### Miscellaneous
+ - Add scrip to verify compatibility with a given MRDP version.
+
+
 ## 2.18.0 (17-09-2026)
 
 ### New features
  - Add support for Leonardo databridge connection through Polytope.
-
+ - 
 ## 2.17.0 (05-08-2026)
 
 ### New variables

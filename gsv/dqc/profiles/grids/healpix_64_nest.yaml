@@ -1,0 +1,5 @@
+gridType: "healpix"
+gridName: H64
+Nside: 64
+ordering: 1
+numberOfDataPoints: 49152
