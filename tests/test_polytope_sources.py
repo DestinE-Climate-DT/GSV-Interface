@@ -51,6 +51,29 @@ def test_polytope_request_mn5():
     request = {
         "class": "d1",
         "dataset": "climate-dt",
+        "experiment": "ssp3-7.0",
+        "activity": "projections",
+        "model": "ifs-nemo",
+        "realization": "1",
+        "generation": "2",
+        "type": "fc",
+        "stream": "clte",
+        "resolution": "standard",
+        "expver": "0001",
+        "levtype": "sfc",
+        "param": [167],
+        "date": "20200101",
+        "time": "0000"
+    }
+    ds = gsv.request_data(request)
+    assert "2t" in ds.variables
+
+@pytest.mark.skipif("glogin" in HOSTNAME, reason="Skipping test on Marenostrum, since it cannot connect to the internet.")
+def test_polytope_request_leonardo():
+    gsv = GSVRetriever(engine="polytope", source="leonardo")
+    request = {
+        "class": "d1",
+        "dataset": "climate-dt",
         "experiment": "cont",
         "activity": "highresmip",
         "model": "ifs-fesom",

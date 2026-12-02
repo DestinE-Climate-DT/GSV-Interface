@@ -1,10 +1,15 @@
 # Changelog
 
+## 2.18.0 (17-09-2026)
+
+### New features
+ - Add support for Leonardo databridge connection through Polytope.
+
 ## 2.17.0 (05-08-2026)
 
 ### New variables
 
-Add support for all potential variables included in Phase 3.
+ - Add support for all potential variables included in Phase 3.
 
 ## 2.16.0 (18-06-2026)
 

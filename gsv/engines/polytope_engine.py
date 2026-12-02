@@ -10,6 +10,7 @@ class PolytopeEngine(Engine):
 
     NAME = "polytope"
     DATABRIDGES = {
+        "leonardo": "polytope.leonardo.apps.dte.destination-earth.eu",
         "lumi": "polytope.lumi.apps.dte.destination-earth.eu",
         "mn5": "polytope.mn5.apps.dte.destination-earth.eu"
     }
