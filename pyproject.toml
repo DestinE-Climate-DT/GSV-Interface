@@ -51,6 +51,7 @@ dependencies = [
   "pyyaml",
   "jinja2",
   "packaging",
+  "earthkit-data",
 ]
 
 [project.optional-dependencies]
